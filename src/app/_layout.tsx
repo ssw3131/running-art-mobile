@@ -15,6 +15,7 @@ import { personalSync } from '@/modules/sync/runtime';
 import { accountWithdrawal } from '@/modules/account/withdrawal-runtime';
 import { membership } from '@/modules/membership/runtime';
 import { getStorage } from '@/modules/storage/database';
+import { listenForPurchases, playTest, restorePacks } from '@/modules/packs/play';
 
 // Do not fabricate home history for cold detail links; the header supplies the
 // relevant list only when the navigator has no previous screen.
@@ -26,6 +27,15 @@ export default function RootLayout() {
   const [recovery, setRecovery] = useState({ scope: '', message: '' });
   const recoveryError = recovery.scope === recoveryScope ? recovery.message : '';
   const [recoveryAttempt, setRecoveryAttempt] = useState(0);
+  const ownerId=auth.account?.id;
+  useEffect(()=>{
+    if (!playTest || !auth.ready || !ownerId) return;
+    const recover=()=>{void restorePacks(ownerId).catch(()=>undefined);};
+    const updates=listenForPurchases(ownerId);
+    recover();
+    const lifecycle=AppState.addEventListener('change',state=>{if(state==='active') recover();});
+    return ()=>{updates?.remove();lifecycle.remove();};
+  },[auth.ready,ownerId]);
   useEffect(() => {
     if (!auth.ready || !auth.account) return;
     let current = true;

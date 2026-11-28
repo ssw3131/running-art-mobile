@@ -1,0 +1,17 @@
+# Play 내부 테스트 구매
+
+기존 앱 ID `com.runningart.mobile.dev`를 사용한다. 일반 preview와 일반 회원은 구매 준비 화면을 사용한다. 구매·사용량 DB 변경은 격리 프로젝트용이다. 운영 배포와 실판매, 공개 경로 링크 변경은 보류한다.
+
+## 격리 환경 연결
+
+1. 내부 트랙과 라이선스 테스터를 Play Console에서 준비한다. 대한민국 원화 단건 소모성 상품 세 개에 수량 1과 기본 가격 1,900원, 플러스 2,900원, 확장 4,900원을 설정한다. 테스트 카드로 표시되는지 구매 시 확인한다.
+2. 격리 Supabase에 저장소 마이그레이션과 `usage`, `billing` 함수를 적용한다. 테스트용 계산 서버도 같은 격리 Supabase를 사용하도록 설정한다. 앱에는 이 환경의 `EXPO_PUBLIC_SUPABASE_URL`, 공개 키, `EXPO_PUBLIC_COMPUTE_BASE_URL`을 설정한다.
+3. **서버 전용** 환경에 `BILLING_MODE=checkout-test-only`, `BILLING_TEST_PROJECT_URL`(해당 SUPABASE_URL과 정확히 같은 값), `BILLING_TEST_OWNERS`(허용한 가입 회원 UUID, 쉼표 구분), `BILLING_PRODUCTS`(상품별 `productId`·`packId` 객체 배열), `BILLING_ACCOUNT_KEY`(32자 이상), `BILLING_TOKEN_KEY_BASE64`(무작위 32바이트를 base64로 인코딩), `BILLING_WORKER_KEY`(무작위 32바이트 이상), `BILLING_GOOGLE_SERVICE_ACCOUNT`(Publisher 조회·소비 권한의 서비스 계정 JSON)를 설정한다. 서버 비밀값은 앱이나 Git에 넣지 않는다. 미처리 소비 작업이 있는 동안 암호화 키를 유지한다.
+4. 격리 DB에서 Cron, pg_net, Vault를 활성화한다. Vault에 `runpen_billing_test_url`, `runpen_billing_worker_key`를 저장하고 [소비 재시도 스케줄](../../scripts/qa/play-consume-cron.sql)을 해당 DB에서 한 번 실행한다. 매분 최대 10건을 처리하며, Google이 소비를 끝낸 후 연결이 끊겨도 재조회로 결과를 확정한다. 성공하거나 스토어 취소가 확인되면 암호화된 토큰을 지운다. 작업 정체는 `consume_box is not null`인 행 수와 가장 오래된 `granted_at`으로 점검한다.
+5. 격리 앱 빌드에서만 `RUNPEN_PLAY_INTERNAL_TEST=true`와 `APK_KIND=preview`를 설정한다. `npm run prebuild:android` 후 Android에서 `:app:bundleRelease`를 실행한다. Play 등록 업로드 키 및 더 높은 versionCode는 기존 [서명 설정](../../scripts/ci/handset-signing.gradle)을 사용한다. 앱 번들 업로드 대상은 내부 테스트 트랙이다. 일반 APK 빌드는 기본값이 꺼져 있다.
+
+## 실주문 대조
+
+무료권을 소진한 합성 회원으로 기본 팩을 구매한다. Play 테스트 주문과 서버의 구매 ID, 지급 생성 10·저장 20을 대조하고 실제 코스 생성·저장 뒤 각각 9·19가 되는지 확인한다. 네트워크 프록시에서 지급 응답을 한 번 끊고 앱 재시작·구매 복구·내역 새로고침을 반복한다. 구매는 한 건, 지급량과 사용량은 그대로여야 한다. 같은 상품의 두 번째 정상 주문은 별도 구매 ID와 잔액 증가로 확인한다. 결과에는 토큰·키·회원 식별자를 싣지 않는다.
+
+구매 당시 원화 표시는 지원하는 테스트 상품의 카탈로그 스냅샷이며 Android가 결제창 직전에 Play 가격을 대조한다. 실결제 영수증의 실제 청구액·환급액 대조는 판매 전 후속이다.

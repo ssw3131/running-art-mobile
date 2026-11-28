@@ -1,5 +1,9 @@
 # 현재 상태와 인수인계
 
+## 2026-11-29 내부 테스트 결제
+
+기본 비활성 테스트 구매·서버 지급·소비 재시도·실제 사용량 예약과 계정 구매 내역을 연결했다. 격리 검사와 실제 주문을 구분한다. [개발 환경](../development/play-test-purchase.md) · [검증 기록](../history/executed-plans/2026-11-29-0013-play-test-purchase.md).
+
 ## 2026-11-22 최신 main APK 생성·직접 다운로드 공개 완료
 
 사용자 요청으로 mainedc1114의 preview217513425를 새로 빌드해21:36:38KST [릴리스454436176](https://github.com/ssw3131/running-art-mobile/releases/tag/v0.1.0-preview.20261122.217513425)에 공개했다. [기본 APK](https://github.com/ssw3131/running-art-mobile/releases/download/v0.1.0-preview.20261122.217513425/runpen-preview-edc1114fd9f1-217513425.apk)는 신규/GitHub/A7용, [호환 APK](https://github.com/ssw3131/running-art-mobile/releases/download/v0.1.0-preview.20261122.217513425/runpen-preview-edc1114fd9f1-217513425-legacy.apk)는 기존 PC 테스트 서명/신형폰용이다. 기존 앱을 삭제하지 않고 업데이트한다.

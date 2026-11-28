@@ -1,0 +1,14 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+group = 'expo.modules.runpenbilling'
+version = '1.0.0'
+android {
+  namespace 'expo.modules.runpenbilling'
+  buildFeatures { buildConfig true }
+  defaultConfig {
+    buildConfigField 'boolean', 'INTERNAL_TEST', (System.getenv('RUNPEN_PLAY_INTERNAL_TEST') == 'true').toString()
+  }
+}
+dependencies { implementation 'com.android.billingclient:billing:8.3.0' }
