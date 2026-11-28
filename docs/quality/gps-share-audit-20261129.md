@@ -1,6 +1,6 @@
 # GPS 수신·동기화 대기·외부 경로 점검
 
-기준은 main `491007c`와 [출시 준비 요청 ③](https://github.com/ssw3131/running-art-mobile/blob/9fbe0cc/docs/planning/launch-readiness.md)이다. 고객 정보 없이 합성 러닝, 메모리 SQLite, 격리 PostgreSQL(PGlite)에서 실행했다.
+기준은 main `491007c`와 [출시 준비 요청 ③](https://github.com/ssw3131/running-art-mobile/blob/9fbe0cc/docs/planning/launch-readiness.md)이다. 고객 정보 없이 합성 러닝, 메모리 SQLite, 격리 PostgreSQL(PGlite), Android 16 전용 에뮬레이터에서 실행했다.
 
 ## PC에서 관측한 좌표와 업로드
 
@@ -15,11 +15,28 @@ Node 24의 새 SQLite에 앱 마이그레이션을 적용했다. 실제 러닝 �
 
 별도 시나리오에서 이전에 완료한 기록 1건과 현재 일시정지 중인 기록 1건을 함께 두었다. 동기화를 실행하자 이전 기록만 전송됐다. **러닝 일시정지와 Android 위치 권한 철회는 백업 동의 철회가 아니다.** 이 결과는 앱 기록·업로드 여부에 대한 검사이며 네이티브 센서의 마지막 측정 시점은 단정할 수 없다.
 
-## Android에서 재현하고 확인할 지점
+## Android 16에서 관측한 좌표
+
+API 36.1 Google APIs x86_64 전용 AVD에서 비행기 모드와 Wi-Fi 끄기를 확인한 뒤 앱의 위치 드라이버, Expo 백그라운드 작업, 러닝 컨트롤러와 실제 SQLite를 연결했다. 합성 회원의 러닝 1건을 사용했다. 점 수는 저장된 점이다. `last_timestamp`와 `last_saved`는 각각 앱이 처리한 마지막 입력과 저장된 마지막 점의 시각이다.
+
+| 구간 | 위치 주입 후 저장된 점 | 이번 러닝의 백업 대기 | 마지막 입력·저장 시각 |
+|---|---|---|---|
+| 일시정지 직후부터 합성 좌표 3개 추가 | 1 → 1 | 0 → 0 | 두 값 모두 동일 |
+| 재개 후 세 위치 권한 철회, 좌표 3개 추가 | 2 → 2 | 0 → 0 | 철회 직전과 재진입 전 값이 동일 |
+| 앱 재진입 후 중단 상태에서 좌표 3개 추가 | 2 → 2 | 0 → 0 | 두 값 모두 동일 |
+| 권한 복원·재개·종료 후 좌표 3개 추가 | 3 → 3 | 1 → 1 | 두 값 모두 동일 |
+
+철회 직후 SQLite에는 `running`이 남았고, 앱을 다시 열자 `interrupted`로 바뀌었다. 그사이 추가 저장은 0건이었다. OS의 대략·정확·백그라운드 위치 권한은 `dumpsys package`에서 각각 false였다. 종료 1건은 백업 대기열에 남았다. [관측 시각·권한 원본](evidence/gps-share-audit-20261129/android-36-1.json)
+
+**로컬 재현.** [시험용 진입점](evidence/gps-share-audit-20261129/qa-gps-local.js.txt)을 저장소 루트의 임시 `qa-gps-local.js`로 복사해 `expo export:embed --platform android --entry-file qa-gps-local.js --dev false`로 번들을 생성한다. 테스트용 APK에 번들을 포함해 새 AVD에 설치한다. 이번에는 preview `7c06f7090d23`에 보관 중인 x86_64 라이브러리를 추가해 시험용 키로 서명했다. 원본 ARM APK 단독으로는 이 AVD에서 React Native를 시작하지 못했다. 두 네이티브 보관본의 ARM64 React Native 라이브러리 해시 일치를 확인했다.
+
+위치 권한을 허용하고 합성 출발 위치를 설정한 다음 START → PAUSE → RESUME → OS 위치 권한 철회 → 앱 재실행 → 권한 복원 → RESUME → FINISH 순으로 진행한다. 각 구간에서 `adb emu geo fix`로 2.2초 간격의 좌표 3개를 주입한다. 매번 `gps-audit.db`에서 `running_sessions.status, point_count, last_timestamp, dirty`와 `MAX(running_points.timestamp)`를 읽는다. 이 시험 번들은 계정이나 서버에 연결하지 않는다. 실제 폰의 센서·배터리, API 29와 로그인 포함 전체 앱 시나리오는 미검증이다.
+
+## 정식 앱을 이용한 격리 CI
 
 격리 API 36 전체 검사 `S0-06-gps`는 회원 fixture로 기존 합성 러닝을 재개하고 에뮬레이터 GPS를 주입한다. 일시정지와 종료 직후 각각 좌표 2개를 추가해 저장된 점 수, 마지막 입력 시각, 마지막 저장 시각, 해당 기록의 전송 대기 상태가 유지되는지 확인한다. 별도 구간에서는 대략·정확·백그라운드 위치 권한을 실제로 철회하고 `dumpsys package`로 세 권한이 모두 해제됐는지 확인한다. 철회 직전·직후·추가 좌표 주입·앱 재진입 후를 각각 기록한다. 앱이 중단을 감지하기 전 전달될 수 있는 콜백까지 관측하며 원래 권한을 복원한 뒤 완주한다.
 
-GitHub의 Verify를 이 브랜치에서 `suite=android`, `android_scenario=full`로 실행한다. `android-36` 산출물 안의 `gps-reception.json`에서 상태별 `point_count`, `last_timestamp`, `last_saved`, `pending_backup`과 권한값을 대조한다. 전송 대기 수는 이번 러닝만 집계하며, Android 에뮬레이터의 자동 백업 설정은 OFF다. 실제 전송 파일 비교는 앞의 ON 시나리오 결과다. 이번 PC에는 ADB 연결 기기와 전용 루프백 회원 서버가 없었으며 원격 Android 결과는 PR의 CI에서 확인한다.
+GitHub의 Verify를 이 브랜치에서 `suite=android`, `android_scenario=full`로 실행한다. `android-36` 산출물 안의 `gps-reception.json`에서 상태별 `point_count`, `last_timestamp`, `last_saved`, `pending_backup`과 권한값을 대조한다. 전송 대기 수는 이번 러닝만 집계하며, Android 에뮬레이터의 자동 백업 설정은 OFF다. 실제 전송 파일 비교는 앞의 ON 시나리오 결과다. 로컬에는 전용 루프백 회원 서버가 없어 정식 앱의 로그인 시나리오는 원격 CI 대상이다. PR의 격리 DB·API 작업은 통과했다. 계정 소유자 제한으로 GitHub가 API 29·36 작업을 취소해 필수 검사와 main 병합은 대기 중이다. [Verify 실행](https://github.com/ssw3131/running-art-mobile/actions/runs/46159712518)
 
 ## 공유 진입점과 독립 검증
 

@@ -14,3 +14,5 @@
 [점검 기록](../../quality/gps-share-audit-20261129.md)에 경로별 관측값·재현 명령·제약을 기록했다. 36개 로직 검사, 3개 UI 검사, 격리 PGlite 권한 대조가 통과했다. CI 에뮬레이터에 OS 위치 권한 철회와 상태별 수신·대기 증거 출력을 추가했다.
 
 11월 29일 00:18 KST 기준 부분 완료. Android 에뮬레이터 실측과 필수 PR/main 검사 결과는 독립 PR에서 추적한다.
+
+11월 29일 PC 전용 Android 16 API 36.1 에뮬레이터에서 실제 세 권한 철회와 중단·종료 후 점 수, 마지막 입력·저장 시각 및 대기 수를 실측했다. 격리 DB·API CI는 통과했다. 정식 앱 원격 Android 29/36은 GitHub 계정 제한으로 취소되어 PR과 main 검사는 대기 중이다. [실측 자료](../../quality/evidence/gps-share-audit-20261129/android-36-1.json)
