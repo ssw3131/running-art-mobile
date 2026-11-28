@@ -1,7 +1,7 @@
 # 신규 가입 만 19세 자기확인 기록
 
 - 실행 시작 2026-11-29T00:14:49+09:00
-- 상태 로컬 구현·검증 완료, PR 검사 대기
+- 상태 로컬 검증과 PR의 fast·api 통과, Android 필수 검사 재실행 대기
 - 요청 출처는 기획 문서 `9fbe0cc`의 DEV-09와 사용자가 승인한 병렬 구현 계획 ②다.
 
 ## 실행 전 계획
@@ -15,3 +15,7 @@
 ## 로컬 검증
 
 2026-11-29 00:19 KST 기준 Node 24에서 타입·린트, 가입·접근 로직 20개, 가입 UI 12개, PGlite 계정 SQL 검사, 변경 검토 기록 검사를 통과했다. QA는 정상 가입, 확인 누락·거절, 중복 요청 ID와 별도 요청 ID, 두 계정 격리, 기존 영수증 재전송과 과거 확인값 NULL을 검사한다. 실제 독립 트랜잭션 간 동시 요청은 격리 Supabase 통합 테스트에 포함했다. 원격 PR·main 필수 검사, 결제와의 통합 결과는 각 실행에서 확인한다.
+
+## PR 검사
+
+가입 구현 커밋 `7503257`의 첫 전체 검사에서 fast(2분 59초)와 격리 Supabase의 Auth·PostgreSQL·API 검사(3분 4초)가 통과했다. GitHub Actions는 Android API 29·36 작업을 모두 취소했고 실행에 `owner marked spammy`를 표시했다. 계정 제한이 해제되면 최신 PR 커밋에서 두 Android 검사와 필수 `verification-gate`의 통과를 확인하고, 병합 후 main 검사까지 확인한다. [PR #99](https://github.com/ssw3131/running-art-mobile/pull/99) · [전체 검사 #497](https://github.com/ssw3131/running-art-mobile/actions/runs/46159702677)
