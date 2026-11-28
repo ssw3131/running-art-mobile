@@ -1,4 +1,4 @@
-import type { CardContent } from '@/modules/achievements/card';
+import type { LinkPreviewImage } from '@/features/achievements/ShareLinkPreview';
 import { LinkPreview } from '@/features/achievements/ShareLinkPreview';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Alert, Clipboard, Pressable, Share, Text, View } from 'react-native';
@@ -13,7 +13,7 @@ import { shareErrorMessage } from '@/modules/run-sharing/model';
 import { ServiceTabLink } from '@/features/service/ServiceTabLink';
 import { RunButton, useRunStyles } from './ui';
 
-export default function RunSharePanel({ id, disabled, onBusy, card=false, previewContent }: { id: string; disabled: boolean; onBusy(value: boolean): void;card?:boolean|'platform';previewContent?:CardContent }) {
+export default function RunSharePanel({ id, disabled, onBusy, card=false, previewContent }: { id: string; disabled: boolean; onBusy(value: boolean): void;card?:boolean|'platform';previewContent?:LinkPreviewImage }) {
   const styles = useRunStyles(),c=useThemeColors();
   const account = useSyncExternalStore(authentication.subscribe, authentication.getSnapshot).account;
   const owner = account?.id ?? '';
