@@ -44,6 +44,8 @@ class PlayBillingModule : Module() {
         override fun onBillingServiceDisconnected() {
           main.post {
             connecting = false
+            checkout?.let { reject(it, "store_unavailable") }
+            checkout = null
             val waiting = requests.toList()
             requests.clear()
             waiting.forEach { reject(it.first, "store_unavailable") }

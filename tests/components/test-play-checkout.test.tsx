@@ -30,7 +30,8 @@ test('lost response recovers via history without launching another Play checkout
   await waitFor(()=>expect(screen.getByTestId('pack-purchase')).toBeEnabled());
   await fireEvent.press(screen.getByTestId('pack-purchase'));
   expect(await screen.findByText(/구매 결과를 확인하지 못했어요/)).toBeVisible();
-  await fireEvent.press(screen.getByText('구매 복구'));
+  expect(screen.getByTestId('pack-purchase')).toHaveTextContent('구매 복구');
+  await fireEvent.press(screen.getByTestId('pack-purchase'));
   expect(mockBuy).toHaveBeenCalledTimes(1);
   expect(mockPush).toHaveBeenCalledWith('/purchase-history');
 });

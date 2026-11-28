@@ -1,0 +1,59 @@
+{
+  "startedAt": "2026-11-28T23:31:46.973Z",
+  "age": "75032570a601b9b7763b4a8e4c193b87dadc472f",
+  "billing": "1c04ab18898aae61a6b2bbca232d65343b691d53",
+  "scope": "local PostgreSQL; synthetic Auth, Google and road inputs; actual JS handlers, course engine, SQLite and migrated SQL",
+  "postgres": "17.12",
+  "signup": {
+    "omittedRejected": true,
+    "falseRejected": true,
+    "sessions": 2,
+    "records": 1,
+    "policy": "qa-combined",
+    "confirmedAt": "2026-11-28T23:31:58.465Z"
+  },
+  "freeConsumed": {
+    "generation": 5,
+    "save": 10
+  },
+  "purchase": {
+    "firstGrant": {
+      "save": 20,
+      "priceKrw": 1900,
+      "generation": 10,
+      "remainingSave": 20,
+      "remainingGeneration": 10
+    },
+    "lostPurchaseResponseRecovered": true,
+    "lostConsumeResponseRecovered": true,
+    "store": "synthetic"
+  },
+  "app": {
+    "candidates": 5,
+    "computeCalls": 1,
+    "savedRows": 1,
+    "duplicateSameId": true,
+    "generationRecovered": true,
+    "saveRecovered": true,
+    "remainingGeneration": 9,
+    "remainingSave": 19
+  },
+  "lastCredit": {
+    "reservationSessions": 12,
+    "winners": 1,
+    "exhausted": 11,
+    "repeatCommitSessions": 4,
+    "remaining": 0
+  },
+  "duplicate": {
+    "sessions": 12,
+    "addedGrants": 1,
+    "orderRowsAfterTwoDifferentTokens": 2
+  },
+  "finalFreeCounters": {
+    "generation_used": 5,
+    "save_used": 10
+  },
+  "completedAt": "2026-11-28T23:32:00.978Z",
+  "temporaryServerStopped": true
+}

@@ -11,4 +11,7 @@ android {
     buildConfigField 'boolean', 'INTERNAL_TEST', (System.getenv('RUNPEN_PLAY_INTERNAL_TEST') == 'true').toString()
   }
 }
-dependencies { implementation 'com.android.billingclient:billing:8.3.0' }
+dependencies {
+  compileOnly 'com.facebook.react:react-android'
+  implementation 'com.android.billingclient:billing:8.3.0'
+}

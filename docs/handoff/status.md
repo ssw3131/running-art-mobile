@@ -2,7 +2,7 @@
 
 ## 2026-11-29 내부 테스트 결제
 
-기본 비활성 테스트 구매·서버 지급·소비 재시도·실제 사용량 예약과 계정 구매 내역을 연결했다. 격리 검사와 실제 주문을 구분한다. [개발 환경](../development/play-test-purchase.md) · [검증 기록](../history/executed-plans/2026-11-29-0013-play-test-purchase.md).
+가입·결제를 결합한 격리 DB 검사에서 응답 유실 후 지급 한 건, 코스 한 건 생성·저장 후 기본 팩 잔액 9회·19회를 확인했다. Play Console 관리자 접근은 확인했다. 실제 주문은 소유자의 판매자 계정 설정과 내부 트랙 빌드 대기 중이다. GitHub 필수 Android 검사가 취소돼 네 PR은 미병합 상태다. [개발 환경](../development/play-test-purchase.md) · [검증 기록](../history/executed-plans/2026-11-29-0013-play-test-purchase.md).
 
 ## 2026-11-22 최신 main APK 생성·직접 다운로드 공개 완료
 

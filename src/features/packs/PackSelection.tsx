@@ -7,7 +7,7 @@ import { useThemeColors } from '@/theme/ThemeProvider';
 import { PackBenefits, PackCard } from './PackCard';
 import { PackPage } from './PackPage';
 
-type TestCheckout = { available: readonly PackId[]; busy:boolean; message:string; buy(id:PackId):void; restore():void };
+type TestCheckout = { available: readonly PackId[]; busy:boolean; recovery:boolean; message:string; buy(id:PackId):void; restore():void };
 export function PackSelection({ onBack, onHistory, checkout }: { onBack(): void; onHistory(): void; checkout?:TestCheckout }) {
   const c = useThemeColors(), [selected, setSelected] = useState<PackId>('plus');
   return <PackPage>
@@ -34,8 +34,10 @@ export function PackSelection({ onBack, onHistory, checkout }: { onBack(): void;
     </View>
     <View style={{ gap: 10 }}>
       {checkout?.message ? <AppText accessibilityRole="alert">{checkout.message}</AppText> : null}
-      <Button testID="pack-purchase" label={checkout?'테스트 구매':'구매 준비 중'} disabled={!checkout || checkout.busy || !checkout.available.includes(selected)} onPress={() => checkout?.buy(selected)} />
-      {checkout && <Button label="구매 복구" variant="outline" disabled={checkout.busy} onPress={checkout.restore} />}
+      {checkout?.recovery
+        ? <Button testID="pack-purchase" label="구매 복구" disabled={checkout.busy} onPress={checkout.restore} />
+        : <Button testID="pack-purchase" label={checkout?'테스트 구매':'구매 준비 중'} disabled={!checkout || checkout.busy || !checkout.available.includes(selected)} onPress={() => checkout?.buy(selected)} />}
+      {checkout && !checkout.recovery && <Button label="구매 복구" variant="outline" disabled={checkout.busy} onPress={checkout.restore} />}
       <Button testID="pack-history" label="구매 내역 보기" variant="outline" onPress={onHistory} />
       <Button testID="pack-back" label="돌아가기" variant="secondary" onPress={onBack} />
     </View>
