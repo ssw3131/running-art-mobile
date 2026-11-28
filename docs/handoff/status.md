@@ -1,5 +1,9 @@
 # 현재 상태와 인수인계
 
+## 2026-11-29 GPS 수신·공유 점검
+
+합성 러닝의 일시정지·권한 상실 감지·종료 후 SQLite 마지막 좌표와 업로드 대기를 대조했다. 로직 36개·UI 3개 및 격리 PostgreSQL에서 신규 링크 발급과 기존 링크 열람의 독립 동작을 확인했다. Android 실제 권한 철회 시각은 격리 API 36 산출물 대상이며 운영 링크와 GPX는 기존 동작을 유지한다. [점검 절차와 증거](../quality/gps-share-audit-20261129.md).
+
 ## 2026-11-22 최신 main APK 생성·직접 다운로드 공개 완료
 
 사용자 요청으로 mainedc1114의 preview217513425를 새로 빌드해21:36:38KST [릴리스454436176](https://github.com/ssw3131/running-art-mobile/releases/tag/v0.1.0-preview.20261122.217513425)에 공개했다. [기본 APK](https://github.com/ssw3131/running-art-mobile/releases/download/v0.1.0-preview.20261122.217513425/runpen-preview-edc1114fd9f1-217513425.apk)는 신규/GitHub/A7용, [호환 APK](https://github.com/ssw3131/running-art-mobile/releases/download/v0.1.0-preview.20261122.217513425/runpen-preview-edc1114fd9f1-217513425-legacy.apk)는 기존 PC 테스트 서명/신형폰용이다. 기존 앱을 삭제하지 않고 업데이트한다.

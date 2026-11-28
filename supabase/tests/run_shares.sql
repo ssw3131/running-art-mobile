@@ -42,6 +42,41 @@ end $$;
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+-- Only this synthetic, rolled-back fixture exercises future access decisions.
+-- The SQL shipped to customers still permits both issuance and public reads.
+savepoint issuance_probe;
+reset role;
+revoke execute on function public.publish_run_share(text,jsonb) from authenticated;
+set local role authenticated;
+do $$begin
+ begin perform public.publish_run_share(repeat('a',32),current_setting('share.fixture')::jsonb);
+   raise exception 'publish unexpectedly available'; exception when insufficient_privilege then null; end;
+end $$;
+set local role anon;
+do $$begin
+ assert public.read_run_share(current_setting('share.token'))=current_setting('share.fixture')::jsonb,
+   'issued link must remain readable when issuance is disabled';
+end $$;
+rollback to issuance_probe;
+
+savepoint reading_probe;
+reset role;
+revoke execute on function public.read_run_share(text) from anon,authenticated;
+set local role anon;
+do $$begin
+ begin perform public.read_run_share(current_setting('share.token')); raise exception 'old active link unexpectedly readable';
+   exception when insufficient_privilege then null; end;
+end $$;
+set local role authenticated;
+do $$declare new_token text;begin
+ perform public.revoke_run_share(repeat('a',32));
+ new_token:=public.publish_run_share(repeat('a',32),current_setting('share.fixture')::jsonb)->>'token';
+ assert length(new_token)=64 and new_token<>current_setting('share.token'), 'new issuance must still work';
+ begin perform public.read_run_share(new_token); raise exception 'signed-in read unexpectedly available';
+   exception when insufficient_privilege then null; end;
+end $$;
+rollback to reading_probe;
+
 do $$declare replacement text;begin
  perform public.revoke_run_share(repeat('a',32));perform public.revoke_run_share(repeat('a',32));
  assert public.read_run_share(current_setting('share.token')) is null;
