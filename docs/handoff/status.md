@@ -1,5 +1,9 @@
 # 현재 상태와 인수인계
 
+## 2026-11-29 신규 가입 만 19세 자기확인
+
+신규 가입은 연령 자기확인값을 서버에 전달하고 기존 동의 원장에 최초 1회 기록한다. 구버전의 신규 가입, 미체크, 두 기기의 중복 제출, 과거 회원 이력을 검증한다. 운영 적용과 기존 회원 재확인은 후속이다. [가입 계약](../development/signup-membership-20261024.md) · [실행·검증 기록](../history/executed-plans/2026-11-29-0014-membership-age-proof.md).
+
 ## 2026-11-22 최신 main APK 생성·직접 다운로드 공개 완료
 
 사용자 요청으로 mainedc1114의 preview217513425를 새로 빌드해21:36:38KST [릴리스454436176](https://github.com/ssw3131/running-art-mobile/releases/tag/v0.1.0-preview.20261122.217513425)에 공개했다. [기본 APK](https://github.com/ssw3131/running-art-mobile/releases/download/v0.1.0-preview.20261122.217513425/runpen-preview-edc1114fd9f1-217513425.apk)는 신규/GitHub/A7용, [호환 APK](https://github.com/ssw3131/running-art-mobile/releases/download/v0.1.0-preview.20261122.217513425/runpen-preview-edc1114fd9f1-217513425-legacy.apk)는 기존 PC 테스트 서명/신형폰용이다. 기존 앱을 삭제하지 않고 업데이트한다.

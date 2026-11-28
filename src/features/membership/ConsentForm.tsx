@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { AppText, AppModal, Button, Checkbox, Icon, TextField } from '@/components/ui';
 import { useThemeColors } from '@/theme/ThemeProvider';
-import type { MembershipPolicy } from '@/modules/membership/model';
+import type { ConsentInput, MembershipPolicy } from '@/modules/membership/model';
 import type { MembershipState } from '@/modules/membership/controller';
 import { policyPublicationLabel } from '@/modules/membership/policy-presentation';
 
@@ -12,16 +12,16 @@ export function ConsentForm({ policy, policyStatus = policy ? 'ready' : 'unavail
   email, nickname, onNickname, busy, message, profile, weight, onSubmit }: {
   policy: MembershipPolicy | null; policyStatus?: MembershipState['policyStatus']; policyMessage?: string; onRetryPolicy?(): void;
   email: string; nickname: string; onNickname(value: string): void; busy: boolean;
-  message: string; profile: ReactNode; weight?: ReactNode; onSubmit(): void;
+  message: string; profile: ReactNode; weight?: ReactNode; onSubmit(input: ConsentInput): void;
 }) {
   const c = useThemeColors();
   // Choices belong to a displayed version, never to whichever version arrives later.
-  const [consent, setConsent] = useState({ id: policy?.id, terms: false, privacy: false });
+  const [consent, setConsent] = useState({ id: policy?.id, terms: false, privacy: false, ageConfirmed: false });
   const terms = consent.id === policy?.id && consent.terms, privacy = consent.id === policy?.id && consent.privacy;
   const available = !!policy && policyStatus === 'ready';
-  const change = (patch: Partial<{ terms: boolean; privacy: boolean }>) => setConsent({ id: policy?.id, terms, privacy, ...patch });
+  const ageConfirmed = consent.id === policy?.id && consent.ageConfirmed;
+  const change = (patch: Partial<Omit<ConsentInput, 'policyId'>>) => setConsent({ id: policy?.id, terms, privacy, ageConfirmed, ...patch });
   const [document, setDocument] = useState<'terms' | 'privacy' | null>(null);
-  const [ageConfirmed, setAgeConfirmed] = useState(false);
   return <View style={{ gap: 38 }}>
     <View style={{ flexDirection: 'row', gap: 7, marginHorizontal: 16 }}>
       <View style={{ minHeight: 54, minWidth: 71, padding: 12, borderRadius: 10, backgroundColor: c.divider, justifyContent: 'center', alignItems: 'center' }}><AppText variant="caption" weight="bold" style={{ color: c.subtle }}>이메일</AppText></View>
@@ -37,7 +37,7 @@ export function ConsentForm({ policy, policyStatus = policy ? 'ready' : 'unavail
     {weight&&<View style={{marginHorizontal:9}}>{weight}</View>}
     <View style={{ gap: 14 }}>
       <Checkbox testID="signup-age-confirmation" label="[필수] 만 19세 이상입니다" checked={ageConfirmed} disabled={busy}
-        onChange={setAgeConfirmed} labelProps={{ weight: 'medium', style: { color: c.muted } }} />
+        onChange={value => change({ ageConfirmed: value })} labelProps={{ weight: 'medium', style: { color: c.muted } }} />
       <AppText variant="caption" style={{ color: c.muted }}>생년월일이나 신분증을 수집하지 않고, 연령을 직접 확인하는 항목이에요.</AppText>
       {available ? <>
         <Checkbox testID="signup-consent-all" label="필수 약관 전체 동의" labelProps={{ variant: 'heading', weight: 'bold', style: { color: c.muted } }}
@@ -64,7 +64,7 @@ export function ConsentForm({ policy, policyStatus = policy ? 'ready' : 'unavail
     </View>
     {!!message && <AppText testID="signup-message" accessibilityRole="alert">{message}</AppText>}
     <Button testID="signup-complete" label="완료" loading={busy} disabled={!available || !terms || !privacy || !ageConfirmed}
-      onPress={() => { if (available && terms && privacy && ageConfirmed && !busy) onSubmit(); }} />
+      onPress={() => { if (available && terms && privacy && ageConfirmed && !busy) onSubmit({ policyId: policy.id, terms, privacy, ageConfirmed }); }} />
     <AppModal visible={!!document && available} title={document === 'terms' ? '서비스 이용약관' : '개인정보 수집 및 이용'} onClose={() => setDocument(null)}
       footer={<Button label="닫기" onPress={() => setDocument(null)} />}>
       <AppText variant="caption">버전 {policy?.id}</AppText>

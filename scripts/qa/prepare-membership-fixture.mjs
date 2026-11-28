@@ -85,7 +85,7 @@ export async function membershipFixture(command, role = 'service', output = '.ca
     // Service/home fixture: real profile write and explicit synthetic consent RPC.
     // This is setup, not evidence that the Android signup UI passed.
     must(await c.auth.updateUser({ data: { runpen_nickname: '러너', runpen_picture: 'initials' } }), 'Save fixture profile');
-    const receipt = await remote.accept({ owner: record.owner, policyId: state.policy, terms: true, privacy: true, requestId: randomUUID() });
+    const receipt = await remote.accept({ owner: record.owner, policyId: state.policy, terms: true, privacy: true, ageConfirmed: true, requestId: randomUUID() });
     assert.equal(receipt.policyId, state.policy); assert.ok(receipt.completedAt);
     must(await c.auth.signOut({ scope: 'local' }), 'Sign out fixture preparation session');
   } else if (command === 'new-signup') {
