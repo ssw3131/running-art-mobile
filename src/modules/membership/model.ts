@@ -2,7 +2,7 @@ import { validateProfile } from '../account/model.ts';
 
 export type MembershipPolicy = { id: string; terms: string; privacy: string; publishedAt: string };
 export type Membership = { owner: string; policyId: string | null; completedAt: string | null; consentedAt: string | null };
-export type ConsentInput = { policyId: string; terms: boolean; privacy: boolean };
+export type ConsentInput = { policyId: string; terms: boolean; privacy: boolean; ageConfirmed: boolean };
 export type ConsentRequest = ConsentInput & { owner: string; requestId: string };
 const isText = (value: unknown, max: number): value is string => typeof value === 'string' && value.trim().length > 0 && value.length <= max;
 const isDate = (value: unknown): value is string => typeof value === 'string' && Number.isFinite(Date.parse(value));
@@ -21,7 +21,7 @@ export function parseMembership(value: unknown, owner: string): Membership | nul
   return { owner, policyId: v.policyId, completedAt: v.completedAt, consentedAt: v.consentedAt };
 }
 export function consentValid(input: ConsentInput, policy: MembershipPolicy): boolean {
-  return input.policyId === policy.id && input.terms === true && input.privacy === true;
+  return input.policyId === policy.id && input.terms === true && input.privacy === true && input.ageConfirmed === true;
 }
 export function suggestedNickname(name: string | null | undefined): string {
   const normalized = (name ?? '').normalize('NFC').replace(/[\p{Cc}\p{Cf}]/gu, '').trim();

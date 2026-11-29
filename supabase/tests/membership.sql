@@ -21,10 +21,19 @@ do $$ declare receipt jsonb; begin
    raise exception 'missing required accepted'; exception when invalid_parameter_value then null; end;
  begin perform public.accept_membership('22222222-2222-4222-8222-222222222222','qa-v1',true,true,'33333333-3333-4333-8333-333333333333');
    raise exception 'foreign account accepted'; exception when insufficient_privilege then null; end;
- receipt:=public.accept_membership('11111111-1111-4111-8111-111111111111','qa-v1',true,true,'33333333-3333-4333-8333-333333333333');
+ begin perform public.accept_membership('11111111-1111-4111-8111-111111111111','qa-v1',true,true,'33333333-3333-4333-8333-333333333333');
+   raise exception 'legacy request accepted'; exception when invalid_parameter_value then assert sqlerrm='Age confirmation required'; end;
+ begin perform public.accept_membership('11111111-1111-4111-8111-111111111111','qa-v1',true,true,'33333333-3333-4333-8333-333333333333',false);
+   raise exception 'unchecked age accepted'; exception when invalid_parameter_value then assert sqlerrm='Age confirmation required'; end;
+ assert (select count(*)=0 from public.membership_consents),'failed signup wrote a receipt';
+ assert (public.get_membership('11111111-1111-4111-8111-111111111111')->>'completedAt') is null,'failed signup completed membership';
+ receipt:=public.accept_membership('11111111-1111-4111-8111-111111111111','qa-v1',true,true,'33333333-3333-4333-8333-333333333333',true);
  assert receipt->>'completedAt' is not null,'actual completion';
  assert receipt=public.accept_membership('11111111-1111-4111-8111-111111111111','qa-v1',true,true,'33333333-3333-4333-8333-333333333333'),'response loss repeats exact receipt';
+ assert receipt=public.accept_membership('11111111-1111-4111-8111-111111111111','qa-v1',true,true,'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',true),'second device reuses the signup';
  assert (select count(*)=1 from public.membership_consents),'one consent for repeated request';
+ assert (select age_19_confirmed is true and policy_id='qa-v1' and consented_at=(receipt->>'completedAt')::timestamptz
+         from public.membership_consents),'confirmed age is linked to the policy and server signup time';
  assert (select count(*)=1 from public.memberships),'own account only';
  begin perform public.accept_membership('11111111-1111-4111-8111-111111111111','qa-v2',true,true,'33333333-3333-4333-8333-333333333333');
    raise exception 'request reuse accepted'; exception when invalid_parameter_value then null; end;
@@ -42,6 +51,7 @@ do $$ declare original text; begin
  begin perform public.accept_membership('11111111-1111-4111-8111-111111111111','qa-v1',true,true,'44444444-4444-4444-8444-444444444444');
    raise exception 'stale policy accepted'; exception when invalid_parameter_value then null; end;
  assert public.accept_membership('11111111-1111-4111-8111-111111111111','qa-v2',true,true,'44444444-4444-4444-8444-444444444444')->>'completedAt'=original,'first completion preserved';
+ assert (select count(*)=1 from public.membership_consents where age_19_confirmed),'later policy acceptance cannot invent another first signup';
  assert public.accept_membership('11111111-1111-4111-8111-111111111111','qa-v1',true,true,'33333333-3333-4333-8333-333333333333')->>'policyId'='qa-v2','old replay cannot undo reconsent';
 end $$;
 reset role;

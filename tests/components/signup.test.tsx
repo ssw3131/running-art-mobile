@@ -19,6 +19,7 @@ test('UI-SIGNUP-01: adult self-confirmation is separate, unchecked and required 
   await fireEvent.press(screen.getByTestId('signup-age-confirmation'));
   expect(screen.getByTestId('signup-complete')).toBeEnabled();
   await fireEvent.press(screen.getByTestId('signup-complete')); expect(p.onSubmit).toHaveBeenCalledTimes(1);
+  expect(p.onSubmit).toHaveBeenCalledWith({ policyId: policy.id, terms: true, privacy: true, ageConfirmed: true });
   await fireEvent.press(screen.getByTestId('signup-consent-all'));
   expect(screen.getByTestId('signup-complete')).toBeDisabled();
 });
@@ -52,6 +53,7 @@ test('UI-SIGNUP-06: policy absence keeps profile inputs and blocks completion; c
   expect(screen.getByTestId('signup-complete')).toBeEnabled();
   await view.rerender(<ConsentForm {...p} policy={{ ...policy, id: 'qa-v2' }} />);
   expect(screen.getByTestId('signup-complete')).toBeDisabled();
+  expect(screen.getByTestId('signup-age-confirmation')).not.toBeChecked();
   await view.rerender(<ConsentForm {...p} policy={null} policyStatus="error" />);
   expect(screen.getByTestId('signup-nickname')).toBeVisible();
   expect(screen.getByTestId('signup-complete')).toBeDisabled();
