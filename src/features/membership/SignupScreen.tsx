@@ -13,7 +13,7 @@ import { authentication, profilePhotosEnabled } from '@/modules/auth/runtime';
 import { pickProfilePhoto, discardProfilePhoto } from '@/modules/account/photo-picker';
 import type { ProfileInput } from '@/modules/account/model';
 import type { PreparedProfilePhoto } from '@/modules/account/photo';
-import { signupNickname, suggestedNickname } from '@/modules/membership/model';
+import { signupNickname, suggestedNickname, type ConsentInput } from '@/modules/membership/model';
 import { membership } from '@/modules/membership/runtime';
 import { StorageError } from '@/modules/storage/types';
 import { useThemeColors } from '@/theme/ThemeProvider';
@@ -60,14 +60,14 @@ function SignupEditor() {
     } catch (error) { if (alive()) setMessage(error instanceof StorageError ? error.message : '사진을 준비하지 못했어요. 다시 선택해 주세요.'); }
     finally { lock.current = false; if (mounted.current) setWorking(false); }
   };
-  const complete = async () => {
+  const complete = async (input: ConsentInput) => {
     const policy = registration.policy;
     if (!alive() || lock.current || !policy || !auth.account || auth.busy || registration.busy) return;
     lock.current = true; setWorking(true); setMessage('');
     try {
       const value = signupNickname(nickname, auth.account.name);
       const weightKg = parseWeightKg(weight);
-      const saved = await membership.accept({ policyId: policy.id, terms: true, privacy: true }, async () => {
+      const saved = await membership.accept(input, async () => {
         if (!alive()) return false;
         // Save even an unchanged default once: service entry follows a confirmed
         // profile operation as well as the consent receipt, never Auth alone.
@@ -121,7 +121,7 @@ function SignupEditor() {
       </View>
       <ConsentForm policy={registration.policy} policyStatus={registration.policyStatus} policyMessage={registration.policyMessage} onRetryPolicy={() => { void membership.retryPolicy(); }}
         email={auth.account.email} nickname={nickname} onNickname={setNickname} busy={busy} message={message || registration.message || auth.message}
-        onSubmit={() => { void complete(); }} profile={profile}
+        onSubmit={complete} profile={profile}
         weight={<View style={{gap:12}}><View><TextField testID="signup-weight" label="몸무게" labelContent={<><AppText variant="heading" weight="bold">몸무게</AppText><AppText variant="label" weight="bold">(선택)</AppText></>} value={weight} onChangeText={value=>{weightTouched.current=true;setWeight(value);}} placeholder="몸무게 입력" keyboardType="decimal-pad" editable={!busy} maxLength={5} style={{paddingRight:45}}/><AppText pointerEvents="none" style={{position:'absolute',right:16,bottom:17,fontSize:14,color:c.subtle}}>kg</AppText></View><AppText style={{fontSize:11,lineHeight:20,color:c.subtle,textAlign:'center'}}>칼로리 추정치 계산에 사용할 몸무게를 선택 입력해 주세요.{'\n'}입력하지 않으면 기본 몸무게 {DEFAULT_WEIGHT_KG}kg으로 칼로리를 계산해요.</AppText></View>} />
     </>;
   return <SafeAreaView edges={['bottom']} style={{ flex: 1 }}><KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>

@@ -1,14 +1,22 @@
 # 현재 상태와 인수인계
 
+## 2026-11-29 공개 경로 링크 종료
+
+앱의 공개 경로 공유와 탭 선택 시 자동 발급을 제거하고 기존 주소의 종료 안내를 두 웹 배포 대상으로 빌드했다. 개인 경로 지도와 GPX, 위치 없는 결과 이미지를 유지한다. [실행 및 검증](../history/executed-plans/2026-11-29-2047-retire-public-run-links.md). 운영 반영은 별도 확인한다.
+
+## 2026-11-29 GPS 수신·공유 점검
+
+합성 러닝의 일시정지·권한 상실 감지·종료 후 SQLite 마지막 좌표와 업로드 대기를 대조했다. 로직 36개·UI 3개 및 격리 PostgreSQL에서 신규 링크 발급과 기존 링크 열람의 독립 동작을 확인했다. Android API 36.1 오프라인 시험 앱에서 세 위치 권한 철회 후 추가 저장 0점과 재진입 시 중단, 종료 후 백업 대기 1건을 실측했다. 정식 앱의 Android 29·36과 격리 API·필수 게이트는 [재실행](https://github.com/ssw3131/running-art-mobile/actions/runs/46202848985)에서 통과했다. [점검 절차와 증거](../quality/gps-share-audit-20261129.md).
+
+## 2026-11-29 신규 가입 만 19세 자기확인
+
+신규 가입은 연령 자기확인값을 서버에 전달하고 기존 동의 원장에 최초 1회 기록한다. 구버전의 신규 가입, 미체크, 두 기기의 중복 제출, 과거 회원 이력을 검증한다. 운영 적용과 기존 회원 재확인은 후속이다. [가입 계약](../development/signup-membership-20261024.md) · [실행·검증 기록](../history/executed-plans/2026-11-29-0014-membership-age-proof.md).
+
 ## 2026-11-22 최신 main APK 생성·직접 다운로드 공개 완료
 
 사용자 요청으로 mainedc1114의 preview217513425를 새로 빌드해21:36:38KST [릴리스454436176](https://github.com/ssw3131/running-art-mobile/releases/tag/v0.1.0-preview.20261122.217513425)에 공개했다. [기본 APK](https://github.com/ssw3131/running-art-mobile/releases/download/v0.1.0-preview.20261122.217513425/runpen-preview-edc1114fd9f1-217513425.apk)는 신규/GitHub/A7용, [호환 APK](https://github.com/ssw3131/running-art-mobile/releases/download/v0.1.0-preview.20261122.217513425/runpen-preview-edc1114fd9f1-217513425-legacy.apk)는 기존 PC 테스트 서명/신형폰용이다. 기존 앱을 삭제하지 않고 업데이트한다.
 
 빌드45021865264·타입/린트·서명/패키지 검사를 통과했고 서명 외 내용1,576개가 같다. 자산7개 서버 digest/크기와 인증 없는 전체 다운로드 HTTP200·SHA256/바이트 일치, 태그의 정확한 소스를 확인했다. 이전 설치본217503281 이후 제품 차이는 문서뿐이며 이번 새 APK의 폰 재설치는 하지 않았다. 이전 기기 설치 결과와 공개 다운로드 버전을 구분한다. [검증·한계](../quality/latest-apk-release-20261122.md)·[실행 기록](../history/executed-plans/2026-11-22-2120-latest-apk-release.md). 기록의 최종 문서 PR/main 검사·PC 동기화·브랜치 정리는 해당 PR 본문을 따른다.
-
-## 2026-11-29 공개 경로 링크 종료
-
-앱의 공개 경로 공유와 탭 선택 시 자동 발급을 제거하고 기존 주소의 종료 안내를 두 웹 배포 대상으로 빌드했다. 개인 경로 지도와 GPX, 위치 없는 결과 이미지를 유지한다. [실행 및 검증](../history/executed-plans/2026-11-29-2047-retire-public-run-links.md). 운영 반영은 별도 확인한다.
 
 ## 2026-11-29 위치 없는 러닝 결과 이미지
 
