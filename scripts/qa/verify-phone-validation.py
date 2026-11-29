@@ -21,10 +21,10 @@ assert '전송 4건' in node('online-synced','sync-message').get('text')
 assert '복원 8건' in node('server-restored','sync-message').get('text')
 assert node('calculation-cancelled','calculation-cancelled') is not None
 assert any('이미 저장한 코스' in n.get('text','') for n in ET.parse(out/'custom-duplicate.xml').iter('node'))
-assert any('이 기록의 공유 링크가 있어요.' in n.get('text','') for n in ET.parse(out/'share-chooser-dismissed.xml').iter('node'))
-assert any('공유를 중단했어요.' in n.get('text','') for n in ET.parse(out/'share-revoked.xml').iter('node'))
+options={n.get('resource-id') for n in ET.parse(out/'image-share-options.xml').iter('node')}
+assert 'share-platform-instagram' in options and 'share-platform-link' not in options
 result={'serverRoundTrip':True,'offlineRestartRetry':True,'emptyPhoneRestore':True,'restoredCourses':4,'restoredRuns':4,'restoredPoints':455,'syntheticCourses':2,'syntheticRuns':2,'syntheticPoints':246}
-result.update(customCalculationCancelled=True,duplicateSavePrevented=True,phoneShareChooser=True,shareRevoked=True)
+result.update(customCalculationCancelled=True,duplicateSavePrevented=True,imageShareWithoutPublicLinks=True)
 if (out/'final-inspect.txt').exists():
     final=report('final-inspect')
     for table in ['saved_courses','running_sessions','running_points','storage_test_notes']:assert before[table]==final[table],table+' original changed'

@@ -14,9 +14,7 @@ Original exports from Figma `QYRGII8OdvQB1SrtH3BA08`, retrieved 2026-11-09.
 | kakao.svg | 654:6544 | Link action, intrinsic 40×40 |
 | chevron.svg | 654:6546 | Link action, intrinsic 30×30 |
 
-Callsites: `SharingPlatformView`, `PlatformShareCard`, `RunSharePanel`, `CompletedDetail`.
-The sample avatar, route map, address and numbers are dynamic record/account data,
-not exported Figma examples. Map images retain provider attribution. No temporary
-asset URL is used at runtime; SVG source paths and root dimensions are unmodified.
+Callsites: `SharingPlatformView`, `CompletedDetail`. Public GPS link assets are retained here as historical design sources.
+The result card uses the account nickname, date and running metrics. Its brand images are local assets.
 
 CI artifact visual review found opaque group-export backgrounds on selector icons and the brand. Original normal/selected SVGs now provide the selector colors without raster tinting. The brand uses the exact existing transparent component images rather than a flattened group export. Both brand images must display before capture.

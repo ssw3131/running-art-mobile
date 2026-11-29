@@ -19,6 +19,7 @@ public class ReceiverActivity extends Activity {
     super.onCreate(state);
     String status;
     try {
+      boolean png = "image/png".equals(getIntent().getType());
       Uri uri = getIntent().getParcelableExtra(Intent.EXTRA_STREAM);
       if (uri == null || !"content".equals(uri.getScheme())) throw new Exception("No content URI grant");
       String name = "";
@@ -28,7 +29,7 @@ public class ReceiverActivity extends Activity {
       MessageDigest digest = MessageDigest.getInstance("SHA-256");
       long size = 0;
       try (InputStream input = getContentResolver().openInputStream(uri);
-           OutputStream output = openFileOutput("received.gpx", MODE_PRIVATE)) {
+           OutputStream output = openFileOutput(png ? "received.png" : "received.gpx", MODE_PRIVATE)) {
         byte[] buffer = new byte[8192]; int count;
         while ((count = input.read(buffer)) != -1) { output.write(buffer, 0, count); digest.update(buffer, 0, count); size += count; }
       }
@@ -40,7 +41,7 @@ public class ReceiverActivity extends Activity {
       try (OutputStream output = openFileOutput("received.json", MODE_PRIVATE)) {
         output.write(report.toString(2).getBytes(StandardCharsets.UTF_8));
       }
-      status = "GPX received\n" + report.toString(2);
+      status = (png ? "PNG received\n" : "GPX received\n") + report.toString(2);
     } catch (Exception error) { status = "GPX read failed: " + error.toString(); }
     TextView text = new TextView(this); text.setText(status); text.setTextSize(18); text.setPadding(32, 64, 32, 32);
     setContentView(text);

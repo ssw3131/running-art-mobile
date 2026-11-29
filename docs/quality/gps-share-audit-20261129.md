@@ -2,6 +2,8 @@
 
 기준은 main `491007c`와 [출시 준비 요청 ③](https://github.com/ssw3131/running-art-mobile/blob/9fbe0cc/docs/planning/launch-readiness.md)이다. 고객 정보 없이 합성 러닝, 메모리 SQLite, 격리 PostgreSQL(PGlite), Android 16 전용 에뮬레이터에서 실행했다.
 
+공개 링크 관련 관측과 당시 명령은 이 점검 시점의 기록이다. 이후 공개 경로 링크 종료 결정에 따른 앱·서버 동작과 실행 명령은 [후속 검증](../history/executed-plans/2026-11-29-2047-retire-public-run-links.md)에 있다. GPS 수신 및 개인 백업 검사는 계속 실행한다.
+
 ## PC에서 관측한 좌표와 업로드
 
 Node 24의 새 SQLite에 앱 마이그레이션을 적용했다. 실제 러닝 컨트롤러·저장소·동기화 엔진을 호출했고, 위치 드라이버와 네트워크 전송 대상은 합성 대역을 사용했다. 다음 시각은 합성 러닝 시작 후 경과 시간이다.
@@ -50,7 +52,7 @@ GitHub의 Verify를 이 브랜치에서 `suite=android`, `android_scenario=full`
 
 SQL fixture는 두 savepoint 안에서만 권한을 바꾸었다. **발급만 닫으면 과거 유효 링크는 열리고, 열람만 닫으면 기존 링크 열람이 거부되는 동안 새 토큰 발급은 가능했다.** 공개 함수 권한을 복원하고 전체 fixture를 롤백했다. 운영 서버 호출·링크 차단·사본 삭제는 시행하지 않았다. [공유 앱 계약](../development/run-link-sharing.md) · [GPX 파일 계약](../development/gpx-export.md)
 
-## 재실행
+## 점검 당시 실행한 명령
 
 ```sh
 node --test tests/running-gps-sync-boundaries.test.mjs tests/running-controller.test.mjs tests/run-share-sync.test.mjs tests/run-sharing.test.mjs tests/course-gpx.test.mjs

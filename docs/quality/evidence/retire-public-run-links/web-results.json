@@ -1,0 +1,67 @@
+{
+  "evidence": "Built local static assets served over loopback; standalone Worker root and domain /share/ use identical HTML.",
+  "browser": "158.0.8127.37",
+  "sha256": "192461a5f4cedd633fbf2cdc85e311261e59b7eff77065f7529fd9cda5fb8102",
+  "results": [
+    {
+      "scenario": "old-worker",
+      "heading": "러닝 경로 링크 공유가 종료되었어요.",
+      "requests": [
+        {
+          "type": "document",
+          "path": "/"
+        }
+      ],
+      "routeApiRequests": 0,
+      "externalRequests": 0
+    },
+    {
+      "scenario": "domain",
+      "heading": "러닝 경로 링크 공유가 종료되었어요.",
+      "requests": [
+        {
+          "type": "document",
+          "path": "/share/"
+        }
+      ],
+      "routeApiRequests": 0,
+      "externalRequests": 0
+    },
+    {
+      "scenario": "broken",
+      "heading": "러닝 경로 링크 공유가 종료되었어요.",
+      "requests": [
+        {
+          "type": "document",
+          "path": "/share/"
+        }
+      ],
+      "routeApiRequests": 0,
+      "externalRequests": 0
+    },
+    {
+      "scenario": "without-token",
+      "heading": "러닝 경로 링크 공유가 종료되었어요.",
+      "requests": [
+        {
+          "type": "document",
+          "path": "/share/"
+        }
+      ],
+      "routeApiRequests": 0,
+      "externalRequests": 0
+    }
+  ],
+  "removedAssets404": [
+    "/app.js",
+    "/config.json",
+    "/model.js",
+    "/map-provider.js",
+    "/style.css",
+    "/share/app.js",
+    "/share/config.json",
+    "/share/model.js",
+    "/share/map-provider.js",
+    "/share/style.css"
+  ]
+}

@@ -13,7 +13,7 @@ export default function ServiceAbout() {
     <SupportArt kind="about" />
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>{[
       ['GPS 러닝 기록', '실제로 달린 길과 거리·시간을 기록해요.'], ['나만의 러닝아트', '도형·직접 그리기·이미지 윤곽으로 코스를 만들어요.'],
-      ['기록 공유', '이미지 카드나 코스 링크로 내 러닝을 전해요.'], ['도전과 성취', '한 바퀴 완주하고 도형 배지를 모아보세요.'],
+      ['기록 공유', '거리와 시간, 페이스를 이미지 카드로 공유해요.'], ['도전과 성취', '한 바퀴 완주하고 도형 배지를 모아보세요.'],
     ].map(([title, body]) => <View key={title} style={{ flexBasis: '45%', flexGrow: 1, padding: 16, gap: 8, borderWidth: 1, borderColor: c.divider, borderRadius: 20 }}><AppText weight="bold">{title}</AppText><AppText variant="label" style={{ color: c.muted }}>{body}</AppText></View>)}</View>
     <Button label="코스 생성하러 가기" onPress={() => openServiceTab('/route-lab')} />
   <AppText weight="bold">지도 정보</AppText><MapCredits/>

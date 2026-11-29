@@ -1,21 +1,15 @@
-import { readFile, writeFile, mkdir, copyFile } from 'node:fs/promises';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import ts from 'typescript';
-import { authConfig } from '../src/modules/auth/config.ts';
+import { copyFile, mkdir, rm } from 'node:fs/promises';
 
-const root = fileURLToPath(new URL('../', import.meta.url));
-const destination = path.join(root, 'build/run-share-web');
-const auth = authConfig(process.env.EXPO_PUBLIC_SUPABASE_URL, process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
-const mapKey = process.env.EXPO_PUBLIC_MAPTILER_API_KEY?.trim();
-if (!auth || !mapKey) throw new Error('Provide the public Supabase URL/publishable key and a public MapTiler browser key via environment variables. No server secrets are accepted.');
-await mkdir(destination, { recursive: true });
-for (const name of ['index.html', 'style.css', 'app.js', 'map-provider.js', '_headers', 'robots.txt']) {
-  await copyFile(path.join(root, 'web/run-share', name), path.join(destination, name));
+const source = new URL('../web/run-share/', import.meta.url);
+export async function buildShareWeb(destination, nested = false) {
+  await mkdir(destination, { recursive: true });
+  // Old viewer builds may still contain RPC configuration and map code.
+  const obsolete = ['config.json', 'app.js', 'model.js', 'map-provider.js', 'style.css'];
+  if (nested) obsolete.push('_headers');
+  for (const name of obsolete) await rm(new URL(name, destination), { force: true });
+  const files = nested ? ['index.html', 'robots.txt'] : ['index.html', 'robots.txt', '_headers'];
+  for (const name of files) await copyFile(new URL(name, source), new URL(name, destination));
 }
-const source = await readFile(path.join(root, 'src/modules/run-sharing/model.ts'), 'utf8');
-const model = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022, verbatimModuleSyntax: true } }).outputText;
-if (/^import /m.test(model)) throw new Error('Shared browser model must remain runtime-independent');
-await writeFile(path.join(destination, 'model.js'), model);
-await writeFile(path.join(destination, 'config.json'), JSON.stringify({ schemaVersion: 1, apiUrl: auth.url, publicKey: auth.key, mapKey }));
-console.log('Built the shared-run viewer with public client configuration. No GPS records are bundled.');
+const workerAssets = new URL('../build/run-share-web/', import.meta.url);
+await buildShareWeb(workerAssets);
+await buildShareWeb(new URL('share/', workerAssets), true);

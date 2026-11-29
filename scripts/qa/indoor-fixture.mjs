@@ -9,39 +9,7 @@ import { createRunRepository } from '../../src/modules/running/repository.ts';
 
 const dir = '.cache/indoor-phone';
 fs.mkdirSync(dir, { recursive: true });
-if (['published', 'revoked'].includes(process.argv[2])) {
-  const mode = process.argv[2];
-  const { link } = JSON.parse(fs.readFileSync(dir + '/shared-link.json', 'utf8'));
-  assert.match(link, /^https:\/\/runpen-shared-runs\.ssw3131\.workers\.dev\/#r\/[a-f0-9]{64}$/);
-  const configResponse = await fetch('https://runpen-shared-runs.ssw3131.workers.dev/config.json', { signal: AbortSignal.timeout(25000) });
-  assert.equal(configResponse.status, 200);
-  const config = await configResponse.json();
-  assert.equal(new URL(config.apiUrl).origin, 'https://zymfblgzpidgfjjgrino.supabase.co');
-  const response = await fetch(new URL('/rest/v1/rpc/read_run_share', config.apiUrl), {
-    method: 'POST', headers: { apikey: config.publicKey, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ p_token: link.split('#r/')[1] }), signal: AbortSignal.timeout(25000),
-  });
-  assert.equal(response.status, 200);
-  const payload = await response.json();
-  let result;
-  if (mode === 'revoked') {
-    assert.equal(payload, null);
-    result = { anonymousResultNull: true };
-  } else {
-    assert.equal(payload.title, 'QA phone indoor synthetic');
-    assert.equal(payload.segments.length, 2);
-    assert.equal(payload.segments.flat().length, 232);
-    assert.equal(payload.planned.route.length, 241);
-    assert.equal(payload.planned.target.length, 241);
-    for (const [x, y] of [...payload.segments.flat(), ...payload.planned.route, ...payload.planned.target]) {
-      assert.ok(x > 126.9 && x < 127.1 && y > 37.5 && y < 37.6);
-    }
-    result = { syntheticOnly: true, segments: 2, points: 232, plannedPoints: 241, targetPoints: 241 };
-  }
-  fs.writeFileSync(dir + '/anonymous-' + mode + '.json', JSON.stringify(result, null, 2));
-  console.log(JSON.stringify(result));
-  process.exit(0);
-}
+assert.equal(process.argv.length, 2, 'Usage: node scripts/qa/indoor-fixture.mjs');
 assert.ok(!fs.existsSync(dir + '/fixture.json'), 'Do not replace an existing fixture');
 const db = openSqlite();
 await migrateDatabase(db);

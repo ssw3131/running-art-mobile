@@ -6,6 +6,7 @@
         <action android:name="android.intent.action.SEND" />
         <category android:name="android.intent.category.DEFAULT" />
         <data android:mimeType="application/gpx+xml" />
+        <data android:mimeType="image/png" />
       </intent-filter>
     </activity>
   </application>

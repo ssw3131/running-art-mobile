@@ -102,16 +102,13 @@ def share_flow():
     assert re.fullmatch(r'0505[a-f0-9]{28}',run['id'])
     open_page('runs/'+run['id'])
     assert find('run-course-result').get('text').startswith('QA phone v3 ·')
-    tap('run-share-link'); ui('share-confirm');tap('android:id/button1');time.sleep(3)
-    tree=ui('share-chooser'); (OUT/'share-chooser.png').write_bytes(adb('exec-out','screencap','-p'))
-    text='\n'.join(n.get('text','')+' '+n.get('content-desc','') for n in tree.iter('node'))
-    urls=re.findall(r'https://runpen-shared-runs\.ssw3131\.workers\.dev/#r/[a-f0-9]{64}',text)
-    assert urls,'Chooser does not expose full fixture link'
-    (OUT/'shared-link.json').write_text(json.dumps({'link':urls[0]}),encoding='utf-8')
-    print('PASS: system share chooser opened with synthetic run link; no recipient selected',flush=True)
-    adb('shell','input','keyevent','4');time.sleep(.7);ui('share-chooser-dismissed')
-    assert any('이 기록의 공유 링크가 있어요.' in n.get('text','') for n in ui().iter('node'))
-    print(urls[0],flush=True)
+    tap('run-result')
+    tap('run-result-share')
+    tree=ui('image-share-options')
+    assert find('share-platform-instagram',tree) is not None
+    assert find('share-platform-link',tree) is None
+    print('PASS: synthetic record has image sharing options',flush=True)
+
 
 def cleanup_fixtures():
     fixture=json.loads((OUT/'fixture-summary.json').read_text())

@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "scripts/qa/run-sharing-hosted.mjs",
+    "scripts/qa/run-sharing-http.mjs",
+    "scripts/qa/run-sharing-server.mjs",
+    "supabase/migrations/20261129125356_retire_public_run_links.sql",
+    "supabase/tests/run_shares.sql",
+    "tests/integration/supabase-sync.test.mjs"
+  ],
+  "behavior": "changed",
+  "decision": "예전에 발급한 공개 러닝 링크와 공개 편의 사본을 제거하고 개인 기록과 GPX는 보존한다.",
+  "before": "공개 사본에 대한 발급·조회·해지 RPC가 기존 및 새 토큰의 공유를 제공했다.",
+  "after": "공유 함수·테이블과 정리 트리거를 단일 마이그레이션에서 제거한다. 기존 주소와 신규 발급 모두 서버에 공유할 데이터를 조회하거나 저장할 수 없다.",
+  "invariants": [
+    "비공개 코스·러닝 및 소유자의 기존 백업 객체, 로그인·계정 접근 범위를 보존한다.",
+    "예상 밖의 의존성은 전체 마이그레이션을 롤백하며 중복 실행이 가능하다."
+  ],
+  "tests": [
+    {
+      "path": "tests/integration/supabase-sync.test.mjs",
+      "reason": "격리 Supabase에 인증된 소유자의 개인 저장/동기화 작업과 공개 RPC 종료 계약을 함께 검사한다."
+    }
+  ],
+  "visual": {
+    "status": "not-applicable",
+    "reason": "서버 API와 저장된 공개 사본의 마이그레이션은 별도 앱·웹 화면 증거에서 다룬다."
+  },
+  "native": "서버 검사는 PGlite와 PostgreSQL/PostgREST 합성 데이터에서 수행하고 구형 클라이언트 요청을 HTTP로 재현한다."
+}

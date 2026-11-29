@@ -2,5 +2,8 @@
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "runpen-shared-runs",
   "compatibility_date": "2026-10-04",
+  "workers_dev": true,
+  "preview_urls": false,
+  "routes": [{ "pattern": "runpen.alohalab.co.kr/share/*", "zone_name": "alohalab.co.kr" }],
   "assets": { "directory": "../../build/run-share-web", "not_found_handling": "404-page" }
 }

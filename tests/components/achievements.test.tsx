@@ -13,7 +13,6 @@ jest.mock('../../src/modules/storage/database',()=>({getStorage:jest.fn()}));
 jest.mock('../../src/modules/courses/share-gpx',()=>({shareRunCourseGpx:jest.fn()}));
 jest.mock('../../src/features/course-generation/use-point-address',()=>({usePointAddress:()=>({label:'Test region',address:'Test region'})}));
 jest.mock('../../src/features/running/RunPath',()=>()=>null);
-jest.mock('../../src/features/running/RunSharePanel',()=>()=>null);
 beforeEach(()=>{mockPush.mockReset();mockRetry.mockReset();mockResult={data:null,error:''};});
 test('UI-S5-01 loading and error never advertise an award, retry is explicit',async()=>{
  const view=await render(<RunResultScreen/>);expect(screen.queryByTestId('run-result-badge')).toBeNull();
