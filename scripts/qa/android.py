@@ -25,7 +25,7 @@ from service_s56 import service_s56
 from storage_readiness import wait_for_storage
 from emulator_readiness import wait_package_service
 from visual_readiness import capture_settled
-from system_bar_readiness import wait_system_bar
+from system_bar_readiness import DemoMobileSubscription, wait_system_bar
 from home_visual import home_visual
 import emulator_auth
 from signup_membership import signup_membership, wait_home
@@ -257,27 +257,33 @@ def demo_mobile(*, timeout=120):
     # repository chosen at construction. Its demo default (1) can reuse the real
     # SIM's interactor. A separate synthetic ID forces a demo-backed interactor.
     # In the new pipeline `slot` means subscription ID, not a physical SIM slot.
-    subscription = {'slot': '999'} if int(environment['api']) >= 36 else {}
+    subscription = {'slot': str(mobile_signal.active)} if int(environment['api']) >= 36 else {}
     demo('network', mobile='show', datatype='3g', level='4', fully='true',
          **subscription, timeout=timeout)
+
+def read_mobile_dump(timeout):
+    return q.shell('dumpsys', 'activity', 'service', 'com.android.systemui/.SystemUIService',
+                   'DemoModeController', 'MobileConnectionsRepository',
+                   f'DemoMobileConnectionLog[{DemoMobileSubscription.primary}]',
+                   f'DemoMobileConnectionLog[{DemoMobileSubscription.alternate}]', timeout=timeout)
+
+
+mobile_signal = DemoMobileSubscription(
+    read_mobile_dump,
+    lambda slot, left: demo('network', mobile='hide', slot=str(slot), timeout=left))
+
 
 def capture_signal_diagnostics(label):
     # Observe the OS outside the screenshot deadline, before demo teardown.
     # Only the dedicated QA emulator is accepted by this script.
     # Explicit targets include NORMAL-priority mobile state/table buffers; the
     # default service dump only produces an unrelated, broad CRITICAL dump.
-    for service, command in [
-        ('systemui-mobile', ('dumpsys', 'activity', 'service',
-                            'com.android.systemui/.SystemUIService',
-                            'DemoModeController', 'MobileConnectionsRepository',
-                            'DemoMobileConnectionLog[999]')),
-    ]:
-        filename = f'{label}-{service}.txt'
-        try:
-            (q.OUT / filename).write_bytes(q.shell(*command, timeout=10))
-            report.setdefault('signalDiagnostics', []).append({'file': filename, 'status': 'saved'})
-        except Exception as error:
-            report.setdefault('signalDiagnostics', []).append({'file': filename, 'error': str(error)})
+    filename = f'{label}-systemui-mobile.txt'
+    try:
+        (q.OUT / filename).write_bytes(read_mobile_dump(10))
+        report.setdefault('signalDiagnostics', []).append({'file': filename, 'status': 'saved'})
+    except Exception as error:
+        report.setdefault('signalDiagnostics', []).append({'file': filename, 'error': str(error)})
 
 def visual_frame(remaining, name):
     if int(environment['api']) < 36:
@@ -289,12 +295,12 @@ def visual_frame(remaining, name):
     return wait_system_bar(
         lambda left: demo_mobile(timeout=left),
         lambda left: q.adb('exec-out', 'screencap', '-p', timeout=left),
-        ready, q.OUT, name, remaining)
+        ready, q.OUT, name, remaining, mobile=mobile_signal)
 
 
 def capture_visuals():
     if int(environment['api']) >= 36:
-        report['demoMobileSubscriptionId'] = 999
+        report['demoMobileSubscriptionId'] = mobile_signal.active
         capture_signal_diagnostics('before-demo')
     q.shell('settings', 'put', 'global', 'sysui_demo_allowed', '1')
     demo('enter'); demo('clock', hhmm='1200')
@@ -321,11 +327,13 @@ def capture_visuals():
                 (q.OUT / ('visual-' + tab + '-display.txt')).write_text(raw, encoding='utf8')
                 assert display_geometry(raw) == report['displayGeometry'], 'OS insets changed during capture'
             screens.append({'id': tab, 'file': 'visual-' + tab + '.png'})
-        (q.OUT / 'screens.json').write_text(json.dumps({**report, 'screens': screens}, indent=2), encoding='utf8')
     finally:
         if int(environment['api']) >= 36:
+            report['demoMobileSubscriptionId'] = mobile_signal.active
+            report['demoMobileSubscriptions'] = mobile_signal.as_report()
             capture_signal_diagnostics('after-demo-frames')
         demo('exit'); q.shell('settings', 'put', 'global', 'sysui_demo_allowed', '0')
+    (q.OUT / 'screens.json').write_text(json.dumps({**report, 'screens': screens}, indent=2), encoding='utf8')
 
 def launch(route=''):
     prefix = 'runningart://' if route.startswith('auth/callback') else 'runningart:///'

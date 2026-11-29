@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "docs/quality/evidence/gps-share-audit-20261129/qa-gps-local.js.txt",
+    "scripts/qa/service-s0.py",
+    "supabase/tests/run_shares.sql",
+    "tests/running-gps-sync-boundaries.test.mjs",
+    "scripts/qa/android.py",
+    "scripts/qa/system_bar_readiness.py",
+    "scripts/qa/test_system_bar_readiness.py"
+  ],
+  "behavior": "preserved",
+  "decision": "기획 회신 전에 GPS 수신과 미전송 자료, 링크 발급과 열람 지점을 격리 환경에서 각각 확인한다.",
+  "before": "기존 검사는 러닝 중단 복구와 공개 링크를 주로 각각 시험했다.",
+  "after": "늦은 GPS 콜백과 동기화 대기 상태, 권한 철회 전후, 발급·열람의 독립적인 영향까지 검사한다.",
+  "invariants": [
+    "운영 링크와 사본을 보존하며 격리 검사에서 사용한 권한은 롤백한다.",
+    "Android 36 상태 표시줄은 기존 좌표의 원본 픽셀과 같은 12초 제한을 사용한다."
+  ],
+  "tests": [
+    {
+      "path": "tests/running-gps-sync-boundaries.test.mjs",
+      "reason": "합성 러닝의 수신 중단과 이전·현재 기록별 업로드 대기를 실제 SQLite로 대조한다."
+    },
+    {
+      "path": "tests/components/run-share-card.test.tsx",
+      "reason": "링크 탭의 자동 발급, 기존 링크 열기와 복사 인터랙션을 점검한다."
+    },
+    {
+      "path": "scripts/qa/test_system_bar_readiness.py",
+      "reason": "Android 36 에뮬레이터의 합성 통신 상태가 초기값에 고정됐을 때만 구독을 다시 연결하고 원본 PNG와 기존 제한 시간으로 판정한다."
+    }
+  ],
+  "visual": {
+    "status": "not-applicable",
+    "reason": "제품 화면과 시각 자산을 변경하지 않는 QA 검사다."
+  },
+  "native": "격리 에뮬레이터의 S0-06-gps가 OS 위치 권한을 철회하고 마지막 저장 좌표와 전송 대기를 기록한다."
+}

@@ -1,0 +1,97 @@
+{
+  "sdk": "36",
+  "apkSha256": "adda61e9e3855a887c190dd6d6c14f7a3a39a707a6f1ac96d3bf665d0b60ce12",
+  "first": {
+    "status": "running",
+    "point_count": 1,
+    "last_timestamp": 1795908745219,
+    "last_saved": 1795908742990,
+    "pending_backup": 0
+  },
+  "paused": {
+    "status": "paused",
+    "point_count": 1,
+    "last_timestamp": 1795908747222,
+    "last_saved": 1795908742990,
+    "pending_backup": 0
+  },
+  "paused-after": {
+    "status": "paused",
+    "point_count": 1,
+    "last_timestamp": 1795908747222,
+    "last_saved": 1795908742990,
+    "pending_backup": 0
+  },
+  "before-revocation": {
+    "status": "running",
+    "point_count": 2,
+    "last_timestamp": 1795908763237,
+    "last_saved": 1795908762233,
+    "pending_backup": 0
+  },
+  "revoked": {
+    "ACCESS_COARSE_LOCATION": false,
+    "ACCESS_FINE_LOCATION": false,
+    "ACCESS_BACKGROUND_LOCATION": false
+  },
+  "after-revocation": {
+    "status": "running",
+    "point_count": 2,
+    "last_timestamp": 1795908763237,
+    "last_saved": 1795908762233,
+    "pending_backup": 0
+  },
+  "before-reopen": {
+    "status": "running",
+    "point_count": 2,
+    "last_timestamp": 1795908763237,
+    "last_saved": 1795908762233,
+    "pending_backup": 0
+  },
+  "interrupted": {
+    "status": "interrupted",
+    "point_count": 2,
+    "last_timestamp": 1795908763237,
+    "last_saved": 1795908762233,
+    "pending_backup": 0
+  },
+  "interrupted-after": {
+    "status": "interrupted",
+    "point_count": 2,
+    "last_timestamp": 1795908763237,
+    "last_saved": 1795908762233,
+    "pending_backup": 0
+  },
+  "completed": {
+    "status": "completed",
+    "point_count": 3,
+    "last_timestamp": 1795908794260,
+    "last_saved": 1795908790130,
+    "pending_backup": 1
+  },
+  "completed-after": {
+    "status": "completed",
+    "point_count": 3,
+    "last_timestamp": 1795908794260,
+    "last_saved": 1795908790130,
+    "pending_backup": 1
+  },
+  "systemImage": {
+    "release": "16",
+    "sdkFull": "36.1",
+    "buildId": "BE4B.251210.005",
+    "abi": "x86_64"
+  },
+  "sources": {
+    "repositoryCommit": "28efa389cf6d923636b153fbafb0ff83bf949c94",
+    "basePreview": "7c06f7090d23-217493964",
+    "localX86ApkSha256": "a6731f71e2ea97f9d48ddbda740d728bcfbbea720938da7699399236f301f321",
+    "entry": "qa-gps-local.js.txt",
+    "bundleSha256": "6383404a42144484c09f69fe6a67b876ae5ec90e6a7eb50c51dacba1b561d381"
+  },
+  "network": {
+    "airplaneMode": 1,
+    "locationEnabled": true,
+    "wifiEnabled": false
+  }
+}

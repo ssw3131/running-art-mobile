@@ -222,6 +222,7 @@ def calculation():
 
 
 def gps_navigation():
+    assert SERIAL.startswith('emulator-'), 'GPS and permission probes require an isolated emulator'
     assert not query("SELECT id FROM running_sessions WHERE status <> 'completed'")
     # New free-running entry was intentionally removed. Preserve acceptance of
     # existing free records by resuming a synthetic paused record on this emulator.
@@ -241,6 +242,24 @@ def gps_navigation():
     row = query("SELECT id,status,point_count FROM running_sessions WHERE status <> 'completed'")[0]
     run_id, initial_count = row['id'], row['point_count']
     assert row['status'] == 'running' and initial_count > 0
+    assert run_id == legacy_id
+    audit = {}
+    def observe(label):
+        # last_timestamp includes filtered stationary/weak fixes; MAX(timestamp)
+        # measures the last point actually included in the private backup payload.
+        state = query(f"""SELECT status,point_count,last_timestamp,remote_version,
+            (SELECT MAX(timestamp) FROM running_points WHERE run_id=s.id) AS last_saved,
+            (status='completed' AND dirty=1) AS pending_backup
+            FROM running_sessions s WHERE id='{legacy_id}'""")[0]
+        audit[label] = state
+        (OUT / 'gps-reception.json').write_text(json.dumps(audit, indent=2), encoding='utf8')
+        return state
+    def probe_stopped(label, start, status):
+        before = observe(label)
+        assert before['status'] == status and before['last_saved'] is not None, before
+        assert before['pending_backup'] == int(status == 'completed'), before
+        inject(start, 2)
+        assert observe(label + '-after-fixes') == before, label
     tap('tab-home')
     assert find(capture('gps-home-banner'), 'home-history') is not None
     tap('tab-archive'); inject(4)
@@ -249,6 +268,7 @@ def gps_navigation():
     row = query("SELECT id,status,point_count FROM running_sessions WHERE status <> 'completed'")[0]
     assert row['id'] == run_id and row['status'] == 'running' and row['point_count'] > initial_count
     seek('run-pause'); tap('run-pause')
+    probe_stopped('paused', 12, 'paused')
     tap('tab-home')
     assert find(capture('gps-paused-not-completed'), 'home-run-' + run_id) is None
     shell('am','start','-W','-a','android.intent.action.VIEW','-d','runningart:///runs/'+run_id,APP)
@@ -270,10 +290,48 @@ def gps_navigation():
     assert query(f"SELECT status FROM running_sessions WHERE id='{run_id}'")[0]['status'] == 'interrupted'
     seek('진행 중인 러닝으로 이동'); tap('진행 중인 러닝으로 이동')
     seek('run-start'); tap('run-start'); tap('계속'); inject(16)
+    permissions = ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION', 'ACCESS_BACKGROUND_LOCATION']
+    def location_grants():
+        dump = shell('dumpsys', 'package', APP).decode()
+        grants = {}
+        for name in permissions:
+            match = re.search(r'android\.permission\.' + name + r': granted=(true|false)', dump)
+            assert match, 'Missing runtime permission state: ' + name
+            grants[name] = match[1] == 'true'
+        return grants
+    audit['initial-grants'] = location_grants()
+    assert all(audit['initial-grants'].values())
+    observe('before-permission-revoke')
+    try:
+        for name in reversed(permissions):
+            if location_grants()[name]:
+                shell('pm', 'revoke', APP, 'android.permission.' + name)
+        audit['revoked-grants'] = location_grants()
+        assert not any(audit['revoked-grants'].values())
+        observe('after-permission-revoke')
+        inject(20, 2)
+        observe('before-reopen')
+        # Permission downgrade may kill the process. Observe recovery with the
+        # permission still denied, without force-stopping the app ourselves.
+        shell('am','start','-W','-a','android.intent.action.VIEW','-d','runningart:///runs/'+run_id,APP)
+        deadline = time.monotonic() + 30
+        while query(f"SELECT status FROM running_sessions WHERE id='{legacy_id}'")[0]['status'] == 'running':
+            assert time.monotonic() < deadline, 'Revoked permission never reached interrupted state'
+            time.sleep(.5)
+        probe_stopped('permission-interrupted', 22, 'interrupted')
+    finally:
+        for name in permissions:
+            shell('pm', 'grant', APP, 'android.permission.' + name)
+    assert location_grants() == audit['initial-grants']
+    # The OS can recreate an activity during the permission upgrade.
+    shell('am','start','-W','-a','android.intent.action.VIEW','-d','runningart:///runs/'+run_id,APP)
+    seek('진행 중인 러닝으로 이동'); tap('진행 중인 러닝으로 이동')
+    seek('run-start'); tap('run-start'); tap('계속'); inject(24)
     seek('run-finish'); tap('run-finish'); tap('종료·저장')
     capture('gps-result')
     final = query(f"SELECT id,status,point_count FROM running_sessions WHERE id='{run_id}'")[0]
     assert final['status'] == 'completed' and final['point_count'] > initial_count
+    probe_stopped('completed', 28, 'completed')
     assert not query("SELECT id FROM running_sessions WHERE status <> 'completed'")
     services = shell('dumpsys', 'activity', 'services', APP).decode()
     assert not re.search(r'^  \* ServiceRecord.*com\.runningart\.mobile\.dev/', services, re.M)
