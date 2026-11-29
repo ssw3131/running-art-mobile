@@ -10,17 +10,17 @@ const results = { at: new Date().toISOString(), checks: [], roads: [] };
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 await mkdir('test-results/domains', { recursive: true });
 try {
-  for (const [path, status] of [['/',200],['/share/',200],['/api/health',200],['/missing',404],['/api/missing',404],['/roads/private.json',404],['/policies/privacy',404]]) {
+  for (const [path, status] of [['/',200],['/share/',200],['/share/config.json',404],['/share/app.js',404],['/share/model.js',404],['/share/map-provider.js',404],['/api/health',200],['/missing',404],['/api/missing',404],['/roads/private.json',404],['/policies/privacy',404]]) {
     const r = await fetch(root + path, { redirect: 'error' });
     assert.equal(r.status, status, path);
     if (path === '/share/') {
       assert.equal(r.headers.get('referrer-policy'), 'no-referrer');
-      assert.match(r.headers.get('content-security-policy'), /frame-ancestors 'none'/);
+      assert.match(r.headers.get('content-security-policy'), /connect-src 'none'/);
     }
     await r.arrayBuffer();
     results.checks.push({ path, status });
   }
-  for (const file of ['index.html','app.js','style.css','model.js','map-provider.js','config.json']) {
+  for (const file of ['index.html','robots.txt']) {
     const r = await fetch(`${root}/share/${file}`, { redirect: 'follow' });
     assert.equal(r.status, 200);
     const bytes = new Uint8Array(await r.arrayBuffer());

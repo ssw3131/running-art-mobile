@@ -4,23 +4,23 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import RunCardScreen from '../../src/app/run-card';
 
 const mockCapture = jest.fn(), mockRetain = jest.fn(), mockShare = jest.fn(), mockRelease = jest.fn();
+const mockMap = jest.fn(() => ({pending:false})), mockAddress = jest.fn();
 let mockOwner = 'owner';
 jest.mock('expo-router', () => ({ Stack: { Screen: () => null }, useLocalSearchParams: () => ({ id: 'record' }), useFocusEffect: (effect: any) => require('react').useEffect(effect, [effect]) }));
 jest.mock('../../src/features/auth/use-auth', () => ({ useAuth: () => ({ account: { id: mockOwner, name: '러너' } }) }));
 jest.mock('../../src/modules/auth/runtime', () => ({ authentication: { getSnapshot: () => ({ account: { id: mockOwner } }) } }));
-jest.mock('../../src/features/achievements/use-run-result', () => ({ useRunResult: () => ({ data: { run: { status: 'completed', startedAt: 0, activeMs: 60000, distanceM: 100 }, course: null, points: [] }, error: '', retry: jest.fn() }) }));
-jest.mock('../../src/features/achievements/use-share-map',()=>({useShareMap:()=>({pending:false})}));
-jest.mock('../../src/features/course-generation/use-point-address',()=>({usePointAddress:()=>({address:'',label:''})}));
+jest.mock('../../src/features/achievements/use-run-result', () => ({ useCardRun: () => ({ data:{ status:'completed', startedAt:0, activeMs:60000, distanceM:100 }, error:'', retry:jest.fn() }), useRunResult: () => ({ data: { run: { status: 'completed', startedAt: 0, activeMs: 60000, distanceM: 100 }, course: null, points: [] }, error: '', retry: jest.fn() }) }));
+jest.mock('../../src/features/achievements/use-share-map',()=>({useShareMap:(...args: unknown[])=>mockMap.apply(null,args as [])}));
+jest.mock('../../src/features/course-generation/use-point-address',()=>({usePointAddress:mockAddress}));
 jest.mock('../../src/features/account/use-profile-photo',()=>({useProfilePhoto:()=>null}));
 jest.mock('../../src/features/achievements/ShareCard', () => ({ ShareCard: ({ onReady, onError }: any) => require('react').createElement(require('react-native').View, { testID: 'canvas', onReady, onError }) }));
 jest.mock('../../src/features/achievements/AchievementImage', () => ({ AchievementImage: (props: any) => require('react').createElement(require('react-native').View, props) }));
-jest.mock('../../src/features/running/RunSharePanel', () => ({__esModule:true,default:({previewContent}:any)=>previewContent?require('react').createElement(require('../../src/features/achievements/ShareLinkPreview').LinkPreview,{content:previewContent,onOpen:jest.fn(),disabled:false}):null}));
 jest.mock('../../src/features/service/open-service-tab', () => ({ openServiceTab: jest.fn() }));
 jest.mock('react-native-view-shot', () => ({ captureRef: (...args: any[]) => mockCapture(...args), releaseCapture: (...args: any[]) => mockRelease(...args) }));
 jest.mock('../../src/modules/achievements/image-file', () => ({ retainCard: (...args: any[]) => mockRetain(...args), shareCardFile: (...args: any[]) => mockShare(...args), saveCardFile: jest.fn().mockResolvedValue('saved') }));
 
 beforeEach(() => {
-  mockOwner = 'owner'; mockCapture.mockReset().mockResolvedValue('file:///capture.png');
+  mockMap.mockClear(); mockAddress.mockClear(); mockOwner = 'owner'; mockCapture.mockReset().mockResolvedValue('file:///capture.png');
   mockRetain.mockReset().mockResolvedValue('file:///retained.png'); mockShare.mockReset().mockResolvedValue(undefined); mockRelease.mockReset();
   jest.spyOn(NativeImage, 'getSize').mockResolvedValue({ width: 1080, height: 1080 });
 });
@@ -30,6 +30,7 @@ test('shows image preparation, retries a failed canvas, then shares the retained
   await render(<RunCardScreen/>);
   expect(screen.getByTestId('card-loading')).toBeTruthy();
   expect(screen.getByTestId('card-share')).toBeDisabled();
+  expect(mockMap).not.toHaveBeenCalled(); expect(mockAddress).not.toHaveBeenCalled();
   const staleReady = screen.getByTestId('canvas').props.onReady;
   await fireEvent(screen.getByTestId('canvas'), 'error');
   await fireEvent.press(screen.getByText('카드 이미지 다시 불러오기'));
@@ -74,7 +75,7 @@ test('account changes during capture prevent retention and external sharing', as
   expect(mockRelease).toHaveBeenCalledWith('file:///capture.png');
 });
 
-test('platform selection prepares square and story exports separately and link mode has no image action', async()=>{
+test('platform selection prepares square and story exports separately without any public link action', async()=>{
  await render(<RunCardScreen/>);
  expect(screen.getByTestId('share-platform-instagram').props.accessibilityState.selected).toBe(true);
  await fireEvent.press(screen.getByTestId('share-platform-story'));
@@ -85,9 +86,9 @@ test('platform selection prepares square and story exports separately and link m
  await fireEvent.press(screen.getByTestId('card-story'));
  await waitFor(()=>expect(mockCapture).toHaveBeenCalledWith(expect.anything(),expect.objectContaining({width:1080,height:1920})));
  await waitFor(()=>expect(mockShare).toHaveBeenCalledTimes(1));
- await fireEvent.press(screen.getByTestId('share-platform-link'));
- expect(screen.getByTestId('share-link-preview')).toBeTruthy();
- expect(screen.queryByTestId('card-story')).toBeNull();
+ expect(screen.queryByTestId('share-platform-link')).toBeNull();
+ expect(screen.queryByText('링크 공유')).toBeNull();
+ expect(screen.getByTestId('card-story')).toBeEnabled();
  expect(mockShare).toHaveBeenCalledTimes(1);
 });
 
@@ -101,4 +102,17 @@ test('saving has explicit square/story choices and retains the selected ratio on
  await fireEvent.press(screen.getByTestId('share-platform-save'));
  expect(screen.getByTestId('card-format-story').props.accessibilityState.checked).toBe(true);
  expect(screen.getByTestId('card-save')).toBeDisabled();
+});
+
+test('hiding nickname or date invalidates the previous PNG and never requests a location image',async()=>{
+ await render(<RunCardScreen/>);
+ await fireEvent(screen.getByTestId('canvas'),'ready'); await fireEvent.press(screen.getByTestId('card-share'));
+ await waitFor(()=>expect(screen.getByTestId('card-png-preview')).toBeTruthy());
+ for(const field of ['nickname','date']){
+   await fireEvent.press(screen.getByTestId('card-option-'+field));
+   expect(screen.getByTestId('card-option-'+field).props.accessibilityState.checked).toBe(false);
+ }
+ expect(screen.queryByTestId('card-png-preview')).toBeNull();
+ expect(screen.getByTestId('card-share')).toBeDisabled();
+ expect(mockMap).not.toHaveBeenCalled(); expect(mockAddress).not.toHaveBeenCalled();
 });

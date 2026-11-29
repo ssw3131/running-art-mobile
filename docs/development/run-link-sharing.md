@@ -1,8 +1,16 @@
 # 실제 러닝 경로 링크 공유
 
+**2026-11-29 공개 링크 종료.** 운영 Supabase에서 공개 러닝 경로 링크의 발급·열람을 종료하고 기존 공개 사본을 제거했다. 현재 데이터베이스의 적용 버전은 `20261129125356`이다. 아래의 사용 흐름, SQL 적용 순서와 배포 절차는 종료 전 구현의 이력이다. [종료 결정과 운영 검증](../history/executed-plans/2026-11-29-2047-retire-public-run-links.md)
+
 2026-10-04 사용자 결정 기준. [적용·검증 상태](../quality/run-link-sharing-verification.md)를 함께 확인한다.
 
-## 사용 흐름
+## 종료 안내 배포
+
+`npm run build:run-share`로 `build/run-share-web`에 안내 HTML과 robots.txt를 루트 및 `share/`에 생성한다. 공통 응답 헤더는 루트의 `_headers`에서 적용한다. 이 빌드의 배포 명령은 저장소 루트에서 `wrangler deploy --config infra/run-share/wrangler.jsonc`다.
+
+공유 전용 Worker `runpen-shared-runs`는 기존 workers.dev 주소와 `runpen.alohalab.co.kr/share/*`를 담당한다. 기본 도메인의 홈·도로·계산은 `runpen-service`가 담당한다. 기본 도메인의 Cloudflare 구성 규칙은 `/share`와 `/share/`에 방문 통계 스크립트 삽입을 제외한다.
+
+## 종료 전 사용 흐름
 
 로그인한 계정의 동기화를 켜고 종료한 러닝 상세에서 **링크로 공유**를 누른다. 공유 범위를 확인하면 서버 동기화 후 링크를 만들고 기기의 공유 창을 연다. 공유 창 취소는 이미 만든 링크를 없애지 않으며 **공유 중단**으로 끌 수 있다. 다시 공유하면 새 링크를 발급하며 이전 링크는 살아나지 않는다.
 

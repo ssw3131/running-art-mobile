@@ -221,39 +221,12 @@ def share():
     page('runs/' + data['runId'])
     top()
     assert find('run-course-result').get('text').startswith('QA phone indoor synthetic')
-    tap('run-share-link')
-    tree = q.ui('share-confirm')
-    assert find('이 러닝 경로를 공유할까요?', tree) is not None
-    tap('android:id/button1')
-    time.sleep(3)
-    tree = q.ui('share-chooser')
-    content = '\n'.join(n.get('text', '') + ' ' + n.get('content-desc', '') for n in tree.iter('node'))
-    links = re.findall(r'https://runpen-shared-runs\.ssw3131\.workers\.dev/#r/[a-f0-9]{64}', content)
-    assert links, 'No complete synthetic sharing link in chooser'
-    save('shared-link', {'link': links[0]})
-    q.adb('shell', 'input', 'keyevent', '4')
-    print('PASS: synthetic link published through RunPen; no recipient selected', flush=True)
-
-
-def browser_open():
-    link = json.loads(q.evidence('shared-link', '.json').read_text())['link']
-    assert re.fullmatch(r'https://runpen-shared-runs\.ssw3131\.workers\.dev/#r/[a-f0-9]{64}', link)
-    q.adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', link)
-    time.sleep(4)
-    capture('browser-opened')
-
-
-def revoke():
-    data = fixture()
-    page('runs/' + data['runId'])
-    top()
-    assert find('run-course-result').get('text').startswith('QA phone indoor synthetic')
-    tap('run-share-revoke')
-    assert find('공유를 중단할까요?') is not None
-    tap('android:id/button1')
-    time.sleep(2)
-    q.ui('share-revoked')
-    print('Synthetic sharing revocation requested through RunPen', flush=True)
+    tap('run-result')
+    tap('run-result-share')
+    tree = q.ui('image-share-options')
+    assert find('share-platform-instagram', tree) is not None
+    assert find('share-platform-link', tree) is None
+    print('PASS: synthetic record has image sharing options', flush=True)
 
 
 def cleanup_fixture():
@@ -276,68 +249,6 @@ def cleanup_fixture():
     print('PASS: only synthetic run/course deleted and deletion synchronized', flush=True)
 
 
-def browser_toggle(key):
-    from PIL import Image
-    assert key in ['actual', 'planned', 'target']
-    tree = q.ui('browser-toggle-' + key + '-before')
-    checkbox = find('show-' + key, tree)
-    assert checkbox is not None and checkbox.get('class') == 'android.widget.CheckBox'
-    box = tuple(map(int, re.findall(r'\d+', checkbox.get('bounds'))))
-    map_box = tuple(map(int, re.findall(r'\d+', find('map', tree).get('bounds'))))
-    color = {'actual': (23, 99, 71), 'planned': (40, 121, 206), 'target': (179, 100, 173)}[key]
-
-    def observe(label):
-        name = 'browser-toggle-' + key + '-' + label
-        q.ui(name)
-        q.evidence(name, '.png').write_bytes(q.adb('exec-out', 'screencap', '-p'))
-        pixels = Image.open(q.evidence(name, '.png')).convert('RGB')
-        check_pixels = list(pixels.crop(box).get_flattened_data())
-        green = sum(1 for r, g, b in check_pixels if abs(r-23) < 35 and abs(g-99) < 35 and abs(b-71) < 35)
-        count = sum(1 for rgb in pixels.crop(map_box).get_flattened_data() if max(abs(a-b) for a, b in zip(rgb, color)) < 35)
-        return green / len(check_pixels) > .35, count
-
-    before, before_pixels = observe('before')
-    assert before, 'Expected a visibly selected checkbox'
-    tap('show-' + key)
-    disabled, disabled_pixels = observe('off')
-    assert not disabled, 'Checkbox did not visually clear'
-    tap('show-' + key)
-    restored, restored_pixels = observe('restored')
-    assert restored, 'Checkbox did not visually restore'
-    assert before_pixels > disabled_pixels + 30, 'Expected route color to disappear'
-    assert abs(restored_pixels-before_pixels) <= max(30, before_pixels*.02), 'Route did not visually restore'
-    result = {'before': before, 'disabled': disabled, 'restored': restored,
-              'routeColorPixels': [before_pixels, disabled_pixels, restored_pixels],
-              'stateEvidence': 'checkbox fill pixels; Android web accessibility reports checked=false in both states',
-              'mapBounds': map_box, 'checkboxBounds': box}
-    save('browser-toggle-' + key, result)
-    print(json.dumps(result), flush=True)
-
-
-def browser_close():
-    tree = q.ui('browser-before-close')
-    link = json.loads(q.evidence('shared-link', '.json').read_text())['link']
-    url = find('com.android.chrome:id/url_bar', tree)
-    assert url is not None and url.get('text') in [link, link.removeprefix('https://')]
-    count = int(re.search(r'\d+', find('com.android.chrome:id/tab_switcher_button', tree).get('content-desc')).group())
-    q.adb('shell', 'input', 'keycombination', '113', '51')
-    time.sleep(1)
-    tree = q.ui('browser-after-close')
-    tabs = find('com.android.chrome:id/tab_switcher_button', tree)
-    if tabs is None:
-        q.adb('shell', 'am', 'start', '-W', '-n', 'com.android.chrome/com.google.android.apps.chrome.Main')
-        tree = q.ui('browser-after-close')
-        tabs = find('com.android.chrome:id/tab_switcher_button', tree)
-    # Do not retain or print content from the user's remaining tab.
-    q.evidence('browser-after-close', '.xml').unlink(missing_ok=True)
-    assert tabs is not None
-    after = int(re.search(r'\d+', tabs.get('content-desc')).group())
-    assert after == count-1, 'QA tab closure not confirmed'
-    result = {'qaTabClosed': True, 'beforeTabs': count, 'afterTabs': after}
-    save('browser-tab-closed', result)
-    print(json.dumps(result), flush=True)
-
-
 def finish_device():
     before = json.loads(q.evidence('before-inspect', '.json').read_text())
     after = json.loads(q.evidence('after-inspect', '.json').read_text())
@@ -346,7 +257,6 @@ def finish_device():
     assert not after['tests'] and after['sync_deletions'] == after['sync_conflicts'] == 0
     accounts = [json.loads(q.evidence(label+'-account', '.json').read_text(encoding='utf-8')) for label in ['before', 'after']]
     assert accounts[0] == accounts[1]
-    assert json.loads(q.evidence('browser-tab-closed', '.json').read_text())['qaTabClosed']
     helper('cleanup-backups', 'backup-cleanup')
     assert b'Success' in q.adb('uninstall', 'com.runningart.authdigest')
     temporary = ['/data/local/tmp/runpen-phone-ui.xml', '/data/local/tmp/running-qa.xml',
@@ -363,7 +273,7 @@ def finish_device():
     assert network() == json.loads(q.evidence('baseline-device', '.json').read_text())['network']
     assert '(nothing)' in q.adb('shell', 'dumpsys', 'activity', 'services', q.APP).decode()
     result = {'apkSha256': digest, 'network': network(), 'helperRemoved': True, 'qaFilesRemoved': True,
-              'appServicesNone': True, 'qaTabClosed': True}
+              'appServicesNone': True}
     save('device-final', result)
     print(json.dumps(result), flush=True)
 
@@ -413,16 +323,8 @@ if __name__ == '__main__':
         print(json.dumps(network()))
     elif action == 'share':
         share()
-    elif action == 'browser-open':
-        browser_open()
-    elif action == 'revoke':
-        revoke()
     elif action == 'cleanup-fixture':
         cleanup_fixture()
-    elif action == 'browser-toggle':
-        browser_toggle(sys.argv[2])
-    elif action == 'browser-close':
-        browser_close()
     elif action == 'finish-device':
         finish_device()
     elif action == 'network-restore':

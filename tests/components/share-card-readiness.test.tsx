@@ -1,6 +1,6 @@
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { PlatformShareCard } from '../../src/features/achievements/PlatformShareCard';
+
 import { ShareCard } from '../../src/features/achievements/ShareCard';
 
 jest.mock('../../src/features/achievements/AchievementImage', () => ({ AchievementImage: (props: any) => require('react').createElement(require('react-native').View, { ...props, testID: 'card-image' }) }));
@@ -55,8 +55,13 @@ test('square export waits for both transparent brand layers to display', async (
   expect(error).not.toHaveBeenCalled();
 });
 
-test('portrait exports keep the Figma centered title, address and image brand in both story and save',async()=>{
- const ready=jest.fn();const view=await render(<PlatformShareCard content={{...content,address:'서울시 중랑구 묵동',compactHeader:true}} portrait canvasRef={null} onReady={ready} onError={jest.fn()}/>);
- expect(screen.getByText('하트코스 완주')).toHaveStyle({textAlign:'center'});expect(screen.getByText('서울시 중랑구 묵동')).toBeVisible();
- await fireEvent(view.root,'layout',{});for(const image of screen.getAllByTestId('card-image'))await fireEvent(image,'display');expect(ready).toHaveBeenCalledTimes(1);expect(screen.getAllByTestId('card-image')).toHaveLength(4);
+test.each(['story','square'] as const)('exports only statistics and local brand assets in %s',async format=>{
+ const view=await render(<ShareCard content={{...content,nickname:null,date:null}} format={format} canvasRef={null} onReady={jest.fn()} onError={jest.fn()}/>);
+ expect(view.getByText('3.00 km')).toBeVisible();
+ expect(view.getByText('00:18:00')).toBeVisible();
+ expect(view.getByText('6:00')).toBeVisible();
+ expect(view.queryByText('러너님')).toBeNull();
+ expect(view.queryByText('2026년 11월 8일')).toBeNull();
+ expect(view.getAllByTestId('card-image')).toHaveLength(3);
+ expect(view.getAllByTestId('card-image').map(img=>img.props.source.uri)).not.toContain(content.pathUri);
 });

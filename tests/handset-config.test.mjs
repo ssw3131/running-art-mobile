@@ -9,7 +9,6 @@ const config = () => ({
   EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_example',
   EXPO_PUBLIC_COMPUTE_BASE_URL: 'https://example.com/api',
   EXPO_PUBLIC_ROAD_BASE_URL: 'https://example.com/roads',
-  EXPO_PUBLIC_RUN_SHARE_URL: 'https://example.com/share',
 });
 
 test('ARM handset builds choose OpenGL while the emulator keeps its Vulkan baseline', t => {

@@ -14,7 +14,6 @@ import { decodePayload, digest } from '../src/modules/sync/model.ts';
 import { openSqlite } from './helpers/sqlite.mjs';
 import { migrateDatabase } from '../src/modules/storage/migrations.ts';
 import { courseGpx } from '../src/modules/courses/gpx.ts';
-import { makeSharedRun } from '../src/modules/run-sharing/model.ts';
 
 const square = [{x:.15,y:.2},{x:.85,y:.2},{x:.85,y:.8},{x:.15,y:.8},{x:.15,y:.2}];
 const grid = JSON.parse(fs.readFileSync('assets/route-lab/grid.json','utf8'));
@@ -114,6 +113,5 @@ test('SQLite reopen/duplicate, course sync, run snapshot after deletion and run 
   const pending=(await a.sync.pending(owner)).find(p=>p.kind==='run'),decoded=await restore(pending);
   assert.deepEqual(decoded.course.snapshot,snapshot);
   assert.deepEqual((await b.runs.guidance(run.id)).course.snapshot,snapshot);
-  const share=makeSharedRun(await b.runs.get(run.id),await b.runs.points(run.id),decoded.course);
-  assert.deepEqual(share.planned.target,snapshot.target);
+  assert.deepEqual(await b.runs.points(run.id),await a.runs.points(run.id));
 });

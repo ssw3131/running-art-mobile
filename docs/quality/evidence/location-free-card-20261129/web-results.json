@@ -1,0 +1,57 @@
+{
+  "source": "React Native Web ShareCard with local image adapter, Chrome",
+  "results": [
+    {
+      "file": "square-default.png",
+      "width": 1080,
+      "height": 1080,
+      "sha256": "17a61ae1cdc253b1cf06f56834b7f96c704600ae64aab11147e9dd1b806aeaa5",
+      "remoteRequests": 0,
+      "chunks": [
+        "IHDR",
+        "IDAT",
+        "IEND"
+      ],
+      "text": "테스트 러너님\n2026년 11월 29일\n코스 완주\n5.08 km\n활동 시간\n00:30:00\n평균 페이스\n5:54 /km"
+    },
+    {
+      "file": "square-hidden.png",
+      "width": 1080,
+      "height": 1080,
+      "sha256": "7e8a3004e98067ddf6de6b06d2fbb6c72966d6c81776c9eade176356a4ae549f",
+      "remoteRequests": 0,
+      "chunks": [
+        "IHDR",
+        "IDAT",
+        "IEND"
+      ],
+      "text": "코스 완주\n5.08 km\n활동 시간\n00:30:00\n평균 페이스\n5:54 /km"
+    },
+    {
+      "file": "story-default.png",
+      "width": 1080,
+      "height": 1920,
+      "sha256": "96ff1610e4abea5d969396a1c191038e6323509fd98a5bd3edd30574787d94f5",
+      "remoteRequests": 0,
+      "chunks": [
+        "IHDR",
+        "IDAT",
+        "IEND"
+      ],
+      "text": "테스트 러너님\n2026년 11월 29일\n코스 완주\n5.08 km\n활동 시간\n00:30:00\n평균 페이스\n5:54 /km"
+    },
+    {
+      "file": "story-hidden.png",
+      "width": 1080,
+      "height": 1920,
+      "sha256": "4d7e6539fd3a9a28b1a65acee0543dc8e2e3329c3c9b149789c3bbf96b39886c",
+      "remoteRequests": 0,
+      "chunks": [
+        "IHDR",
+        "IDAT",
+        "IEND"
+      ],
+      "text": "코스 완주\n5.08 km\n활동 시간\n00:30:00\n평균 페이스\n5:54 /km"
+    }
+  ]
+}
