@@ -69,8 +69,27 @@ test('DB-ROUNDTRIP-01: real Auth/Storage/RPC → empty SQLite, ownership and los
   const other = await clients[1].from('personal_records').select('*'); assert.equal(other.error, null); assert.deepEqual(other.data, []);
   const anonymous = createClient(url.href, env.ANON_KEY, options);
   assert.ok((await anonymous.from('personal_records').select('*')).error);
+  const runRow = own.data.find(row => row.kind === 'run');
+  for (const client of [anonymous, ...clients]) {
+    for (const [name, args] of [
+      ['publish_run_share', { p_run_id: runId, p_snapshot: {} }],
+      ['get_run_share', { p_run_id: runId }],
+      ['read_run_share', { p_token: 'a'.repeat(64) }],
+      ['revoke_run_share', { p_run_id: runId }],
+    ]) {
+      const response = await client.rpc(name, args);
+      assert.equal(response.status, 404, name);
+      assert.equal(response.error?.code, 'PGRST202', name);
+    }
+    const table = await client.from('run_shares').select('token').limit(0);
+    assert.equal(table.status, 404);
+    assert.equal(table.error?.code, 'PGRST205');
+  }
+  const privateFile = await clients[0].storage.from('personal-records').download(runRow.payload_path);
+  assert.equal(privateFile.error, null);
+  assert.ok(privateFile.data.size > 0);
   for (const client of [clients[1], anonymous]) {
-    assert.ok((await client.storage.from('personal-records').download(own.data[0].payload_path)).error);
+    assert.ok((await client.storage.from('personal-records').download(runRow.payload_path)).error);
   }
   assert.equal((await second.sync.status(owner)).pending, 0);
 });
