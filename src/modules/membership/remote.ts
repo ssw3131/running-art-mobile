@@ -18,7 +18,7 @@ export function createMembershipRemote(client: Pick<SupabaseClient, 'rpc'>) {
     async accept(request: ConsentRequest) {
       const { data, error } = await client.rpc('accept_membership', {
         p_owner: request.owner, p_policy_id: request.policyId, p_terms: request.terms,
-        p_privacy: request.privacy, p_request_id: request.requestId,
+        p_privacy: request.privacy, p_request_id: request.requestId, p_age_confirmed: request.ageConfirmed,
       });
       if (error) throw error;
       const result = parseMembership(data, request.owner);

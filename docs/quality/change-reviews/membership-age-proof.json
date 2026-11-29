@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "scripts/qa/account-server.mjs",
+    "scripts/qa/prepare-membership-fixture.mjs",
+    "src/features/membership/ConsentForm.tsx",
+    "src/features/membership/SignupScreen.tsx",
+    "src/modules/membership/controller.ts",
+    "src/modules/membership/model.ts",
+    "src/modules/membership/remote.ts",
+    "supabase/migrations/20261128151525_membership_age_confirmation.sql",
+    "supabase/tests/membership.sql",
+    "tests/components/signup.test.tsx",
+    "tests/helpers/billing-integration.mjs",
+    "tests/integration/membership.test.mjs",
+    "tests/membership.test.mjs"
+  ],
+  "behavior": "changed",
+  "decision": "출시 준비 DEV-09 및 2026-11-29 사용자 실행 요청의 신규 가입 만 19세 자기확인 증빙.",
+  "before": "가입 체크박스는 완료 버튼만 제한하고 요청과 서버에는 확인값이 없었다.",
+  "after": "서버는 신규 가입에서 확인값을 검증하고 기존 동의 원장의 정책 버전과 서버 시각에 첫 연령 확인을 연결한다.",
+  "invariants": [
+    "이전 가입 및 기기 캐시의 실제 완료 일시를 보존하고 연령 확인값을 소급하지 않는다.",
+    "구버전 신규 가입에서 확인값 생략은 거절하고 기존 회원의 조회 및 동의 영수증 재시도를 보존한다."
+  ],
+  "tests": [
+    {"path": "tests/membership.test.mjs", "reason": "확인값 검증, 기존 보류 요청을 새 확인으로 대체하고 RPC 수신 필드를 검사한다."},
+    {"path": "tests/components/signup.test.tsx", "reason": "실제 체크와 약관별 선택값 전달, 정책 변경 후 재선택을 검증한다."},
+    {"path": "tests/integration/membership.test.mjs", "reason": "격리 Auth·PostgreSQL에서 독립된 요청 ID와 동시 제출, 정책·서버 시각과 계정 격리를 검증한다."}
+  ],
+  "visual": {"status": "unchanged", "reason": "기존 체크박스와 버튼을 유지하고 선택값 전달 및 정책 버전 변경 시 초기화만 수정한다."},
+  "native": "기존 Android 가입 시나리오에서 미체크 차단과 확인 후 완료 및 복구를 검증한다."
+}

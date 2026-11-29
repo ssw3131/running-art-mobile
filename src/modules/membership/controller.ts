@@ -104,7 +104,7 @@ export function createMembershipController(deps: { auth: AuthSource; remote: Mem
         const raw = await deps.storage.getItem(pendingKey(owner));
         let previous: ConsentRequest | null = null;
         try { previous = raw ? JSON.parse(raw) as ConsentRequest : null; } catch { /* Invalid local drafts never grant consent. */ }
-        const request: ConsentRequest = previous?.owner === owner && previous.policyId === input.policyId && previous.terms === true && previous.privacy === true
+        const request: ConsentRequest = previous?.owner === owner && consentValid(previous, policy)
           && typeof previous.requestId === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(previous.requestId)
           ? previous : { owner, ...input, requestId: deps.uuid() };
         await deps.storage.setItem(pendingKey(owner), JSON.stringify(request));

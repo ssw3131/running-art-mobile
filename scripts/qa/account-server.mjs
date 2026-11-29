@@ -45,7 +45,17 @@ try {
   await db.exec(await readFile(new URL('../../supabase/migrations/20261013003500_membership_consent.sql', import.meta.url), 'utf8'));
   assert.deepEqual((await db.query('select * from auth.users where id=$1', [legacyOwner])).rows, before, 'upgrade preserves Auth identity and metadata');
   assert.equal((await db.query('select completed_at from public.memberships where owner_id=$1', [legacyOwner])).rows[0].completed_at, null, 'legacy account migrates pending, not auto-consented');
+  await db.exec("insert into public.membership_policies(id,terms_body,privacy_body,active) values('qa-legacy','QA','QA',true)");
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [legacyOwner]);
+  const oldArgs = [legacyOwner, 'qa-legacy', true, true, '88888888-8888-4888-8888-888888888888'];
+  const acceptLegacy = 'select public.accept_membership($1,$2,$3,$4,$5) as member';
+  const legacyReceipt = (await db.query(acceptLegacy, oldArgs)).rows[0].member;
+  await db.exec(await readFile(new URL('../../supabase/migrations/20261128151525_membership_age_confirmation.sql', import.meta.url), 'utf8'));
+  assert.deepEqual((await db.query(acceptLegacy, oldArgs)).rows[0].member, legacyReceipt, 'pre-upgrade successful request can be replayed');
+  assert.equal((await db.query('select age_19_confirmed from public.membership_consents where owner_id=$1', [legacyOwner])).rows[0].age_19_confirmed, null);
+  console.log('PASS: existing member retains original signup with unknown age confirmation');
   await db.query('delete from auth.users where id=$1', [legacyOwner]);
+  await db.exec("delete from public.membership_policies where id='qa-legacy'");
   const signupResults = await db.exec(await readFile(new URL('../../supabase/tests/membership.sql', import.meta.url), 'utf8'));
   const signupReport = signupResults.flatMap(r => r.rows).find(r => r.membership_verification)?.membership_verification;
   assert.ok(signupReport?.startsWith('PASS:')); console.log(signupReport);
