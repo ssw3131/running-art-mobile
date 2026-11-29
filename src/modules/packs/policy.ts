@@ -1,8 +1,8 @@
-/** Product decisions supplied on 2026-11-22, not a published legal-policy version. */
+/** Product decisions as of 2026-11-29. */
 export const packPolicy = Object.freeze({
-  decisionVersion: '2026-11-22', currency: 'KRW', salesCountry: 'KR', taxIncluded: true,
+  decisionVersion: '2026-11-29', currency: 'KRW', salesCountry: 'KR', taxIncluded: true,
   minimumAge: 19, expiresAfterDays: null, launchEndsAt: null,
-  launchPriceNoticeDays: 14, generalTermsNoticeDays: 7, adverseTermsNoticeDays: 30,
+  priceChangeNoticeDays: 14, generalTermsNoticeDays: 7, adverseTermsNoticeDays: 30,
   refundProcessingBusinessDays: 3, inquiryFirstReplyBusinessDays: 3,
 });
 export type CreditKind = 'generation' | 'save';

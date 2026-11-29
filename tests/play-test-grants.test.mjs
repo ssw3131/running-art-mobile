@@ -107,6 +107,18 @@ test('store consumption is leased after delivery and retries can reconcile an al
   assert.ok(!JSON.stringify(await history(owner)).includes(original.token));
 });
 
+test('a retry and history keep the original grant price and quantities when the current catalogue differs', async () => {
+  const { owner } = await member(), original = order('plus');
+  const paid = await deliver(owner, original);
+  // Model a purchase that was already granted under an earlier catalogue.
+  await query('update billing_purchase_receipts set price_krw=2500,generation_granted=25,save_granted=55 where id=$1', [paid.purchaseId]);
+  const previous = { priceKrw: 2500, generation: 25, save: 55, remainingGeneration: 25, remainingSave: 55 };
+  assert.deepEqual((await deliver(owner, original)).grant, previous);
+  assert.deepEqual((await proof(owner, paid.purchaseId)).grant, previous);
+  const current = await deliver(owner, order('plus'));
+  assert.deepEqual(current.grant, { priceKrw: 2900, generation: 30, save: 60, remainingGeneration: 30, remainingSave: 60 });
+});
+
 test('free and administrative allowances precede purchases; generation and save charge their own oldest purchase once', async () => {
   const { owner, subject } = await member();
   await query("insert into usage_generation_credits(owner_id,extra_generations,reason) values($1,1,'QA')", [owner]);

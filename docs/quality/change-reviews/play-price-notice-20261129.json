@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "src/modules/packs/catalog.ts",
+    "src/modules/packs/policy.ts",
+    "src/features/packs/PackCard.tsx",
+    "src/features/packs/PackSelection.tsx",
+    "tests/pack-policy.test.mjs",
+    "tests/components/packs.test.tsx",
+    "tests/components/test-play-checkout.test.tsx",
+    "tests/play-test-grants.test.mjs"
+  ],
+  "behavior": "changed",
+  "decision": "2026-11-29 기획 회신에 따라 세 팩의 런칭 특별가와 수량만 표시하고, 가격이 바뀔 때의 사전 고지 및 기존 구매 조건을 설명한다.",
+  "before": "선택 카드와 스크린 리더가 세 팩의 종료 후 예정가를 함께 표시했고 런칭 종료만 사전 안내 대상으로 설명했다.",
+  "after": "카드와 스크린 리더에서 부가세 포함 런칭가와 수량을 읽는다. 구매 전 안내에 런칭 종료와 일반 가격 변경의 14일 기준, 안내 채널, 기구매 잔여 수량과 무기한 조건을 표시한다.",
+  "invariants": [
+    "구매 완료와 기존 지급 원장의 금액·수량은 그 구매 당시 기록을 사용한다.",
+    "팩 선택만으로 결제·지급하지 않으며 내부 테스트 구매 활성 조건을 유지한다."
+  ],
+  "tests": [
+    {"path": "tests/pack-policy.test.mjs", "reason": "출시 가격·수량·무기한 조건과 고지 기준을 검사한다."},
+    {"path": "tests/components/packs.test.tsx", "reason": "세 팩의 표시·접근성 가격, 고지 문구, 기구매 화면의 예전 금액을 확인한다."},
+    {"path": "tests/components/test-play-checkout.test.tsx", "reason": "결제 처리 경로가 지급 영수증의 과거 금액을 완료 화면에 전달하는지 확인한다."},
+    {"path": "tests/play-test-grants.test.mjs", "reason": "동일 구매 재검증·내역 조회에서 과거 금액·최초 지급량이 유지되고 새 주문은 현재 조건으로 지급되는지 확인한다."}
+  ],
+  "visual": {
+    "status": "changed",
+    "reason": "팩 선택 카드의 두 번째 가격 행을 제거하고 구매 전 안내에 가격 변경 후 보유권 조건을 표시한다.",
+    "evidence": ["tests/components/packs.test.tsx에서 세 카드의 표시 가격과 접근성 레이블을 직접 대조하고, 안내 문구와 과거 구매 완료 화면을 검사한다."]
+  },
+  "native": "기존 React Native 팩 화면 문구와 카탈로그를 수정했다. Android 29·36 PR 검사는 기존 절차를 따른다."
+}

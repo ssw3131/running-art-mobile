@@ -17,12 +17,14 @@ const receipt={state:'verified',purchaseId:'p1',purchasedAt:'2026-11-28T12:00:00
   grant:{priceKrw:2900,generation:30,save:60,remainingGeneration:29,remainingSave:59}};
 
 test('only a confirmed grant opens completion and it uses the purchase snapshot',async()=>{
-  mockBuy.mockResolvedValue({...receipt,grant:{...receipt.grant,generation:23}});
+  mockBuy.mockResolvedValue({...receipt,grant:{...receipt.grant,priceKrw:2500,generation:23}});
   await render(<TestPackCheckout />);
   await waitFor(()=>expect(screen.getByTestId('pack-purchase')).toBeEnabled());
   await fireEvent.press(screen.getByTestId('pack-purchase'));
   expect(await screen.findByTestId('purchase-added-generation')).toHaveTextContent('+23회');
   expect(screen.getByTestId('purchase-added-save')).toHaveTextContent('+60회');
+  expect(screen.getByText('2,500원')).toBeVisible();
+  expect(screen.queryByText('2,900원')).toBeNull();
 });
 test('lost response recovers via history without launching another Play checkout',async()=>{
   mockBuy.mockRejectedValue(new Error('lost response'));

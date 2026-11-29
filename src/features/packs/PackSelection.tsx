@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { packCatalog, signupBenefits, type PackId } from '@/modules/packs/catalog';
+import { packPolicy } from '@/modules/packs/policy';
 import { useThemeColors } from '@/theme/ThemeProvider';
 import { PackBenefits, PackCard } from './PackCard';
 import { PackPage } from './PackPage';
@@ -29,7 +30,8 @@ export function PackSelection({ onBack, onHistory, checkout }: { onBack(): void;
         '이용권은 유효기간 없이 계정에 보관하며, 추가 구매하면 잔여 횟수에 합산해요. 탈퇴·환불 시 정산은 별도 안내해요.',
         '무료 이용권부터 사용하고 유료 이용권은 먼저 구매한 순서로 사용해요.',
         '대한민국에서 원화로 판매할 예정이며, 표시 가격은 부가세를 포함해요.',
-        '런칭 종료일은 정해지지 않았어요. 종료할 때는 최소 14일 전에 앱 공지와 구매 화면에서 안내해요.',
+        `런칭 특별가 종료일은 아직 정해지지 않았어요. 런칭 특별가가 끝나거나 일반 가격이 바뀌면 적용일과 변경 가격을 최소 ${packPolicy.priceChangeNoticeDays}일 전에 앱 공지와 구매 화면에서 안내해요.`,
+        '가격이 바뀌어도 이미 구매한 이용권의 잔여 횟수와 무기한 이용 조건은 그대로 유지돼요.',
         '구매 건별 미사용 생성·저장권 전체를 환불 신청할 수 있어요. 자세한 환불·탈퇴 안내는 구매가 가능해지기 전에 제공해요.'].map(text => <AppText key={text} variant="caption" style={{ color: c.muted }}>• {text}</AppText>)}
     </View>
     <View style={{ gap: 10 }}>
