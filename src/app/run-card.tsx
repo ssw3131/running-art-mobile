@@ -13,7 +13,7 @@ import { retainCard, saveCardFile, shareCardFile } from '@/modules/achievements/
 export default function RunCardScreen() {
   const params = useLocalSearchParams<{ id: string }>(), id = typeof params.id === 'string' ? params.id : '';
   const auth = useAuth(), owner = auth.account?.id ?? '', { data, error, retry } = useCardRun(id);
-  const [platform,setPlatform]=useState<'instagram'|'story'|'link'|'save'>('instagram');
+  const [platform,setPlatform]=useState<'instagram'|'story'|'save'>('instagram');
   const [savedFormat,setSavedFormat]=useState<'square'|'story'>('square');
   const [options, setOptions] = useState({...defaultCardOptions,format:'square' as 'square'|'story'}), [readyKey, setReadyKey] = useState('');
   const [canvasAttempt, setCanvasAttempt] = useState(0), [assetError, setAssetError] = useState(false);
@@ -31,7 +31,7 @@ export default function RunCardScreen() {
   const imageLocked = busy || !imageReady;
   function reloadCard() { setImage(null); setReadyKey(''); setAssetError(false); setMessage(''); setCanvasAttempt(value => value + 1); }
   async function act(action: 'preview' | 'save' | 'share') {
-    if (working.current || !content || platform === 'link') return;
+    if (working.current || !content) return;
     const request = key;
     const check = () => { if (!alive.current || currentKey.current !== request || (authentication.getSnapshot().account?.id ?? '') !== owner) throw new Error('Cancelled image operation'); };
     working.current = true; setBusy(true); setMessage('');
@@ -80,11 +80,11 @@ export default function RunCardScreen() {
     setOptions(previous => ({ ...previous, format: value === 'story' ? 'story' : value === 'save' ? savedFormat : 'square' }));
     resetCanvas();
   }
-  return <SharingPlatformView id={id} platform={platform} choose={choose} format={options.format}
+  return <SharingPlatformView platform={platform} choose={choose} format={options.format}
     setFormat={format => { if (format !== options.format) { setSavedFormat(format); setOptions(previous => ({ ...previous, format })); resetCanvas(); } }}
     options={options} toggle={field => { setOptions(previous => ({ ...previous, [field]: !previous[field] })); resetCanvas(); }}
     busy={busy} content={content} error={error} retry={retry} uri={uri} imageReady={imageReady} imageLocked={imageLocked}
-    assetError={assetError} message={message} reload={reloadCard} onBusy={setBusy} onAction={()=>void act(platform==='save'?'save':'share')}
+    assetError={assetError} message={message} reload={reloadCard} onAction={()=>void act(platform==='save'?'save':'share')}
     canvas={<ShareCard key={canvasKey} content={content!} format={options.format} canvasRef={canvas}
       onReady={()=>{if(currentCanvasKey.current===canvasKey){setReadyKey(canvasKey);setAssetError(false);}}}
       onError={()=>{if(currentCanvasKey.current===canvasKey){setReadyKey('');setAssetError(true);}}}/>}/>;

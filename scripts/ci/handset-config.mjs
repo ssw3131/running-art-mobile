@@ -1,5 +1,5 @@
 export function validateHandsetConfig(env) {
-  for (const key of ['EXPO_PUBLIC_MAPTILER_API_KEY', 'EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'EXPO_PUBLIC_COMPUTE_BASE_URL', 'EXPO_PUBLIC_ROAD_BASE_URL', 'EXPO_PUBLIC_RUN_SHARE_URL']) {
+  for (const key of ['EXPO_PUBLIC_MAPTILER_API_KEY', 'EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'EXPO_PUBLIC_COMPUTE_BASE_URL', 'EXPO_PUBLIC_ROAD_BASE_URL']) {
     if (!env[key]?.trim()) throw Error('Missing handset configuration: ' + key);
     if (key.endsWith('_URL')) {
       const url = new URL(env[key]);

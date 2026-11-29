@@ -375,11 +375,14 @@ def compatibility():
     time.sleep(1)
     run_id = query("SELECT id FROM running_sessions WHERE status='completed' AND course_outcome IS NULL LIMIT 1")[0]['id']
     assert find(capture('legacy-free-run-excluded'), 'run-row-' + run_id) is None
-    # Legacy records remain directly readable and shareable, even though the
+    # Legacy records keep their private path and image result, even though the
     # archive's completed-course list excludes free running.
     shell('am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', 'runningart:///runs/' + run_id, APP)
     time.sleep(1)
-    seek('경로 링크 공유'); capture('legacy-run-share')
+    seek('run-result'); capture('legacy-run-image-entry')
+    seek('run-delete')
+    detail = capture('legacy-run-private')
+    assert find(detail, 'run-share-link') is None and find(detail, '경로 링크 공유') is None
     tap('service-back'); tap('service-back')
     assert find(capture('legacy-detail-back-archive'), 'tab-archive').get('selected') == 'true'
     tap('service-menu'); seek('open-development'); tap('open-development')
@@ -388,7 +391,7 @@ def compatibility():
     capture('development-ui-preview')
     shell('input', 'keyevent', '4'); tap('service-back'); tap('service-back'); tap('service-back')
     assert find(capture('development-back-origin'), 'tab-archive').get('selected') == 'true'
-    print('PASS: cold course link/back, GPX chooser/cancel, legacy run detail/share entry, development/environment/UI preview/back')
+    print('PASS: cold course link/back, GPX chooser/cancel, legacy private detail/image result, development/environment/UI preview/back')
 
 
 def cleanup():

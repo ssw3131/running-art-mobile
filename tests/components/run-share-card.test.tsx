@@ -1,28 +1,35 @@
-import React from 'react';
-import * as WebBrowser from 'expo-web-browser';
-jest.mock('expo-web-browser',()=>({openBrowserAsync:jest.fn()}));
-import {Alert,Clipboard,Share} from 'react-native';
-import {act,fireEvent,render,screen,waitFor} from '@testing-library/react-native';
-import RunSharePanel from '../../src/features/running/RunSharePanel';
-const mockCurrent=jest.fn(),mockPublish=jest.fn();
-jest.mock('../../src/modules/auth/runtime',()=>{const snapshot={account:{id:'owner'}};return{authentication:{subscribe:()=>()=>{},getSnapshot:()=>snapshot}};});
-jest.mock('../../src/modules/run-sharing/runtime',()=>({runSharing:{current:(...args:any[])=>mockCurrent(...args),publish:(...args:any[])=>mockPublish(...args)}}));
-test('copying a route link waits for explicit publication confirmation and never claims delivery',async()=>{
- mockCurrent.mockResolvedValue(null);mockPublish.mockResolvedValue('https://runpen.example/r/test');const alert=jest.spyOn(Alert,'alert').mockImplementation(()=>{}),copy=jest.spyOn(Clipboard,'setString').mockImplementation(()=>{}),share=jest.spyOn(Share,'share');
- await render(<RunSharePanel card id="a" disabled={false} onBusy={()=>{}}/>);await waitFor(()=>expect(screen.getByTestId('run-share-copy')).toBeEnabled());await fireEvent.press(screen.getByTestId('run-share-copy'));expect(mockPublish).not.toHaveBeenCalled();
- const buttons=alert.mock.calls.at(-1)![2]!;await act(async()=>{buttons.find(b=>b.text==='공유')!.onPress!();});await waitFor(()=>expect(copy).toHaveBeenCalledWith('https://runpen.example/r/test'));expect(share).not.toHaveBeenCalled();expect(screen.getByText('링크를 복사했어요.')).toBeTruthy();
- alert.mockRestore();copy.mockRestore();share.mockRestore();
-});
+import { Platform } from 'react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import RunDetailScreen from '../../src/app/runs/[id]';
 
-test('webpage opens the existing shared URL without republishing and the full address is displayed',async()=>{
- const url='https://runpen.example/#r/'+'a'.repeat(64);mockCurrent.mockResolvedValue(url);mockPublish.mockClear();const open=jest.spyOn(WebBrowser,'openBrowserAsync').mockResolvedValue({type:'dismiss'});
- await render(<RunSharePanel card="platform" id="b" disabled={false} onBusy={()=>{}} previewContent={{title:'코스',outcome:'완주',pathLabel:'경로',distance:'3km',duration:'18:00',pace:'6:00'}}/>);
- await waitFor(()=>expect(screen.getByTestId('share-webpage')).toBeEnabled());expect(screen.getByTestId('run-share-url')).toHaveTextContent(url);
- await fireEvent.press(screen.getByTestId('share-webpage'));await waitFor(()=>expect(open).toHaveBeenCalledWith(url));expect(mockPublish).not.toHaveBeenCalled();open.mockRestore();
-});
+const mockPush = jest.fn();
+const mockGet = jest.fn(), mockPoints = jest.fn();
+jest.mock('expo-router', () => ({
+  router: { push: (...args: unknown[]) => mockPush(...args) },
+  useFocusEffect: (effect: () => void) => require('react').useEffect(effect, [effect]),
+  useLocalSearchParams: () => ({ id: 'legacy' }),
+  Link: require('react-native').Text,
+}));
+jest.mock('../../src/features/auth/use-auth', () => ({ useAuth: () => ({ ready: true, account: { id: 'owner' } }) }));
+jest.mock('../../src/modules/storage/database', () => ({ getStorage: async () => ({ runs: { get: mockGet, points: mockPoints } }) }));
+jest.mock('../../src/features/running/RunPath', () => ({ __esModule: true, default: ({ points }: { points: unknown[] }) =>
+  require('react').createElement(require('react-native').View, { testID: 'private-map', points }) }));
+jest.mock('../../src/features/running/CompletedDetail', () => () => null);
+jest.mock('../../src/features/service/ServiceTabLink', () => ({ ServiceTabLink: require('react-native').Text }));
 
-test('selecting link sharing prepares a new real URL before copy or opening, without an extra publication dialog',async()=>{
- const url='https://runpen.example/#r/'+'e'.repeat(64);mockCurrent.mockResolvedValue(null);mockPublish.mockResolvedValue(url);const alert=jest.spyOn(Alert,'alert').mockImplementation(()=>{}),open=jest.spyOn(WebBrowser,'openBrowserAsync').mockResolvedValue({type:'dismiss'});
- await render(<RunSharePanel card="platform" id="c" disabled={false} onBusy={()=>{}} previewContent={{title:'코스',outcome:'완주',pathLabel:'경로',distance:'3km',duration:'18:00',pace:'6:00'}}/>);
- await waitFor(()=>expect(screen.getByTestId('run-share-url')).toHaveTextContent(url));expect(screen.queryByText('공유될 링크 미리보기')).toBeNull();await fireEvent.press(screen.getByTestId('share-webpage'));await waitFor(()=>expect(open).toHaveBeenCalledWith(url));expect(alert).not.toHaveBeenCalled();alert.mockRestore();open.mockRestore();
+test('a legacy completed record keeps its private path and image result without a public link', async () => {
+  const originalOS = Platform.OS;
+  Platform.OS = 'android';
+  try {
+    const privatePoints = [{ latitude: 37, longitude: 127, segment: 0 }];
+    mockPoints.mockResolvedValue(privatePoints);
+    mockGet.mockResolvedValue({ id:'legacy', status:'completed', activeMs:60000, distanceM:120, startedAt:0, checkpointAt:60000 });
+    await render(<RunDetailScreen/>);
+    expect((await screen.findByTestId('private-map')).props.points).toEqual(privatePoints);
+    for (const id of ['run-share-link', 'run-share-copy', 'run-share-url', 'run-share-revoke', 'share-webpage'])
+      expect(screen.queryByTestId(id)).toBeNull();
+    expect(screen.getByTestId('run-delete')).toBeEnabled();
+    await fireEvent.press(screen.getByTestId('run-result'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/run-result', params: { id: 'legacy' } });
+  } finally { Platform.OS = originalOS; }
 });

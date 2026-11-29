@@ -113,8 +113,8 @@ test('domain streaming negotiation retains JSON early errors and normalizes unsu
 
 test('domain static assets keep fragments client-side and HTTPS redirect preserves path', async () => {
   let path;
-  const env = { ASSETS: { fetch: async request => { path = new URL(request.url).pathname; return new Response('viewer'); } } };
-  assert.equal(await (await createHandler()(req('/share/'), env, ctx)).text(), 'viewer');
+  const env = { ASSETS: { fetch: async request => { path = new URL(request.url).pathname; return new Response('closed'); } } };
+  assert.equal(await (await createHandler()(req('/share/'), env, ctx)).text(), 'closed');
   assert.equal(path, '/share/');
   const redirect = await createHandler()(new Request('http://runpen.alohalab.co.kr/api/health'), env, ctx);
   assert.equal(redirect.status, 308);

@@ -15,7 +15,6 @@ jest.mock('../../src/features/course-generation/use-point-address',()=>({usePoin
 jest.mock('../../src/features/account/use-profile-photo',()=>({useProfilePhoto:()=>null}));
 jest.mock('../../src/features/achievements/ShareCard', () => ({ ShareCard: ({ onReady, onError }: any) => require('react').createElement(require('react-native').View, { testID: 'canvas', onReady, onError }) }));
 jest.mock('../../src/features/achievements/AchievementImage', () => ({ AchievementImage: (props: any) => require('react').createElement(require('react-native').View, props) }));
-jest.mock('../../src/features/running/RunSharePanel', () => ({__esModule:true,default:({previewContent}:any)=>previewContent?require('react').createElement(require('../../src/features/achievements/ShareLinkPreview').LinkPreview,{content:previewContent,onOpen:jest.fn(),disabled:false}):null}));
 jest.mock('../../src/features/service/open-service-tab', () => ({ openServiceTab: jest.fn() }));
 jest.mock('react-native-view-shot', () => ({ captureRef: (...args: any[]) => mockCapture(...args), releaseCapture: (...args: any[]) => mockRelease(...args) }));
 jest.mock('../../src/modules/achievements/image-file', () => ({ retainCard: (...args: any[]) => mockRetain(...args), shareCardFile: (...args: any[]) => mockShare(...args), saveCardFile: jest.fn().mockResolvedValue('saved') }));
@@ -76,7 +75,7 @@ test('account changes during capture prevent retention and external sharing', as
   expect(mockRelease).toHaveBeenCalledWith('file:///capture.png');
 });
 
-test('platform selection prepares square and story exports separately and link mode has no image action', async()=>{
+test('platform selection prepares square and story exports separately without any public link action', async()=>{
  await render(<RunCardScreen/>);
  expect(screen.getByTestId('share-platform-instagram').props.accessibilityState.selected).toBe(true);
  await fireEvent.press(screen.getByTestId('share-platform-story'));
@@ -87,9 +86,9 @@ test('platform selection prepares square and story exports separately and link m
  await fireEvent.press(screen.getByTestId('card-story'));
  await waitFor(()=>expect(mockCapture).toHaveBeenCalledWith(expect.anything(),expect.objectContaining({width:1080,height:1920})));
  await waitFor(()=>expect(mockShare).toHaveBeenCalledTimes(1));
- await fireEvent.press(screen.getByTestId('share-platform-link'));
- expect(screen.getByTestId('share-link-preview')).toBeTruthy();
- expect(screen.queryByTestId('card-story')).toBeNull();
+ expect(screen.queryByTestId('share-platform-link')).toBeNull();
+ expect(screen.queryByText('링크 공유')).toBeNull();
+ expect(screen.getByTestId('card-story')).toBeEnabled();
  expect(mockShare).toHaveBeenCalledTimes(1);
 });
 

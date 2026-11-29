@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    ".env.example",
+    ".github/workflows/handset-apk.yml",
+    "package.json",
+    "scripts/build-domain-web.mjs",
+    "scripts/build-share-web.mjs",
+    "scripts/ci/handset-config.mjs",
+    "scripts/qa/indoor-fixture.mjs",
+    "scripts/qa/indoor-phone.py",
+    "scripts/qa/phone-validation.py",
+    "scripts/qa/service-s0.py",
+    "scripts/qa/service_s56.py",
+    "scripts/qa/share-web-server.mjs",
+    "scripts/qa/verify-indoor-phone.py",
+    "scripts/qa/verify-phone-validation.py",
+    "scripts/verify-domains.mjs",
+    "src/app/run-card.tsx",
+    "src/app/runs/[id].tsx",
+    "src/app/service-about.tsx",
+    "src/features/achievements/ShareLinkPreview.tsx",
+    "src/features/achievements/SharingPlatformView.tsx",
+    "src/features/running/RunSharePanel.tsx",
+    "src/modules/run-sharing/model.ts",
+    "src/modules/run-sharing/remote.ts",
+    "src/modules/run-sharing/runtime.ts",
+    "src/modules/run-sharing/service.ts",
+    "src/modules/run-sharing/synchronize-record.ts",
+    "src/modules/sync/repository.ts",
+    "src/modules/sync/runtime.ts",
+    "tests/badge-continuation.test.mjs",
+    "tests/components/achievements.test.tsx",
+    "tests/components/run-card-export.test.tsx",
+    "tests/components/run-share-card.test.tsx",
+    "tests/custom-drawing.test.mjs",
+    "tests/domain-worker.test.mjs",
+    "tests/handset-config.test.mjs",
+    "tests/run-share-sync.test.mjs",
+    "tests/run-sharing.test.mjs",
+    "web/domains/runpen/_headers",
+    "web/domains/runpen/index.html",
+    "web/run-share/_headers",
+    "web/run-share/app.js",
+    "web/run-share/index.html",
+    "web/run-share/map-provider.js",
+    "web/run-share/style.css"
+  ],
+  "behavior": "changed",
+  "decision": "공개 GPS 경로 링크 공유 종료 결정에 따라 발급·복사·열람·재공유 및 링크 자동 준비를 앱과 웹에서 제거한다.",
+  "before": "링크 탭을 열면 기록을 서버에 보내 URL을 준비했고 기존 주소에서 공개 경로와 지도를 불러왔다.",
+  "after": "앱은 결과 이미지로 공유하고 구형 기록 상세도 개인 경로만 읽는다. 기존 주소는 서버나 지도 요청 없이 정적인 종료 문구를 보여준다.",
+  "invariants": [
+    "비공개 보관함과 기록 상세, 계정 동기화 및 GPX 내보내기를 유지한다.",
+    "정사각형과 세로형 PNG 공유 및 저장, 날짜·닉네임 선택이 유지된다."
+  ],
+  "tests": [
+    {
+      "path": "tests/components/run-share-card.test.tsx",
+      "reason": "구형 기록이 개인 좌표로 지도를 그리고 결과 화면을 열며 공개 조작은 제공하지 않는지 검사한다."
+    },
+    {
+      "path": "tests/components/run-card-export.test.tsx",
+      "reason": "공개 탭 없이 두 비율 PNG의 공유·저장·재시도 로직을 검증한다."
+    },
+    {
+      "path": "tests/run-sharing.test.mjs",
+      "reason": "토큰 처리·실행 스크립트·외부 리소스 없는 정적 종료 페이지, 개인 기록 분리를 검사한다."
+    },
+    {
+      "path": "tests/badge-continuation.test.mjs",
+      "reason": "이어달리기 진행률과 백업·역순 복원 시험을 기존 개인 동기화 큐에서 계속 실행한다."
+    }
+  ],
+  "visual": {
+    "status": "changed",
+    "reason": "공유 화면에서는 이미지 선택지만 남고 공개 웹 지도 자리에 종료 안내가 표시된다.",
+    "evidence": [
+      "docs/quality/evidence/retire-public-run-links/app-options.png 에서 앱의 모바일 크기 React Native Web 공유 화면 세 선택지를 검토했다.",
+      "docs/quality/evidence/retire-public-run-links/web-notice.png 에서 기존 링크의 Chrome 안내와 좁은 화면 줄바꿈을 검토했다."
+    ]
+  },
+  "native": "API 29/36 검사는 legacy 개인 상세와 GPX를 확인하고 S56의 두 PNG 첨부 대조를 유지한다. 동일 통합 커밋의 Android 결과는 PR 검사에서 확인한다."
+}

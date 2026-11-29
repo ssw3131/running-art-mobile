@@ -57,7 +57,10 @@ for (const stops of [[4100],[4100,4800]]) test(`6km course with ${stops.length} 
       if (result.paused || (await runs.get(run.id)).distanceM>=target) break;
     }
     await runs.transition(run.id,'completed');
-    snapshots.push(await sync.shareRecord(owner,run.id));
+    const pending = (await sync.pending(owner)).find(item => item.kind === 'run');
+    assert.equal(pending?.id, run.id);
+    snapshots.push(pending);
+    await sync.acknowledge(owner, pending, remote(pending, false)[0]);
     shift+=86400000;clock+=86400000;
   }
   const final = snapshots.at(-1).summary;

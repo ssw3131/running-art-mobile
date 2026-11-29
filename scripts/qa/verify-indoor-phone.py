@@ -1,6 +1,5 @@
 """Verify recorded indoor phone evidence without contacting the phone/server."""
 import json
-import hashlib
 import pathlib
 import re
 import sys
@@ -56,24 +55,14 @@ if '--routes-only' not in sys.argv:
     assert load('before-account')['accountHash'] == load('after-account')['accountHash']
     assert load('after-account')['sync'] == '동기화 켜짐 · 전송 대기 0건'
     checks.append('original data hashes and Google account preserved; sync enabled with zero pending')
-    assert load('anonymous-published')['syntheticOnly'] and load('anonymous-revoked')['anonymousResultNull']
-    checks.append('only synthetic 232 GPS points/two segments/three layers published; revocation blocks anonymous API')
-    assert 'QA phone indoor synthetic' in texts('browser-ready')
-    # Chrome did not expose the refreshed body to UIAutomator. This assertion
-    # ties an explicitly manual visual observation to its exact screenshot.
-    visual = load('browser-revoked-visual')
-    assert visual['method'] == 'assistant visual inspection'
-    assert visual['visibleTitle'] == '이 경로를 볼 수 없어요' and visual['mapAbsent']
-    assert visual['screenshotSha256'] == hashlib.sha256((D/'browser-revoked.png').read_bytes()).hexdigest()
-    for key in ['actual', 'planned', 'target']:
-        state = load('browser-toggle-' + key)
-        assert state['before'] is True and state['disabled'] is False and state['restored'] is True
-    checks.append('phone browser loads synthetic share, three independent toggles restore, revoked page blocks access')
+    options = {node.get('resource-id') for node in nodes('image-share-options')}
+    assert 'share-platform-instagram' in options and 'share-platform-link' not in options
+    checks.append('image sharing available without a public link tab')
     final = load('device-final')
     assert final['network'] == load('baseline-device')['network']
-    assert all(final[key] for key in ['helperRemoved', 'qaFilesRemoved', 'appServicesNone', 'qaTabClosed'])
+    assert all(final[key] for key in ['helperRemoved', 'qaFilesRemoved', 'appServicesNone'])
     assert final['apkSha256'] == load('tested-installation')['apkSha256']
-    checks.append('latest installed release preserved; network restored; helper/temp files/QA browser tab removed')
+    checks.append('latest installed release preserved; network restored; helper and temp files removed')
 
 result = {'checks': checks, 'routes': rows, 'passed': True}
 (D / ('routes-verification.json' if '--routes-only' in sys.argv else 'verification.json')).write_text(
