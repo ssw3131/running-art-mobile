@@ -5,7 +5,11 @@ export type BillingBackend = {
   assertEligible(owner: string): Promise<void>;
   record(owner: string, receipt: VerifiedReceipt): Promise<unknown>;
   history(owner: string, cursor: string | null): Promise<unknown>;
+  deliver(owner: string, receipt: VerifiedReceipt, box: string | null): Promise<unknown>;
+  claim(purchase: string | null): Promise<ConsumptionJob[]>;
+  finish(purchase: string, cancelled: boolean): Promise<unknown>;
 };
+export type ConsumptionJob = { purchase_id: string; product_id: string; token_hash: string; token_box: string; account_id: string; pack_id: VerifiedReceipt['packId'] };
 
 export function createBillingBackend(config: { url: string; serviceKey: string }, fetcher: typeof fetch = fetch): BillingBackend {
   const root = config.url.replace(/\/$/, '');
@@ -25,6 +29,13 @@ export function createBillingBackend(config: { url: string; serviceKey: string }
     } catch (error) { throw error instanceof BillingError ? error : new BillingError('billing_unavailable'); }
   }
   return {
+    deliver(owner, receipt, box) {
+      return rpc('billing_deliver_test', { p_owner: owner, p_token_hash: receipt.tokenHash, p_account_id: receipt.accountId,
+        p_product_id: receipt.productId, p_pack_id: receipt.packId, p_state: receipt.state, p_purchased_at: receipt.purchasedAt,
+        p_order_id: receipt.orderId, p_consumed: receipt.consumed, p_box: box });
+    },
+    claim(purchase) { return rpc('billing_claim_consumption', { p_purchase: purchase }); },
+    finish(purchase, cancelled) { return rpc('billing_finish_consumption', { p_purchase: purchase, p_cancelled: cancelled }); },
     async authenticate(token) {
       if (!token) throw new BillingError('authentication_required', 401);
       let response;

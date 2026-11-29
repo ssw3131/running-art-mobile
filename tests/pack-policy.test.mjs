@@ -6,10 +6,11 @@ import { packCatalog } from '../src/modules/packs/catalog.ts';
 import { packPolicy, residualRefundKrw, nextCreditSource, availableCredits, refundResolution } from '../src/modules/packs/policy.ts';
 
 test('planner catalogue and lifetime/notice decisions are explicit without an invented launch end date',()=>{
-  assert.deepEqual(packCatalog.map(p=>[p.id,p.priceKrw,p.postLaunchPriceKrw,p.generation,p.save]),[
-    ['basic',1900,2500,10,20],['plus',2900,3900,30,60],['expanded',4900,7500,60,120]]);
+  assert.deepEqual(packCatalog.map(p=>[p.id,p.priceKrw,p.generation,p.save]),[
+    ['basic',1900,10,20],['plus',2900,30,60],['expanded',4900,60,120]]);
+  assert.ok(packCatalog.every(pack => !Object.hasOwn(pack,'postLaunchPriceKrw')));
   assert.equal(packPolicy.expiresAfterDays,null);assert.equal(packPolicy.launchEndsAt,null);
-  assert.equal(packPolicy.minimumAge,19);assert.equal(packPolicy.launchPriceNoticeDays,14);
+  assert.equal(packPolicy.minimumAge,19);assert.equal(packPolicy.priceChangeNoticeDays,14);
 });
 test('all six planner refund examples round only at the end with no fee deduction',()=>{
   for(const [generation,save,expected] of [[30,60,2900],[20,50,2175],[0,60,1450],[30,0,1450],[1,0,49],[0,0,0]]) {

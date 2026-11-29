@@ -9,6 +9,10 @@ verify_jwt = false
 [functions.usage]
 verify_jwt = false
 
+# Test checkout authenticates membership itself. The consume worker uses a separate server credential.
+[functions.billing]
+verify_jwt = false
+
 [api]
 enabled = true
 port = 54321

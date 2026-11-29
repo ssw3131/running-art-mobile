@@ -1,9 +1,9 @@
 import type { PackId } from './catalog.ts';
 
-/** Receipt verification is not delivery. These values must never open the completion view. */
+type Grant = Readonly<{ priceKrw:number; generation:number; save:number; remainingGeneration:number; remainingSave:number }>;
 export type PurchaseReceipt = Readonly<{
   purchaseId: string; productId: string; packId: PackId;
-  state: 'pending' | 'verified' | 'cancelled'; deliveryState: 'not_granted';
+  state: 'pending' | 'verified' | 'cancelled'; deliveryState: 'not_granted' | 'granted'; grant?: Grant;
   purchasedAt: string | null; orderId: string | null; testPurchase: true;
 }>;
 export type PurchaseHistoryPage = Readonly<{ purchases: readonly PurchaseReceipt[]; nextCursor: string | null }>;
@@ -17,13 +17,21 @@ export function parsePurchaseReceipt(value: unknown): PurchaseReceipt {
   if (!uuid(v.purchaseId) || typeof v.productId !== 'string' || !/^[a-z0-9][a-z0-9._]{0,149}$/.test(v.productId)
     || typeof v.packId !== 'string' || !['basic', 'plus', 'expanded'].includes(v.packId)
     || typeof v.state !== 'string' || !['pending', 'verified', 'cancelled'].includes(v.state)
-    || v.deliveryState !== 'not_granted' || v.testPurchase !== true
+    || !['not_granted','granted'].some(state=>state===v.deliveryState) || v.testPurchase !== true
     || (v.purchasedAt !== null && (typeof v.purchasedAt !== 'string' || !/^\d{4}-\d\d-\d\dT/.test(v.purchasedAt) || !Number.isFinite(Date.parse(v.purchasedAt))))
     || (v.state === 'verified' && v.purchasedAt === null)
     || (v.orderId !== null && (typeof v.orderId !== 'string' || v.orderId.length < 1 || v.orderId.length > 256))) throw new PurchaseReadError();
-  // Select public fields: never retain accidental raw token/account/server metadata.
+  let grant: Grant | undefined;
+  if (v.deliveryState==='granted') {
+    const {priceKrw,generation,save,remainingGeneration,remainingSave}=object(v.grant);
+    const natural=(n:unknown): n is number=>typeof n==='number' && Number.isSafeInteger(n) && n>=0;
+    if (v.state==='pending' || !v.purchasedAt || !natural(priceKrw) || !priceKrw || !natural(generation) || !generation
+      || !natural(save) || !save || !natural(remainingGeneration) || remainingGeneration>generation || !natural(remainingSave) || remainingSave>save)
+      throw new PurchaseReadError();
+    grant={priceKrw,generation,save,remainingGeneration,remainingSave};
+  }
   return { purchaseId: v.purchaseId, productId: v.productId, packId: v.packId as PackId, state: v.state as PurchaseReceipt['state'],
-    deliveryState: 'not_granted', testPurchase: true, purchasedAt: v.purchasedAt as string | null, orderId: v.orderId as string | null };
+    deliveryState: grant?'granted':'not_granted', ...(grant?{grant}:{}), testPurchase: true, purchasedAt: v.purchasedAt as string | null, orderId: v.orderId as string | null };
 }
 export function parsePurchaseHistory(value: unknown): PurchaseHistoryPage {
   const v = object(value);
@@ -33,4 +41,4 @@ export function parsePurchaseHistory(value: unknown): PurchaseHistoryPage {
     || (v.nextCursor !== null && (purchases.length !== 20 || v.nextCursor !== purchases.at(-1)?.purchaseId))) throw new PurchaseReadError();
   return { purchases, nextCursor: v.nextCursor as string | null };
 }
-export const purchaseStateLabel = (receipt: PurchaseReceipt) => ({ pending: '결제 대기 중', verified: '결제 확인 · 팩 적용 전', cancelled: '결제 취소' })[receipt.state];
+export const purchaseStateLabel = (receipt: PurchaseReceipt) => ({ pending: '결제 대기 중', verified: receipt.grant?'팩 적용 완료':'결제 확인 · 팩 적용 전', cancelled: '결제 취소' })[receipt.state];

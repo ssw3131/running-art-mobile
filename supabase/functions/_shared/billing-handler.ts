@@ -5,15 +5,19 @@ import type { BillingBackend } from './billing-backend.ts';
 type Options = {
   backend: BillingBackend; readGoogle(token: string): Promise<unknown>;
   products: readonly BillingProduct[]; accountKey: string; testOwners: readonly string[];
-  mode?: 'disabled' | 'verify-test-only';
+  mode?: 'disabled' | 'verify-test-only' | 'checkout-test-only';
+  deliver?: (owner: string, receipt: Awaited<ReturnType<typeof verifyGoogleReceipt>>, token: string) => Promise<unknown>;
 };
-/** Not deployed or mounted by this change. Even test mode never enables checkout. */
+/** Only the isolated checkout mode permits a store purchase and grant. */
 export function createBillingHandler(options: Options) {
   const { backend, readGoogle, accountKey } = options;
   const owners = new Set(options.testOwners), products = options.products.map(product => ({ ...product }));
-  const enabled = options.mode === 'verify-test-only';
+  const checkout = options.mode === 'checkout-test-only';
+  const enabled = options.mode === 'verify-test-only' || checkout;
+  if (checkout && !options.deliver) throw new BillingError('billing_unconfigured');
   if (enabled && (accountKey.length < 32 || !owners.size || [...owners].some(owner => !isUuid(owner)) || !products.length
     || new Set(products.map(product => product.productId)).size !== products.length
+    || (checkout && new Set(products.map(product=>product.packId)).size!==products.length)
     || products.some(product => !/^[a-z0-9][a-z0-9._]{0,149}$/.test(product.productId) || !['basic', 'plus', 'expanded'].includes(product.packId)))) throw new BillingError('billing_unconfigured');
   return async (request: Request) => {
     const reply = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
@@ -41,13 +45,13 @@ export function createBillingHandler(options: Options) {
       const owner = await backend.authenticate(token);
       if (!owners.has(owner)) throw new BillingError('test_account_required', 403);
       await backend.assertEligible(owner);
-      if (body.action === 'capabilities') return reply({ checkoutEnabled: false, verificationEnabled: true });
+      if (body.action === 'capabilities') return reply({ checkoutEnabled: checkout, verificationEnabled: true });
       if (body.action === 'history') return reply(await backend.history(owner, body.cursor as string | null ?? null));
       const accountId = await billingAccountId(owner, accountKey);
-      if (body.action === 'context') return reply({ checkoutEnabled: false, obfuscatedAccountId: accountId, products });
+      if (body.action === 'context') return reply({ checkoutEnabled: checkout, obfuscatedAccountId: accountId, products });
       const purchaseToken = body.purchaseToken as string;
       const receipt = await verifyGoogleReceipt(await readGoogle(purchaseToken), purchaseToken, accountId, products);
-      return reply(await backend.record(owner, receipt));
+      return reply(checkout ? await options.deliver!(owner, receipt, purchaseToken) : await backend.record(owner, receipt));
     } catch (error) { return reply({ error: error instanceof BillingError ? error.code : 'billing_unavailable' }, error instanceof BillingError ? error.status : 503); }
   };
 }
