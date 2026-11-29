@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, readdir } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { openSqlite } from './helpers/sqlite.mjs';
 import { migrateDatabase } from '../src/modules/storage/migrations.ts';
 import { createRunRepository } from '../src/modules/running/repository.ts';
@@ -35,4 +38,31 @@ test('both public share hosts serve a self-contained retirement notice', async (
     assert.match(headers, /connect-src 'none'/);
     assert.match(headers, /Cache-Control: no-store/i);
   }
+});
+
+test('the standalone Worker build serves the legacy root and the routed /share/ directory', async t => {
+  const project = new URL('../', import.meta.url);
+  const stage = await mkdtemp(path.join(tmpdir(), 'runpen-share-build-'));
+  t.after(() => rm(stage, { recursive: true, force: true }));
+  await mkdir(path.join(stage, 'scripts'));
+  await cp(new URL('scripts/build-share-web.mjs', project), path.join(stage, 'scripts/build-share-web.mjs'));
+  await cp(new URL('web/run-share/', project), path.join(stage, 'web/run-share'), { recursive: true });
+
+  const config = JSON.parse(await readFile(new URL('infra/run-share/wrangler.jsonc', project), 'utf8'));
+  assert.equal(config.name, 'runpen-shared-runs');
+  assert.equal(config.workers_dev, true);
+  assert.deepEqual(config.routes, [{ pattern: 'runpen.alohalab.co.kr/share/*', zone_name: 'alohalab.co.kr' }]);
+  const assets = path.resolve(stage, 'infra/run-share', config.assets.directory);
+  const nested = path.join(assets, 'share');
+  const build = () => execFileSync(process.execPath, ['scripts/build-share-web.mjs'], { cwd: stage });
+  build();
+  for (const file of ['index.html', 'robots.txt']) {
+    const source = await readFile(new URL('web/run-share/' + file, project));
+    assert.deepEqual(await readFile(path.join(assets, file)), source);
+    assert.deepEqual(await readFile(path.join(nested, file)), source);
+  }
+  for (const dir of [assets, nested]) await writeFile(path.join(dir, 'config.json'), '{}');
+  build();
+  assert.deepEqual((await readdir(assets)).sort(), ['_headers', 'index.html', 'robots.txt', 'share']);
+  assert.deepEqual((await readdir(nested)).sort(), ['index.html', 'robots.txt']);
 });

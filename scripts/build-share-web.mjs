@@ -10,4 +10,6 @@ export async function buildShareWeb(destination, nested = false) {
   const files = nested ? ['index.html', 'robots.txt'] : ['index.html', 'robots.txt', '_headers'];
   for (const name of files) await copyFile(new URL(name, source), new URL(name, destination));
 }
-await buildShareWeb(new URL('../build/run-share-web/', import.meta.url));
+const workerAssets = new URL('../build/run-share-web/', import.meta.url);
+await buildShareWeb(workerAssets);
+await buildShareWeb(new URL('share/', workerAssets), true);

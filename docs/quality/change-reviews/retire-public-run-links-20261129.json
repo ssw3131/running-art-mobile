@@ -3,6 +3,7 @@
   "paths": [
     ".env.example",
     ".github/workflows/handset-apk.yml",
+    "infra/run-share/wrangler.jsonc",
     "package.json",
     "scripts/build-domain-web.mjs",
     "scripts/build-share-web.mjs",
