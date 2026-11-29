@@ -59,3 +59,9 @@ node node_modules/jest/bin/jest.js --runInBand --runTestsByPath tests/components
 ```
 
 11월 29일 로직·SQLite 36개, 공유 UI 3개, PGlite의 권한·복구·롤백 검사를 통과했다.
+
+## 가입 병합 후 Android 36 화면 재검사
+
+가입을 합친 커밋 c3dff91에서 GPS 단계는 통과했다. 이후 홈 화면 촬영을 준비하던 두 회차에서 각각 18개의 원본 PNG가 연속으로 실패했다. 두 SystemUI 덤프 모두 데모 모드가 켜져 있었고, 합성 이동통신 구독 999는 서비스 범위 밖과 신호 레벨 0을 유지했다. 첫 회차의 Android 29 홈 UI 덤프 시간 초과는 같은 커밋의 두 번째 회차에서 통과했다. [첫 Android 36 검사](https://github.com/ssw3131/running-art-mobile/actions/runs/46213423587/job/141192041865) · [두 번째 검사](https://github.com/ssw3131/running-art-mobile/actions/runs/46213423587/job/141203382280) · [Android 29 재검사](https://github.com/ssw3131/running-art-mobile/actions/runs/46213423587/job/141203382121)
+
+Android 16 SystemUI는 합성 구독을 생성하고 구독별 연결 상태를 갱신한다. 두 회차에서 같은 ID의 표시가 초기값에 머물러 격리 에뮬레이터의 시각 검사에 구독을 한 번 교체하는 절차를 추가했다. 앱의 위치 권한이나 GPS 모델을 변경하지 않는다. 최종 화면 판정에는 기존 기준 PNG, 원본 픽셀과 12초 기한을 적용한다. [Android SystemUI 구현](https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/mobile/data/repository/demo/DemoMobileConnectionsRepository.kt)
