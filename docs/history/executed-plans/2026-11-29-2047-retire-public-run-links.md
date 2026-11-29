@@ -1,7 +1,7 @@
 # 공개 러닝 경로 링크 종료
 
 - 시작 시각 2026-11-29T20:47:17+09:00
-- 상태 앱·웹 구현 및 로컬 검증 완료
+- 상태 앱·웹 구현 및 운영 Supabase 공개 링크 종료 확인
 - 검증 시각 2026-11-29T20:56:16+09:00
 - 적용 스킬 running-art-plan-record, running-art-android, supabase
 
@@ -16,12 +16,18 @@
 - Chrome 158에서 두 종류의 기존 주소 형식, 잘못된 토큰, 토큰 없는 주소를 확인했다. 매번 문서 1건만 요청했고 경로·지도·외부 요청은 0건이었다. [각 요청과 HTML 해시](../../quality/evidence/retire-public-run-links/web-results.json) · [기존 링크 안내](../../quality/evidence/retire-public-run-links/web-notice.png)
 - 실제 공유 뷰와 카드 컴포넌트를 합성 기록으로 React Native Web에서 렌더링했다. 인스타그램, 스토리, 이미지 저장으로 전환하고 세로 저장의 1080×1920 표시를 확인했다. [모바일 크기 화면](../../quality/evidence/retire-public-run-links/app-options.png)
 - `npm run typecheck`, `npm run lint`, `npm test` 646건, `npm run test:components` 49개 스위트 299건 통과. 수정된 Python QA 파일 6개 컴파일 성공. 최초 Windows 격리 실행은 로컬 HTTP 연결 제한, 다음 실행은 시스템 Python 별칭으로 실패했다. 로컬 HTTP 허용 및 프로젝트용 Python 실행 파일을 명시해 전체 Node 검사를 통과했다.
-- 구형 러닝 상세 유지, 실제 사설 SQLite 기록/일시정지 구간·계정 분리, GPX, PNG 전송은 각 회귀 검사로 점검했다. 이번 브라우저 화면 증거는 Android 측정과 구분한다. 이 변경을 포함한 Android CI, 운영 데이터베이스 및 두 웹 목적지의 실제 반영 상태는 통합 작업에서 확인한다.
+- 구형 러닝 상세 유지, 실제 사설 SQLite 기록/일시정지 구간·계정 분리, GPX, PNG 전송은 각 회귀 검사로 점검했다. 이번 브라우저 화면 증거는 Android 측정과 구분한다. 운영 데이터베이스의 적용 결과는 아래에 기록했다. 통합 Android CI와 두 웹 목적지의 배포는 각각 별도로 확인한다.
 
 ## 서버 담당자의 격리 검증
 
-로컬 커밋 `0d012ff`의 합성 PostgreSQL 17.12·PostgREST 16.6 환경에서 이전 RPC가 발급한 토큰을 익명으로 읽어 200을 확인했고 마이그레이션 후 동일 조회는 404였다. 발급 중인 트랜잭션과 직렬화됐으며 재적용도 통과했다. 개인 코스·러닝 4건과 Storage 객체 메타데이터 4건은 변경 전후 동일했고 소유자 백업 추가가 성공했다. [마이그레이션](../../../supabase/migrations/20261129114621_retire_public_run_links.sql) · [검증 계약](../../../supabase/tests/run_shares.sql).
+로컬 커밋 `0d012ff`의 합성 PostgreSQL 17.12·PostgREST 16.6 환경에서 이전 RPC가 발급한 토큰을 익명으로 읽어 200을 확인했고 마이그레이션 후 동일 조회는 404였다. 발급 중인 트랜잭션과 직렬화됐으며 재적용도 통과했다. 개인 코스·러닝 4건과 Storage 객체 메타데이터 4건은 변경 전후 동일했고 소유자 백업 추가가 성공했다. [마이그레이션](../../../supabase/migrations/20261129125356_retire_public_run_links.sql) · [검증 계약](../../../supabase/tests/run_shares.sql).
 
 ## 최신 main 통합
 
 2026-11-29T21:17:26+09:00에 `fb531a0`의 가입 연령 확인과 GPS 점검을 통합했다. 개인 기록 수신·백업 대기·Android 권한 철회 검사는 계속 실행한다. 구형 공개 발급을 성공으로 보던 공유 SQL 시험은 종료 정책의 RPC·테이블 부재와 개인 기록 보존 검사로 대체했다. 이전 GPS 점검 결과와 가입 실행 기록은 보존했다.
+
+## 운영 Supabase 적용
+
+운영 마이그레이션 이력의 버전은 `20261129125356`이다. 공개 사본 5건이 있던 `public.run_shares`, 공유 전용 함수 6개, 개인 기록에 연결된 공유 정리 트리거가 제거됐다. 적용 전후 집계는 비공개 기록 65건, Storage 객체 44건으로 각각 같았다.
+
+공용 앱 키와 합성 식별자로 기존 PostgREST 경로 다섯 개를 확인했다. 발급(`publish_run_share`), 본인 조회(`get_run_share`), 공개 조회(`read_run_share`), 철회(`revoke_run_share`)는 모두 HTTP 404와 `PGRST202`를 반환했다. 공개 사본 테이블 경로는 HTTP 404와 `PGRST205`를 반환했다.

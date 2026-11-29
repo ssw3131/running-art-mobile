@@ -4,7 +4,7 @@
     "scripts/qa/run-sharing-hosted.mjs",
     "scripts/qa/run-sharing-http.mjs",
     "scripts/qa/run-sharing-server.mjs",
-    "supabase/migrations/20261129114621_retire_public_run_links.sql",
+    "supabase/migrations/20261129125356_retire_public_run_links.sql",
     "supabase/tests/run_shares.sql",
     "tests/integration/supabase-sync.test.mjs"
   ],
