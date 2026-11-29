@@ -1,8 +1,12 @@
 # 현재 상태와 인수인계
 
+## 2026-11-29 신규 가입 만 19세 자기확인
+
+신규 가입은 연령 자기확인값을 서버에 전달하고 기존 동의 원장에 최초 1회 기록한다. 구버전의 신규 가입, 미체크, 두 기기의 중복 제출, 과거 회원 이력을 검증한다. 운영 적용과 기존 회원 재확인은 후속이다. [가입 계약](../development/signup-membership-20261024.md) · [실행·검증 기록](../history/executed-plans/2026-11-29-0014-membership-age-proof.md).
+
 ## 2026-11-29 내부 테스트 결제
 
-가입·결제를 결합한 격리 DB 검사에서 응답 유실 후 지급 한 건, 코스 한 건 생성·저장 후 기본 팩 잔액 9회·19회를 확인했다. Play Console 관리자 접근은 확인했다. 실제 주문은 소유자의 판매자 계정 설정과 내부 트랙 빌드 대기 중이다. GitHub 필수 Android 검사가 취소돼 네 PR은 미병합 상태다. [개발 환경](../development/play-test-purchase.md) · [검증 기록](../history/executed-plans/2026-11-29-0013-play-test-purchase.md).
+가입·결제를 결합한 격리 DB 검사에서 응답 유실 후 지급 한 건, 코스 한 건 생성·저장 후 기본 팩 잔액 9회·19회를 확인했다. Play Console 관리자 접근은 확인했다. 실제 주문은 소유자의 판매자 계정 설정과 내부 트랙 빌드 대기 중이다. [결제 필수 검사](https://github.com/ssw3131/running-art-mobile/actions/runs/46203421854)에서 Android 29·36과 격리 Supabase를 확인했다. [개발 환경](../development/play-test-purchase.md) · [검증 기록](../history/executed-plans/2026-11-29-0013-play-test-purchase.md).
 
 ## 2026-11-22 최신 main APK 생성·직접 다운로드 공개 완료
 

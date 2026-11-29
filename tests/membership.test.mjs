@@ -8,7 +8,7 @@ import { consentValid, parseMembership, parsePolicy, signupNickname } from '../s
 
 const A = '11111111-1111-4111-8111-111111111111', B = '22222222-2222-4222-8222-222222222222';
 const policy = { id: 'test-v1', terms: '시험 이용약관', privacy: '시험 개인정보 동의', publishedAt: '2026-10-13T00:00:00Z' };
-const input = { policyId: policy.id, terms: true, privacy: true };
+const input = { policyId: policy.id, terms: true, privacy: true, ageConfirmed: true };
 const complete = owner => ({ owner, policyId: policy.id, completedAt: policy.publishedAt, consentedAt: policy.publishedAt });
 const tick = () => new Promise(resolve => setImmediate(resolve));
 function deferred() { let resolve; const promise = new Promise(r => { resolve = r; }); return { promise, resolve }; }
@@ -24,6 +24,8 @@ function fixture({ remote: overrides = {}, storage: provided } = {}) {
 }
 test('membership validates required consents, pending and completed receipts, optional nickname fallback', () => {
   assert.equal(consentValid({ ...input, privacy: false }, policy), false);
+  assert.equal(consentValid({ ...input, ageConfirmed: false }, policy), false);
+  assert.equal(consentValid({ ...input, ageConfirmed: undefined }, policy), false);
   assert.equal(consentValid({ ...input, policyId: 'old' }, policy), false);
   assert.equal(consentValid(input, policy), true);
   assert.equal(parsePolicy(null), null);
@@ -56,6 +58,17 @@ test('lost response retains request ID across process restart; double taps submi
   assert.equal(second.controller.getSnapshot().status, 'complete');
   assert.equal([...f.values.keys()].some(key=>key.includes('.pending.')), false);
   assert.equal([...f.values.keys()].some(key=>key.includes('.receipt.')), true);
+});
+test('legacy pending requests require a fresh signup assertion and request ID', async () => {
+  const f = fixture();
+  const old = { owner: A, policyId: policy.id, terms: true, privacy: true, requestId: B };
+  f.values.set('runpen.membership.pending.' + A, JSON.stringify(old));
+  f.controller.start(); await tick();
+  assert.equal(await f.controller.accept(old), false);
+  assert.equal(f.calls.length, 0);
+  assert.equal(await f.controller.accept(input), true);
+  assert.equal(f.calls[0].ageConfirmed, true);
+  assert.notEqual(f.calls[0].requestId, old.requestId);
 });
 test('account switch discards old in-flight load and receipt, including logout/login to same owner', async () => {
   const gate = deferred(), f = fixture({ remote: { membership: owner => owner === A ? gate.promise : Promise.resolve(complete(B)) } });
@@ -139,7 +152,7 @@ test('SDK sends explicit owner and policy, rejects foreign receipt and tolerates
   const remote = createMembershipRemote(client);
   assert.deepEqual(await remote.policy(), policy);
   await remote.accept({ ...input, owner: A, requestId: B });
-  assert.deepEqual(calls[1][1], { p_owner: A, p_policy_id: policy.id, p_terms: true, p_privacy: true, p_request_id: B });
+  assert.deepEqual(calls[1][1], { p_owner: A, p_policy_id: policy.id, p_terms: true, p_privacy: true, p_request_id: B, p_age_confirmed: true });
   mode = 'foreign'; await assert.rejects(remote.membership(A));
   mode = 'old'; assert.equal(await remote.policy(), null);
   mode = 'error'; await assert.rejects(remote.policy());
