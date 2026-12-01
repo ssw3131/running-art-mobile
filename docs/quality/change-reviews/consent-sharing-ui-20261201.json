@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "modules/guidance-native/android/src/main/java/expo/modules/guidance/GuidanceModule.kt",
+    "src/app/_layout.tsx",
+    "src/app/account-profile.tsx",
+    "src/app/account-withdraw.tsx",
+    "src/app/guidance.tsx",
+    "src/app/road-cache-lab.tsx",
+    "src/app/run-card.tsx",
+    "src/app/run-settings.tsx",
+    "src/app/run-simulation.tsx",
+    "src/app/runs/[id].tsx",
+    "src/app/service-inquiry-detail.tsx",
+    "src/app/storage.tsx",
+    "src/components/ui/AppModal.tsx",
+    "src/features/account/AccountScreen.tsx",
+    "src/features/achievements/BadgeDetailScreen.tsx",
+    "src/features/achievements/SharingPlatformView.tsx",
+    "src/features/auth/ServiceStack.tsx",
+    "src/features/auth/SyncPanel.tsx",
+    "src/features/course-generation/CourseGenerationScreen.tsx",
+    "src/features/course-generation/CourseLocationPickerScreen.tsx",
+    "src/features/course-generation/CourseMapScreen.tsx",
+    "src/features/course-generation/reset-generation.ts",
+    "src/features/course-generation/use-course-generation.ts",
+    "src/features/courses/CourseDetailScreen.tsx",
+    "src/features/map/use-current-location.ts",
+    "src/features/membership/ConsentForm.tsx",
+    "src/features/membership/SignupScreen.tsx",
+    "src/features/packs/PackSelection.tsx",
+    "src/features/route-lab/center-controller.ts",
+    "src/features/running/CompletedDetail.tsx",
+    "src/features/running/CourseRunPreparation.tsx",
+    "src/features/running/RunScreen.tsx",
+    "src/features/support/InquiryForm.tsx",
+    "src/features/usage/use-save-allowance.tsx",
+    "src/modules/achievements/image-file.ts",
+    "src/modules/guidance/native.ts",
+    "tests/components/account-figma.test.tsx",
+    "tests/components/badge-gallery.test.tsx",
+    "tests/components/course-detail.test.tsx",
+    "tests/components/course-generation.test.tsx",
+    "tests/components/course-location-picker.test.tsx",
+    "tests/components/course-map.test.tsx",
+    "tests/components/inquiry-board.test.tsx",
+    "tests/components/packs.test.tsx",
+    "tests/components/run-card-export.test.tsx",
+    "tests/components/run-preparation.test.tsx",
+    "tests/components/run-settings.test.tsx",
+    "tests/components/running-preparation.test.tsx",
+    "tests/components/save-allowance.test.tsx",
+    "assets/location/figma-20261201/location-use.svg",
+    "src/app/payment-refunds.tsx",
+    "src/components/ui/AlertHost.tsx",
+    "src/components/ui/app-alert.ts",
+    "src/features/map/LocationUseHost.tsx",
+    "src/features/map/location-use.ts",
+    "tests/components/consent-dialogs.test.tsx",
+    "tests/components/payment-refunds.test.tsx"
+  ],
+  "behavior": "changed",
+  "decision": "2026-12-01 사용자 지정 Figma 가입·위치·공유·팩·계정 화면 9개를 반영한다.",
+  "before": "가입 연령 확인의 시각적 분리 부족, 카카오톡 이미지 탭 부재, 현재 위치 이용 전 안내 부재, 팩 하단 요약 부재, 계정 연결과 동기화 항목 혼재, 환불 안내 미구현 및 OS 기본 확인창이었다.",
+  "after": "독립된 연령 확인과 체중 설명, 카카오톡 지정 이미지 전달, GPS 읽기 전 명시적 안내/약관과 취소, 선택 팩 요약, 독립 동기화 상태, 환불 메일 작성 및 공통 Figma 확인창을 제공한다.",
+  "invariants": [
+    "신규 가입 무료 혜택 생성5/저장10과 월별 무료 추가 없음 및 서버 연령 동의 처리를 유지한다.",
+    "기존 코스·러닝·로그인·동기화 설정을 변경하지 않는다. 결제 준비 및 승인 계정의 테스트 결제 정책을 유지한다.",
+    "카카오톡은 사용자가 선택한 완주 이미지의 명시적 전달만 수행하며 공개 링크·서버 경로 사본을 생성하지 않는다.",
+    "위치 안내 취소/요청 중단 시 GPS/권한 요청을 시작하지 않고, 지도 수동 출발지 선택과 검색을 유지한다."
+  ],
+  "tests": [
+    {
+      "path": "tests/components/consent-dialogs.test.tsx",
+      "reason": "취소/확인/약관 보기 복귀 및 중단된 위치 요청의 미승인을 검증한다."
+    },
+    {
+      "path": "tests/components/course-location-picker.test.tsx",
+      "reason": "위치 안내 취소 시 GPS 조회 없이 서울 기본 위치와 수동 선택을 유지한다."
+    },
+    {
+      "path": "tests/components/account-figma.test.tsx",
+      "reason": "권한 끄기 확인 전 설정 미호출과 독립 동기화/환불 이동을 검증한다."
+    },
+    {
+      "path": "tests/components/payment-refunds.test.tsx",
+      "reason": "환불 문의는 지정 이메일의 작성 화면을 열며 메일 앱 부재 오류를 처리한다."
+    },
+    {
+      "path": "tests/components/run-card-export.test.tsx",
+      "reason": "기본 카카오톡 이미지 전달, PNG 재사용/재시도와 기존 이미지 탭을 보존한다."
+    },
+    {
+      "path": "tests/components/packs.test.tsx",
+      "reason": "팩 선택별 하단 요약 및 결제 비활성/사용량 보존을 검증한다."
+    }
+  ],
+  "visual": {
+    "status": "changed",
+    "reason": "Figma 680:2371,643:6323,856:2715,268:9405,49:8352,894:2993,894:2644,856:2825,856:2867의 context와 screenshot을 대조한다.",
+    "evidence": [
+      "해당 노드 high-fidelity context/screenshot을 기준으로 공통 토큰/원본 아이콘을 재사용했다.",
+      "실기기 화면 검증은 서명 APK 설치 후 수행하며 원본은 Git 제외 build/consent-sharing-20261201에 둔다."
+    ]
+  },
+  "native": "Android 지정 카카오톡 ACTION_SEND·PNG 파일 범위/읽기 권한 검사를 추가하므로 같은 서명 독립 APK를 빌드해 기존 데이터 유지 설치한다. OS 권한창은 기기 제공 UI를 유지한다."
+}

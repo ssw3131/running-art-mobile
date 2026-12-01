@@ -1,3 +1,4 @@
+import { requestLocationUse } from '@/features/map/location-use';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Linking, Platform, Pressable, View } from 'react-native';
@@ -32,6 +33,7 @@ export default function CourseMapScreen() {
   const locate = async () => {
     if (request.current) return;
     const controller = new AbortController(); request.current = controller; setLocating(true); setMessage(''); setSettings(null);
+    if (!await requestLocationUse('current', controller.signal)) { if(request.current===controller){request.current=null;setLocating(false);setPosition(null);} return; }
     const result = await locateForeground(expoLocationProvider, controller.signal);
     if (request.current !== controller || controller.signal.aborted) return;
     request.current = null; setLocating(false);

@@ -1,7 +1,9 @@
+import { requestLocationUse } from '@/features/map/location-use';
+import { AppAlert as Alert } from '@/components/ui/app-alert';
 import { useCallback, useRef, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
 import * as Location from 'expo-location';
-import { Alert, AppState, BackHandler, View } from 'react-native';
+import { AppState, BackHandler, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { getStorage } from '@/modules/storage/database';
@@ -15,7 +17,9 @@ import { RunningControls } from './RunningControls';
 
 export default function CourseRunPreparation({ id, busy, onStart }: { id: string; busy: boolean; onStart(prepared: RunPreparation): void }) {
   const insets=useSafeAreaInsets();
-  const [notice,setNotice]=useState(true),[course,setCourse]=useState<RunCourse|null>(null),[fix,setFix]=useState<Fix|null>(null),[error,setError]=useState('');
+  const [notice,setNotice]=useState(false),[course,setCourse]=useState<RunCourse|null>(null),[fix,setFix]=useState<Fix|null>(null),[error,setError]=useState('');
+  const disclosure=useRef<AbortController|null>(null);
+  const allowed=useRef(false);
   const latestFix=useRef<Fix|null>(null);
   const generation=useRef(0),subscription=useRef<Location.LocationSubscription|null>(null),locating=useRef<number|null>(null);
   const cancelPreparation=useCallback(()=>{if(!busy)router.setParams({courseId:undefined});},[busy]);
@@ -31,6 +35,13 @@ export default function CourseRunPreparation({ id, busy, onStart }: { id: string
       const saved=await(await getStorage()).courses.get(id);
       if(ticket!==generation.current)return;
       setCourse(validateRunCourse({id:saved.id,name:saved.name,snapshot:saved.snapshot}));
+      if(!allowed.current){
+        disclosure.current=new AbortController();
+        const accepted=await requestLocationUse('running',disclosure.current.signal);
+        if(ticket!==generation.current)return;
+        if(!accepted){setError('현재 위치를 사용하지 않아요. 다시 확인하려면 눌러 주세요.');return;}
+        allowed.current=true;setNotice(true);
+      }
       let permission=await Location.getForegroundPermissionsAsync();
       if(!permission.granted)permission=await Location.requestForegroundPermissionsAsync();
       if(!permission.granted||permission.android?.accuracy!=='fine')throw new Error('location-settings');
@@ -47,7 +58,7 @@ export default function CourseRunPreparation({ id, busy, onStart }: { id: string
   useFocusEffect(useCallback(()=>{
     void locate();
     const state=AppState.addEventListener('change',value=>{if(value==='background'){generation.current++;locating.current=null;subscription.current?.remove();subscription.current=null;setFix(null);latestFix.current=null;}if(value==='active'&&!subscription.current)void locate();});
-    return()=>{generation.current++;locating.current=null;subscription.current?.remove();subscription.current=null;latestFix.current=null;state.remove();};
+    return()=>{disclosure.current?.abort();generation.current++;locating.current=null;subscription.current?.remove();subscription.current=null;latestFix.current=null;state.remove();};
   },[locate]));
   const preview=course?createGuidance(course.snapshot.route).snapshot():null;
   if(preview){preview.phase='approach';preview.lapStart=null;

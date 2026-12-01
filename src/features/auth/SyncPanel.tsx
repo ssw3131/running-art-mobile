@@ -1,5 +1,6 @@
+import { AppAlert as Alert } from '@/components/ui/app-alert';
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { personalSync } from '@/modules/sync/runtime';
 import type { SyncConflict } from '@/modules/sync/repository';
 import { lightAccountColors, type AccountColors } from '../account/ui';

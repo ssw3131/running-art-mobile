@@ -1,6 +1,7 @@
+import { AppAlert as Alert } from '@/components/ui/app-alert';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { guidance } from '@/modules/guidance/runtime';
 import { SCENARIOS, type Scenario, type SimulationCommand } from '@/modules/guidance/simulator';

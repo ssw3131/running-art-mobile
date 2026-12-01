@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { PackSelection } from '../../src/features/packs/PackSelection';
 import { PurchaseHistory } from '../../src/features/packs/PurchaseHistory';
 import { PackPurchaseComplete } from '../../src/features/packs/PackPurchaseComplete';
@@ -20,7 +20,7 @@ test('selecting every pack changes only selection; purchase stays disabled and n
     expect(choice).toBeChecked();
     expect(screen.getAllByRole('radio', { checked: true })).toHaveLength(1);
     expect(choice.props.accessibilityLabel).toBe(`${id === 'basic' ? '기본' : id === 'plus' ? '플러스' : '확장'} 팩, 런칭 특별가 ${price}, 부가세 포함, 코스 생성 ${generation}회, 코스 저장 ${save}회`);
-    expect(screen.getByText(price.toString())).toBeVisible();
+    expect(within(screen.getByTestId('selected-pack-summary')).getByText(price.toString())).toBeVisible();
     expect(screen.getByTestId('pack-purchase')).toBeDisabled();
     await fireEvent.press(screen.getByTestId('pack-purchase'));
     expect(history).not.toHaveBeenCalled();

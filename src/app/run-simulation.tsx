@@ -1,6 +1,7 @@
+import { AppAlert as Alert } from '@/components/ui/app-alert';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { Alert, AppState, BackHandler, View } from 'react-native';
+import { AppState, BackHandler, View } from 'react-native';
 import { AppModal, AppText, Button } from '@/components/ui';
 import { simulationSettings } from '@/features/running/simulation-settings';
 import LiveGuidancePanel from '@/features/running/LiveGuidancePanel';

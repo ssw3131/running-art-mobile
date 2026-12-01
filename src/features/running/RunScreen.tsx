@@ -1,6 +1,8 @@
+import { requestLocationUse } from '@/features/map/location-use';
+import { AppAlert as Alert } from '@/components/ui/app-alert';
 import { Link, Tabs, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, Linking, Platform, ScrollView, View } from 'react-native';
+import { ActivityIndicator, AppState, Linking, Platform, ScrollView, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText as Text } from '@/components/ui';
 import { useAuth } from '@/features/auth/use-auth';
@@ -80,7 +82,8 @@ export default function RunScreen() {
       working.current = false;
     }
   }
-  function startOrResume(prepared?: RunPreparation) {
+  async function startOrResume(prepared?: RunPreparation) {
+    if(!await requestLocationUse('running')) return;
     Alert.alert('화면이 잠겨도 러닝 기록', 'GPS 경로를 이 기기에 저장합니다. 다음 위치 설정에서 정확한 위치와 항상 허용을 선택해 주세요. 러닝 중에는 지속 알림이 표시되며 일시정지·종료하면 위치 수집을 멈춥니다.', [
       { text: '취소', style: 'cancel' }, { text: '계속', onPress: () => void act(() => run ? running.resume(run.id) : running.start(courseId, prepared, setPreparationMessage)) },
     ]);

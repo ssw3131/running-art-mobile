@@ -25,7 +25,7 @@ export function createCenterController(provider: LocationProvider, initial: Orig
     move(center: Origin) { update({ center: { ...center } }); },
     choose(center: Origin) {
       cancel();
-      update({ center: { ...center }, location: { kind: 'idle' }, cameraTarget: { center: { ...center }, revision: ++revision } });
+      update({ center: { ...center }, position: null, location: { kind: 'idle' }, cameraTarget: { center: { ...center }, revision: ++revision } });
     },
     async locate(askPermission = true) {
       cancel();

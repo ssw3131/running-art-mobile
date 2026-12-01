@@ -1,3 +1,4 @@
+import { requestLocationUse } from '@/features/map/location-use';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Linking, Platform } from 'react-native';
@@ -19,7 +20,7 @@ import { FIGMA_SHAPE_VERSION } from '@/modules/route-engine/figma-contours';
 
 import { compareReference } from '@/modules/route-engine/verification';
 import type { GenerationConditions } from './model';
-import { getRememberedCourseCenter, markCourseEntryLocationAttempted, rememberCourseCenter, shouldLocateCourseOnEntry } from './course-location-memory';
+import { getRememberedCourseCenter, rememberCourseCenter } from './course-location-memory';
 import { getStorage } from '@/modules/storage/database';
 import { authentication } from '@/modules/auth/runtime';
 import { parseComputeRequest, type ComputeRequest } from '@/modules/route-compute/contract';
@@ -119,11 +120,6 @@ export function useCourseGeneration() {
     if (completed) setState({ kind: 'done', message: '이전 계산 결과를 표시하고 있어요. 다시 계산하면 새 조건이 적용돼요.' });
   }, [homeParams.homeRequest, homeParams.homeShape, homeParams.homeSection, cancel, completed]));
   useFocusEffect(useCallback(() => {
-    // A tab refocus must not replace the user's chosen center with GPS.
-    if (datasetId === 'seoul' && shouldLocateCourseOnEntry()) {
-      markCourseEntryLocationAttempted();
-      void center.locate();
-    }
     const subscription = AppState.addEventListener('change', (next) => {
       if (next !== 'active') cancel('앱이 백그라운드로 이동해 계산을 취소했어요.');
       if (next === 'background') center.beginMove();
@@ -193,7 +189,8 @@ export function useCourseGeneration() {
     });
   };
 
-  const locate = () => {
+  const locate = async () => {
+    if (!await requestLocationUse()) { center.choose(datasets.seoul.input.origin); return; }
     setFixedCenter(false);
     changeSearch();
     const location = centerState.location;

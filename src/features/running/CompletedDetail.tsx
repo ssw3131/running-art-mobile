@@ -1,5 +1,6 @@
+import { AppAlert as Alert } from '@/components/ui/app-alert';
 import { useRef,useState } from 'react';
-import { ActivityIndicator,Alert,Pressable,ScrollView,TextInput,View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Stack, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

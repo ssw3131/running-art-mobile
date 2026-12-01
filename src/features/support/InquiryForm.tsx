@@ -1,5 +1,6 @@
+import { AppAlert as Alert } from '@/components/ui/app-alert';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { ActivityIndicator, Alert } from 'react-native';
+import { ActivityIndicator } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { AppText, Button, SelectField } from '@/components/ui';
 import { accountSecureStorage, authentication } from '@/modules/auth/runtime';

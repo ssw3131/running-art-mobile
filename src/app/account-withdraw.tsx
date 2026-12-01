@@ -1,5 +1,6 @@
+import { AppAlert as Alert } from '@/components/ui/app-alert';
 import { useState, useSyncExternalStore } from 'react';
-import { ActivityIndicator, Alert, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Checkbox } from '@/components/ui';

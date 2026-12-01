@@ -1,5 +1,6 @@
+import { AppAlert as Alert } from '../../src/components/ui/app-alert';
 import React from 'react';
-import { Alert,StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { act,fireEvent,render,screen,waitFor } from '@testing-library/react-native';
 import { badgeProgress } from '../../src/modules/achievements/catalog';
 import BadgeGalleryScreen from '../../src/features/achievements/BadgeGalleryScreen';

@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+import { guidanceNative } from '@/modules/guidance/native';
 import * as FileSystem from 'expo-file-system/legacy';
 import { Directory, File } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
@@ -16,8 +18,12 @@ export async function retainCard(uri: string) {
   return target;
 }
 
-export async function shareCardFile(uri: string, assertCurrent: () => void) {
+export async function shareCardFile(uri: string, assertCurrent: () => void, target?: 'kakao') {
   assertCurrent();
+  if(target==='kakao' && Platform.OS==='android') {
+    if(!guidanceNative?.shareKakaoImage) throw new Error('Kakao sharing unavailable');
+    await guidanceNative.shareKakaoImage(uri); return;
+  }
   if (!await Sharing.isAvailableAsync()) throw new Error('Sharing unavailable');
   assertCurrent();
   await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: 'RunPen 러닝 카드 공유' });

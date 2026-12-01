@@ -1116,3 +1116,8 @@ Expo SQLite `~57.0.3`으로 앱 전용 `running-art.db`를 추가했습니다. �
 4. [브랜치·CI 운영](../development/verification-ci.md)에 따라 작업 브랜치·PR·필수 검사를 사용합니다. 실행한 계획에 날짜·결과를 남기고 이 문서를 갱신합니다. CI 구축 승인과 APK·서버 자동 배포 보류를 구분합니다.
 
 완료·미완료는 이 문서, 실행 방법은 development, 앞으로의 순서는 planning, 검증 증거는 quality, 실행 계획·결과는 history에 기록합니다.
+
+
+## 2026-12-01 가입·위치·공유 UI
+
+전용 브랜치 codex/consent-sharing-ui-20261201에서 요청 9개 화면 반영. 타입/린트·관련 UI/라우트 검증 후 PR/APK 준비 중. main 병합 제외. 기존 로컬 변경은 codex-preserve-before-consent-sharing-20261201 stash로 보존.

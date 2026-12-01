@@ -1,5 +1,6 @@
+import { AppAlert as Alert } from '../../src/components/ui/app-alert';
 import React from 'react';
-import { Alert } from 'react-native';
+
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import Board from '../../src/app/service-inquiry';
 import Detail from '../../src/app/service-inquiry-detail';

@@ -13,7 +13,7 @@ import { retainCard, saveCardFile, shareCardFile } from '@/modules/achievements/
 export default function RunCardScreen() {
   const params = useLocalSearchParams<{ id: string }>(), id = typeof params.id === 'string' ? params.id : '';
   const auth = useAuth(), owner = auth.account?.id ?? '', { data, error, retry } = useCardRun(id);
-  const [platform,setPlatform]=useState<'instagram'|'story'|'save'>('instagram');
+  const [platform,setPlatform]=useState<'kakao'|'instagram'|'story'|'save'>('kakao');
   const [savedFormat,setSavedFormat]=useState<'square'|'story'>('square');
   const [options, setOptions] = useState({...defaultCardOptions,format:'square' as 'square'|'story'}), [readyKey, setReadyKey] = useState('');
   const [canvasAttempt, setCanvasAttempt] = useState(0), [assetError, setAssetError] = useState(false);
@@ -61,11 +61,11 @@ export default function RunCardScreen() {
           setMessage(result === 'saved' ? '선택한 폴더에 이미지를 저장했어요.' : '저장을 취소했어요. 미리보기는 유지됩니다.');
         } else {
           stage = 'share';
-          await shareCardFile(readyUri, check); check();
+          await shareCardFile(readyUri, check, platform==='kakao'?'kakao':undefined); check();
           setMessage('공유 창을 닫았어요. 전달 여부는 선택한 앱에서 확인해 주세요.');
         }
       }
-    } catch { if (alive.current && currentKey.current === request) setMessage(stage === 'capture' ? '카드 이미지를 만들지 못했어요. 다시 시도해 주세요.' : stage === 'save' ? '이미지를 저장하지 못했어요. 저장할 폴더와 남은 공간을 확인해 주세요.' : '공유 창을 열지 못했어요. 공유할 앱이 설치되어 있는지 확인하고 다시 시도해 주세요.'); }
+    } catch { if (alive.current && currentKey.current === request) setMessage(stage === 'capture' ? '카드 이미지를 만들지 못했어요. 다시 시도해 주세요.' : stage === 'save' ? '이미지를 저장하지 못했어요. 저장할 폴더와 남은 공간을 확인해 주세요.' : platform==='kakao'?'카카오톡을 열지 못했어요. 카카오톡 설치 여부를 확인해 주세요.':'공유 창을 열지 못했어요. 공유할 앱이 설치되어 있는지 확인하고 다시 시도해 주세요.'); }
     finally { if (capture) releaseCapture(capture); working.current = false; if (alive.current) setBusy(false); }
   }
   function resetCanvas() {

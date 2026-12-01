@@ -1,6 +1,7 @@
+import { AppAlert as Alert } from '@/components/ui/app-alert';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
-import { ActivityIndicator, Alert, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Text, TextInput, View } from 'react-native';
 import { useAuth } from '@/features/auth/use-auth';
 import { authentication, profilePhotosEnabled } from '@/modules/auth/runtime';
 import { useAccountData } from '@/features/account/use-account';

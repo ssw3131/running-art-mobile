@@ -1,3 +1,4 @@
+import { requestLocationUse } from '@/features/map/location-use';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { AppState } from 'react-native';
@@ -25,6 +26,7 @@ export function useCurrentLocation() {
     const controller = new AbortController();
     request.current = controller;
     setState({ kind: 'loading' });
+    if (askPermission && !await requestLocationUse('current', controller.signal)) { if(request.current===controller){request.current=null;setState({kind:'idle'});} return; }
     const result = await locateForeground(expoLocationProvider, controller.signal, { askPermission });
     if (focused.current && request.current === controller && result.kind !== 'cancelled') {
       request.current = null;

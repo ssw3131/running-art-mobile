@@ -1,5 +1,6 @@
+import { AppAlert as Alert } from '@/components/ui/app-alert';
 import { useCallback,useRef,useState } from 'react';
-import { ActivityIndicator,Alert,Pressable,View,useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Pressable, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { useFocusEffect,useLocalSearchParams } from 'expo-router';
 import { captureRef,releaseCapture } from 'react-native-view-shot';
