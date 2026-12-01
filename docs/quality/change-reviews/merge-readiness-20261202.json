@@ -3,12 +3,14 @@
   "paths": [
     "scripts/qa/signup_membership.py",
     "scripts/qa/test_signup_readiness.py",
-    "scripts/qa/course_generation.py"
+    "scripts/qa/course_generation.py",
+    "scripts/qa/service_s56.py",
+    "scripts/qa/service-s0.py"
   ],
   "behavior": "preserved",
   "decision": "CI46676422356 attempt2 Android29의 로그인 복원 중 seek 실행 경합을 준비 상태 관찰로 해결한다. Android36 GPX 검사는 현재 SAF 폴더 선택 계약으로 맞춘다.",
-  "before": "current.xml은 로그인 확인 중이었고 seek가 즉시 스크롤 부재로 실패했으나 failure.xml에는 signup-details와 nickname이 정상 존재했다. Android36은 정상 DocumentsUI directory_header를 표시했지만 이전 공유 intentresolver를 기대해 실패했다.",
-  "after": "로그인 확인 화면에서만 최대40초 대기하고 실제 가입 form이 나타난 후 기존 seek/동의/권한/화면 검사를 그대로 수행한다. 잘못된 화면·시간 초과·기기 오류는 즉시 실패한다. GPX는 실제 시스템 directory_header가 있는 DocumentsUI만 허용하고 취소 후 저장코스 중복 없음도 검사한다.",
+  "before": "current.xml은 로그인 확인 중이었고 seek가 즉시 스크롤 부재로 실패했으나 failure.xml에는 signup-details와 nickname이 정상 존재했다. Android36은 정상 DocumentsUI directory_header를 표시했지만 이전 공유 intentresolver를 기대해 실패했다. 후속46753559745 Android29는 정상 카카오 기본 선택을 이전 인스타 기본 선택으로 기대해 실패했다. Android36은 새 위치 동의 모달에서 기존 다음 GPS 안내의 계속 버튼을 기대해 실패했다.",
+  "after": "로그인 확인 화면에서만 최대40초 대기하고 실제 가입 form이 나타난 후 기존 seek/동의/권한/화면 검사를 그대로 수행한다. 잘못된 화면·시간 초과·기기 오류는 즉시 실패한다. GPX는 실제 시스템 directory_header가 있는 DocumentsUI만 허용하고 취소 후 저장코스 중복 없음도 검사한다. 카카오 기본 선택 및 링크 탭 부재를 확인하고 인스타를 명시 선택한 후 기존 PNG 실제 첨부·크기·바이트 일치 검사를 유지한다. 격리 에뮬레이터에서 첫 위치 동의를 취소해 paused/0점을 검증하고 재요청 후 명시적 합성 동의와 서버 확정 active 상태를 확인한 뒤 기존 GPS 검사를 유지한다.",
   "invariants": [
     "앱 코드·픽셀 기준·마스크·권한·동의 조건을 바꾸지 않는다.",
     "실패를 성공으로 간주하거나 화면 이동을 재시도하지 않는다. 원본 회차와 실패 자료를 보존한다."

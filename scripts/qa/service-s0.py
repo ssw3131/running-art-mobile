@@ -233,7 +233,27 @@ def gps_navigation():
     shell('sqlite3',DB,f"INSERT INTO running_sessions(id,status,started_at,checkpoint_at,resumed_at,owner_id) VALUES('{legacy_id}','paused',{now},{now},{now},'{OWNER}')")
     shell('am','start','-W','-a','android.intent.action.VIEW','-d','runningart:///',APP)
     time.sleep(3)
-    tap('tab-run'); seek('run-start'); tap('run-start'); tap('계속')
+    tap('tab-run'); seek('run-start'); tap('run-start')
+    # Real location consent is separate from the OS/background disclosure.
+    # Exercise cancellation first; only this isolated synthetic account grants.
+    deadline=time.monotonic()+40
+    while find(capture('gps-consent-loading'),'location-use-cancel') is None:
+        assert time.monotonic()<deadline, 'Location consent did not become available'
+        time.sleep(.25)
+    tap('location-use-cancel')
+    assert query(f"SELECT status,point_count FROM running_sessions WHERE id='{legacy_id}'")[0] == {'status':'paused','point_count':0}
+    tap('run-start')
+    deadline=time.monotonic()+40
+    while find(capture('gps-consent-ready'),'location-use-accept') is None:
+        assert time.monotonic()<deadline, 'Location consent did not reopen'
+        time.sleep(.25)
+    tap('location-use-accept')
+    deadline=time.monotonic()+40
+    while find(capture('gps-consent-confirmed'),'계속') is None:
+        assert time.monotonic()<deadline, 'Server-confirmed consent did not reach GPS disclosure'
+        time.sleep(.25)
+    assert query(f"SELECT state,blocked FROM location_consent_state WHERE owner_id='{OWNER}' AND scope='running'")[0] == {'state':'active','blocked':0}
+    tap('계속')
     def inject(start, count=4):
         for i in range(start, start + count):
             adb('emu', 'geo', 'fix', str(127+i*.00002), '37', '0', '10')

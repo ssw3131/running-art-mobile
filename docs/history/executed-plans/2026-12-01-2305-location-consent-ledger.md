@@ -33,3 +33,7 @@ CI46667813842 fast의 전체 Node 검사에서 account-location 화면의 회원
 정식 ready 실행46676422356이 직후 도착한 이전 draft 이벤트46676425686에 취소되어 같은 소스의 ready 실행을 재실행했다. attempt2 fast/API는 통과했다. Android29의 current.xml은 로그인 확인 중이었고 failure.xml은 nickname 입력을 포함한 실제 가입 form이었다. seek가 비동기 복원이 끝나기 전에 호출되는 경합을 확인해, 인증 로딩에서만40초 한도로 준비를 기다리고 실제 오류/잘못된 화면은 실패시키는 helper를 추가했다. Python47개 통과. 원본 실패 ZIP025ce97c85d3a8e66c2a75387356e94291ae64f89506a89a60d65721a0d3ed79 및 회차를 Git 제외 build/main-install-20261202에 보존한다. Android36의 원본 실행 결과를 보존한 뒤 수정 소스의 최종 필수 검사를 진행한다.
 
 Android36 원본 attempt2는 GPX에서 구형 공유창 기대 때문에 실패했다. 실제 XML은 com.google.android.documentsui directory_header를 포함한 정상 폴더 선택 화면이다. 아티팩트 sha256 5460ec05ce90ea309a037629196658eea021799fb9e11a1c03abc8101c49aa2c를 보존했다. 현재 GPX 저장 계약대로 시스템 폴더 선택창과 취소 후 코스 중복 없음을 검증하도록 동기화한다.
+
+최종검사46753559745 Android29는 가입 흐름을 통과했으나 S56의 이전 인스타 기본 탭 기대에서 실패했다. 실제 XML에서 카카오 selected=true/인스타=false를 확인했다. 원본 android29 ZIP d77ebd6c2e44c7192e6dd0b92758ac7e0781ce5389ce59d478291789b5b780d5 보존. 카카오 기본 선택을 검증한 뒤 인스타를 명시 선택하고 기존 실제 PNG 첨부·바이트 일치 검사를 유지한다. Android36의 해당 회차 결과 보존 후 원격 achievements 분야 진단으로 후반 흐름을 확인하고 최종 필수 검사로 진행한다.
+
+46753559745 Android36은 GPX 검사를 통과하고 GPS 첫 시작의 새 위치 동의 모달에서 이전 다음 단계 버튼 계속을 기대해 실패했다. XML은 location-use-accept/cancel이 정상 표시됐다. ZIP7f2abc78f9d41c74a7be2df5af0c4aba1991c1da2948d2ca5970effb02ceb51c 보존. 합성 에뮬레이터 계정에 한해 취소 시 paused/0점, 재요청 명시 동의와 active/blocked=0 확인 후 원래 GPS 흐름을 유지한다. 실사용자 동의는 제출하지 않는다.
