@@ -445,9 +445,15 @@ def compatibility():
     time.sleep(3)
     assert find(capture('cold-course-link'), 'course-title') is not None
     seek('course-export-gpx'); tap('course-export-gpx')
-    tree = capture('gpx-chooser')
-    assert any(n.get('package') == 'com.android.intentresolver' for n in nodes(tree))
-    shell('input', 'keyevent', '4'); tap('service-back')
+    tree = capture('gpx-directory')
+    deadline = time.monotonic() + 20
+    def folder_open():
+        return any(n.get('package') in ('com.google.android.documentsui','com.android.documentsui') and n.get('resource-id','').endswith(':id/directory_header') for n in nodes(tree))
+    while not folder_open() and time.monotonic() < deadline:
+        time.sleep(.5)
+        tree = capture('gpx-directory-ready')
+    assert folder_open(), 'Native GPX directory picker missing'
+    shell('input', 'keyevent', '4'); seek('course-export-gpx'); tap('service-back')
     assert find(capture('cold-link-back'), 'tab-archive').get('selected') == 'true'
     shell('am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', 'runningart:///runs', APP)
     time.sleep(1)

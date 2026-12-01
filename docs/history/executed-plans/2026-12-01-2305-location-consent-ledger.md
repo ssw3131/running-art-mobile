@@ -37,3 +37,5 @@ Android36 원본 attempt2는 GPX에서 구형 공유창 기대 때문에 실패�
 최종검사46753559745 Android29는 가입 흐름을 통과했으나 S56의 이전 인스타 기본 탭 기대에서 실패했다. 실제 XML에서 카카오 selected=true/인스타=false를 확인했다. 원본 android29 ZIP d77ebd6c2e44c7192e6dd0b92758ac7e0781ce5389ce59d478291789b5b780d5 보존. 카카오 기본 선택을 검증한 뒤 인스타를 명시 선택하고 기존 실제 PNG 첨부·바이트 일치 검사를 유지한다. Android36의 해당 회차 결과 보존 후 원격 achievements 분야 진단으로 후반 흐름을 확인하고 최종 필수 검사로 진행한다.
 
 46753559745 Android36은 GPX 검사를 통과하고 GPS 첫 시작의 새 위치 동의 모달에서 이전 다음 단계 버튼 계속을 기대해 실패했다. XML은 location-use-accept/cancel이 정상 표시됐다. ZIP7f2abc78f9d41c74a7be2df5af0c4aba1991c1da2948d2ca5970effb02ceb51c 보존. 합성 에뮬레이터 계정에 한해 취소 시 paused/0점, 재요청 명시 동의와 active/blocked=0 확인 후 원래 GPS 흐름을 유지한다. 실사용자 동의는 제출하지 않는다.
+
+원격 achievements 진단46759479635 d27aef7 통과(실제 PNG 첨부/저장·문의/테마 포함). 전체46763840444 fast/API 통과. Android29는 Maven maplibre13.6.1 POM GET HTTP429로 빌드 전 실패했으며 앱 실패로 분류하지 않는다. Android36은 새 동의 취소/동의·GPS/S234를 통과하고 cold-link GPX의 별도 구형 intentresolver 기대에서 실패했다. 해당 중복 검사 누락을 인정하고 동일한 실제 SAF directory_header·취소 후 상세 복귀로 맞춘다. 원본 ZIP893b823b96a10f590debf6aede6f50aa9e02383b81942efeae8bd53175e584e8 보존. 필수 실행 경로의 GPX/intentresolver 참조를 모두 대조했다.
