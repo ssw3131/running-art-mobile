@@ -127,11 +127,13 @@ def generation_flow(q):
     q.seek('course-export-gpx'); q.tap('course-export-gpx')
     chooser = q.capture('s2a-gpx-chooser')
     deadline = time.monotonic() + 20
-    while not any(n.get('package') == 'com.android.intentresolver' for n in chooser.iter('node')) and time.monotonic() < deadline:
+    while not any(n.get('package') in ('com.google.android.documentsui', 'com.android.documentsui') and n.get('resource-id', '').endswith(':id/directory_header') for n in chooser.iter('node')) and time.monotonic() < deadline:
         time.sleep(.5)
         chooser = q.capture('s2a-gpx-chooser-ready')
-    assert any(n.get('package') == 'com.android.intentresolver' for n in chooser.iter('node'))
+    assert any(n.get('package') in ('com.google.android.documentsui', 'com.android.documentsui') and n.get('resource-id', '').endswith(':id/directory_header') for n in chooser.iter('node'))
     q.shell('input', 'keyevent', '4')
+    q.seek('course-export-gpx')
+    assert q.query("SELECT count(*) AS n FROM saved_courses WHERE name='S0_DRAFT'")[0]['n'] == 1, 'Folder cancellation must not duplicate the saved course'
     q.tap('service-back'); q.tap('tab-archive')
     # Bottom-tab navigation preserves the last archive tab (the preceding
     # navigation test deliberately selected completed records). Choose saved

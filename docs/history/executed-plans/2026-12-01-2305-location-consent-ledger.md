@@ -25,3 +25,11 @@
 ### 병합 전 원격 실패 수정
 
 CI46667813842 fast의 전체 Node 검사에서 account-location 화면의 회원 전용 경로 등록 누락을 발견했다. ServiceStack의 보호된 목록에 추가하고 전체 로직 검사를 실행한다. 기존 일부 로직 검사 통과를 전체 CI 성공으로 대체하지 않는다.
+
+### 2026-12-02 운영 배포 승인·검사 준비 경합 수정
+
+서버 배포 최초 클릭은 자동 승인 검토에서 별도 명시 승인 필요로 거절됐다. 사용자에게 서버 함수/DB 변경과 철회 시 삭제 범위를 구체적으로 설명했고 사용자가 서버 배포도 진행으로 승인했다. 이후 location-erasure 및 migration20261201143000을 적용했다. 함수는 getUser 인증을 사용하며 legacy JWT 검증 대신 실제 Auth 확인을 유지한다. SQL 및 함수 편집 내용은 저장소 원본과 canonical fingerprint를 대조했다. SQL 이력에 버전·이름·실제 소스1건을 등록했다. 계정8/기록66/러닝41/파일45 동일, 새 동의/이벤트0, 원장 RLS3개·익명 execute false·인증 execute true·이전 내부 commit execute false. 익명 실제 RPC/함수 호출401. 사용자 동의/철회/삭제는 미실행.
+
+정식 ready 실행46676422356이 직후 도착한 이전 draft 이벤트46676425686에 취소되어 같은 소스의 ready 실행을 재실행했다. attempt2 fast/API는 통과했다. Android29의 current.xml은 로그인 확인 중이었고 failure.xml은 nickname 입력을 포함한 실제 가입 form이었다. seek가 비동기 복원이 끝나기 전에 호출되는 경합을 확인해, 인증 로딩에서만40초 한도로 준비를 기다리고 실제 오류/잘못된 화면은 실패시키는 helper를 추가했다. Python47개 통과. 원본 실패 ZIP025ce97c85d3a8e66c2a75387356e94291ae64f89506a89a60d65721a0d3ed79 및 회차를 Git 제외 build/main-install-20261202에 보존한다. Android36의 원본 실행 결과를 보존한 뒤 수정 소스의 최종 필수 검사를 진행한다.
+
+Android36 원본 attempt2는 GPX에서 구형 공유창 기대 때문에 실패했다. 실제 XML은 com.google.android.documentsui directory_header를 포함한 정상 폴더 선택 화면이다. 아티팩트 sha256 5460ec05ce90ea309a037629196658eea021799fb9e11a1c03abc8101c49aa2c를 보존했다. 현재 GPX 저장 계약대로 시스템 폴더 선택창과 취소 후 코스 중복 없음을 검증하도록 동기화한다.

@@ -12,10 +12,28 @@ def wait_home(q):
     raise AssertionError('Confirmed membership did not reach home')
 
 
+
+def wait_signup(q, timeout=40):
+    """Wait only for the real auth-loading transition, never retry navigation."""
+    deadline = time.monotonic() + timeout
+    attempt = 0
+    while True:
+        tree = q.capture(f'membership-wait-signup-{attempt:02}')
+        if q.find(tree, 'signup-details') is not None or q.find(tree, 'signup-nickname') is not None:
+            return
+        if q.find(tree, '로그인 상태를 확인하고 있어요.') is None:
+            raise RuntimeError('Pending signup did not reach the signup form')
+        if time.monotonic() >= deadline:
+            raise RuntimeError('Signup auth readiness deadline exceeded')
+        attempt += 1
+        time.sleep(.25)
+
+
 def signup_membership(q, launch):
     emulator_auth.backend(q.ROOT, 'new-signup')
     emulator_auth.seed(q, 'signup')
     launch('courses')  # a private deep link must be refused while pending
+    wait_signup(q)
     q.seek('signup-nickname')
     tree = q.capture('membership-pending')
     assert q.find(tree, 'tab-home') is None
