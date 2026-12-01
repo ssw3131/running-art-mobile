@@ -24,4 +24,4 @@
 
 ## 후속
 
-APK 빌드와 실기기 업데이트 확인 중. PR은 main에 병합하지 않는다.
+PR #103 초안 및 GitHub fast/development-feedback 통과. Handset APK46604493409 성공, 소스691efc1의 preview218275948 설치 파일 검증 완료. 기존 서명과 일치하며 양 ARM ABI·독립 번들·앱 ID·ZIP/APK 체크섬을 확인했다. SM-A102N이 빌드 중 연결 해제되어 설치와 실기기 화면 확인은 재연결 대기다. PR은 main에 병합하지 않았다. 실제 카카오톡 앱이 설치되지 않아 전달 성공은 미검증이다.

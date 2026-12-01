@@ -1121,3 +1121,8 @@ Expo SQLite `~57.0.3`으로 앱 전용 `running-art.db`를 추가했습니다. �
 ## 2026-12-01 가입·위치·공유 UI
 
 전용 브랜치 codex/consent-sharing-ui-20261201에서 요청 9개 화면 반영. 타입/린트·관련 UI/라우트 검증 후 PR/APK 준비 중. main 병합 제외. 기존 로컬 변경은 codex-preserve-before-consent-sharing-20261201 stash로 보존.
+
+
+### 2026-12-01T17:33:00.873853+09:00 후속
+
+PR #103 초안 등록 및 fast 통과, 로컬 UI310/로직43/타입/린트/qa:review 통과. 최종691efc1 preview218275948 빌드46604493409와 설치 파일 검증 완료. SM-A102N 연결이 끊겨 설치·실기기 확인은 재연결 대기. main 미병합, 에뮬레이터 미실행.
