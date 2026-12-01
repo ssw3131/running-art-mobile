@@ -48,7 +48,7 @@ export function PackSelection({ onBack, onHistory, checkout }: { onBack(): void;
       </View>}
     </View>
     <View style={{ gap: 10 }}>
-      <View testID="selected-pack-summary" style={{paddingHorizontal:24,paddingVertical:10,minHeight:160,borderWidth:1,borderColor:c.selected,borderRadius:10,backgroundColor:'#FFF5F0',gap:12}}>
+      <View testID="selected-pack-summary" style={{paddingHorizontal:24,paddingVertical:10,minHeight:160,borderWidth:1,borderColor:c.selected,borderRadius:10,backgroundColor:c.background==='#FFFFFF'?'#FFF5F0':c.navigation,gap:12}}>
         <View style={{flexDirection:'row',alignItems:'center',gap:12}}><AppText variant="heading" weight="bold" style={{flex:1}}>{pack.name}</AppText><View style={{alignItems:'flex-end'}}><AppText variant="heading" weight="bold" style={{color:c.selected}}>{formatPackPrice(pack.priceKrw)}</AppText><AppText variant="caption" style={{color:c.muted}}>부가세 포함</AppText></View></View>
         <View style={{height:1,backgroundColor:c.border}}/><PackBenefits generation={pack.generation} save={pack.save}/><View style={{height:1,backgroundColor:c.border}}/>
         <AppText variant="caption" style={{textAlign:'center',color:c.muted}}>일회성 결제 / 자동 갱신 없음 / 유효기간 없음</AppText>
