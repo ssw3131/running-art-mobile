@@ -16,6 +16,9 @@ const admin = createClient(url.href, env.SERVICE_ROLE_KEY, options);
 
 test('DB-ROUNDTRIP-01: real Auth/Storage/RPC → empty SQLite, ownership and lost response', async t => {
   const users = [], clients = [];
+  const policyId=`qa-location-${randomUUID()}`;
+  const published=await admin.from('service_policies').insert({id:policyId,kind:'location',body:'Synthetic local integration policy',effective_at:new Date(Date.now()-1000).toISOString(),published:true});
+  assert.equal(published.error,null);
   let injectedStatus = null;
   const controlledFetch = async (input, init) => {
     const requestUrl = new URL(typeof input === 'string' ? input : input.url ?? input.href);
@@ -36,6 +39,7 @@ test('DB-ROUNDTRIP-01: real Auth/Storage/RPC → empty SQLite, ownership and los
       if (paths.length) { const { error } = await admin.storage.from('personal-records').remove(paths); assert.equal(error, null); }
       const { error } = await admin.auth.admin.deleteUser(id); assert.equal(error, null);
     }
+    const removed=await admin.from('service_policies').delete().eq('id',policyId);assert.equal(removed.error,null);
   });
   for (let i = 0; i < 2; i++) {
     const email = `qa-${randomUUID()}@example.invalid`, password = randomUUID() + 'Aa!9';
@@ -43,6 +47,7 @@ test('DB-ROUNDTRIP-01: real Auth/Storage/RPC → empty SQLite, ownership and los
     assert.equal(error, null); users.push(data.user.id);
     const client = createClient(url.href, env.ANON_KEY, { ...options, global: { fetch: controlledFetch } });
     const auth = await client.auth.signInWithPassword({ email, password }); assert.equal(auth.error, null); clients.push(client);
+    const consent=await client.rpc('change_location_consent',{p_scope:'running',p_action:'grant',p_policy_id:policyId,p_request_id:randomUUID(),p_expected_revision:0});assert.equal(consent.error,null);
   }
   const owner = users[0], first = await device(t, owner), second = await device(t, owner);
   const saved = await first.courses.save(snapshot(), '공개 합성 복원 시험'), runId = await completedRun(first);

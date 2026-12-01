@@ -37,7 +37,9 @@
     "supabase/functions/location-erasure/index.ts",
     "supabase/migrations/20261201143000_location_consent.sql",
     "tests/components/location-management.test.tsx",
-    "tests/location-consent.test.mjs"
+    "tests/location-consent.test.mjs",
+    "supabase/tests/account_deletion.sql",
+    "tests/integration/supabase-sync.test.mjs"
   ],
   "behavior": "changed",
   "decision": "사용자 요청: 서버 위치 동의 원장·범위별 일시중지/철회 및 재전송 차단을 기존 PR103에 구현.",
@@ -69,6 +71,10 @@
     {
       "path": "tests/running-controller.test.mjs",
       "reason": "동의 철회 시 대기 GPS fix 저장 전 중단"
+    },
+    {
+      "path": "tests/integration/supabase-sync.test.mjs",
+      "reason": "격리 Auth/Storage 왕복 fixture에 명시적 합성 동의를 추가. 실제 로컬 스택 통합 실행은 후속이며 이번에는 구문 검사만 수행."
     }
   ],
   "visual": {

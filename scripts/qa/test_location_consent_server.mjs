@@ -55,5 +55,8 @@ try{
  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[other]);await db.exec('set role authenticated');assert.deepEqual((await status()).scopes,[],'other account sees no receipts');
  await assert.rejects(()=>db.exec('select * from public.location_consent_events'),'raw ledger is not exposed');
  await db.exec('reset role;set role anon');await assert.rejects(()=>status(),'anonymous cannot query ledger');
+ await db.exec("reset role;delete from auth.users;delete from public.service_policies where id='location-v1'");
+ const legacy=await db.exec(await readFile(new URL('../../supabase/tests/account_deletion.sql',import.meta.url),'utf8'));
+ assert.ok(legacy.flatMap(r=>r.rows).some(r=>r.account_deletion_verification?.startsWith('PASS:')),'existing deletion isolation remains valid after new gate');
  console.log('PASS: versioned consent, scope separation, replay/stale request, pause/resume, erase pending, no resurrection, owner isolation and grants');
 }finally{await db.close();}
