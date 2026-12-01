@@ -174,4 +174,4 @@ Codex는 AGENTS.md와 `$running-art-plan-record`로 시작·종료 시 이 절�
 
 - [2026-12-01-1837-membership-server-fix](2026-12-01-1837-membership-server-fix.md): 완료 — 가입 서버의 누락된 연령 확인 함수 반영, 기존 자료/접근 제한 유지.
 
-- [2026-12-01-1955-pack-design-icons](2026-12-01-1955-pack-design-icons.md): 진행 중 — 팩 디자인/현재 이용 중 표시와 동기화 아이콘 보완.
+- [2026-12-01-1955-pack-design-icons](2026-12-01-1955-pack-design-icons.md): 완료 — PR103 후속/preview218286199 설치·팩 배지/선택 갱신·동기화 아이콘 실기기 확인.
