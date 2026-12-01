@@ -39,7 +39,8 @@
     "tests/components/location-management.test.tsx",
     "tests/location-consent.test.mjs",
     "supabase/tests/account_deletion.sql",
-    "tests/integration/supabase-sync.test.mjs"
+    "tests/integration/supabase-sync.test.mjs",
+    "src/features/auth/ServiceStack.tsx"
   ],
   "behavior": "changed",
   "decision": "사용자 요청: 서버 위치 동의 원장·범위별 일시중지/철회 및 재전송 차단을 기존 PR103에 구현.",
@@ -75,6 +76,10 @@
     {
       "path": "tests/integration/supabase-sync.test.mjs",
       "reason": "격리 Auth/Storage 왕복 fixture에 명시적 합성 동의를 추가. 실제 로컬 스택 통합 실행은 후속이며 이번에는 구문 검사만 수행."
+    },
+    {
+      "path": "tests/auth-routes.test.mjs",
+      "reason": "신규 위치정보 관리 화면을 회원 전용 네비게이션 보호에 명시 등록한다. CI46667813842의 미분류 경로 실패를 해결하며 공개 경로 허용을 늘리지 않는다."
     }
   ],
   "visual": {
