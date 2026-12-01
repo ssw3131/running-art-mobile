@@ -59,3 +59,10 @@ test('body weight is opt-in, validates input before a write, and can be cleared 
   await fireEvent.press(screen.getByTestId('setting-location'));expect(settings).not.toHaveBeenCalled();expect(alert).toHaveBeenCalledWith('위치 권한을 끌까요?',expect.any(String),expect.any(Array),expect.any(Object));
   const actions=alert.mock.calls[0][2] as any[];actions[1].onPress();expect(settings).toHaveBeenCalledTimes(1);alert.mockRestore();settings.mockRestore();
  });
+
+ test('sync navigation renders the actual refresh and trailing arrow assets with nonshrinking geometry',async()=>{
+  await render(<AccountScreen/>);
+  expect(screen.getByTestId('account-sync-left-icon')).toHaveStyle({width:16,height:16,flexShrink:0});
+  expect(screen.getByTestId('account-sync-right-icon')).toHaveStyle({width:30,height:30,flexShrink:0});
+  await fireEvent.press(screen.getByTestId('account-sync'));expect(mockPush).toHaveBeenLastCalledWith('/account-sync');
+ });
