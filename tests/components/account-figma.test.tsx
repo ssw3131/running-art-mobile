@@ -66,3 +66,8 @@ test('body weight is opt-in, validates input before a write, and can be cleared 
   expect(screen.getByTestId('account-sync-right-icon')).toHaveStyle({width:30,height:30,flexShrink:0});
   await fireEvent.press(screen.getByTestId('account-sync'));expect(mockPush).toHaveBeenLastCalledWith('/account-sync');
  });
+
+ test('theme icon preserves the white background and black detail instead of tinting it into a solid circle',async()=>{
+  await render(<AccountScreen/>);
+  expect(screen.getByTestId('account-theme-icon').props.tintColor).toBeUndefined();
+ });

@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "src/features/account/AccountScreen.tsx",
+    "src/features/courses/CourseDetailScreen.tsx",
+    "src/features/running/CompletedDetail.tsx",
+    "src/features/usage/AllowanceSheets.tsx",
+    "src/features/usage/use-save-allowance.tsx",
+    "src/modules/courses/export.ts",
+    "src/modules/courses/share-gpx.ts",
+    "src/modules/courses/share-gpx.web.ts",
+    "tests/components/account-figma.test.tsx",
+    "tests/components/course-detail.test.tsx",
+    "src/modules/courses/gpx-save.ts",
+    "src/modules/courses/save-gpx.ts",
+    "src/modules/courses/save-gpx.web.ts",
+    "tests/gpx-save-allowance.test.mjs"
+  ],
+  "behavior": "changed",
+  "decision": "같은 코스 최초1회만 보관함/GPX 공유 차감, 테마 원본색 보존",
+  "before": "GPX 임시 코스 내보내기는 차감 없이 공유되며 테마 아이콘 전체 tint가 검은 원을 만든다.",
+  "after": "폴더 선택 후 동일 보관함 원장으로 저장하고 GPX 파일을 쓴다. 재저장은 무료이며 폴더 취소는 미차감이다. 테마 원본색을 유지하고 GPX파일 저장으로 표시한다.",
+  "invariants": [
+    "기존 계정·기록·서명·서버 차감 원장을 유지한다.",
+    "파일 쓰기 실패 시 보관함 저장은 유지하고 추가 차감 없는 재시도를 안내한다.",
+    "main 병합과 서버 변경은 하지 않는다."
+  ],
+  "tests": [
+    {
+      "path": "tests/gpx-save-allowance.test.mjs",
+      "reason": "최초/반복 저장·폴더 취소·실패 복구와 테마 tint 회귀 검증"
+    },
+    {
+      "path": "tests/components/course-detail.test.tsx",
+      "reason": "최초/반복 저장·폴더 취소·실패 복구와 테마 tint 회귀 검증"
+    },
+    {
+      "path": "tests/components/account-figma.test.tsx",
+      "reason": "최초/반복 저장·폴더 취소·실패 복구와 테마 tint 회귀 검증"
+    }
+  ],
+  "visual": {
+    "status": "changed",
+    "reason": "테마 원본색 및 GPX 저장 문구/확인창 변경",
+    "evidence": [
+      "컴포넌트314개 통과. 실기기 설치 확인 후 별도 결과를 추가한다."
+    ]
+  },
+  "native": "네이티브 의존성 변경 없이 기존 Expo 파일 저장 API를 사용하고 독립 APK를 자료 유지 설치한다."
+}

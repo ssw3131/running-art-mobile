@@ -79,7 +79,7 @@ export default function CompletedDetail({id}:{id:string}){
     <View style={{paddingHorizontal:26,marginTop:55,gap:20}}>
      <Button testID="completed-share" label="공유 하기" leading={<Image source={require('../../../assets/achievements/sharing-20261109/share.svg')} style={{width:21.5,height:20.666}}/>} disabled={busy} onPress={()=>router.push({pathname:'/run-card',params:{id}})}/>
      <Button testID="run-rechallenge" label="러닝 재도전 하기" variant="secondary" contentStyle={{minHeight:50,backgroundColor:'#D9D9D9'}} labelStyle={{fontSize:16,color:'#757575'}} disabled={busy} onPress={rechallenge}/>
-     <Button testID="completed-export-gpx" label="GPX파일 다운로드" variant="secondary" contentStyle={{minHeight:50}} labelStyle={{fontSize:16}} disabled={busy} onPress={()=>void act(()=>shareRunCourseGpx(id))}/>
+     <Button testID="completed-export-gpx" label="GPX파일 저장" variant="secondary" contentStyle={{minHeight:50}} labelStyle={{fontSize:16}} disabled={busy} onPress={()=>void act(()=>shareRunCourseGpx(id))}/>
      <Button testID="completed-delete" label="기록 삭제하기" variant="secondary" contentStyle={{minHeight:50,backgroundColor:'transparent'}} labelStyle={{fontSize:16}} disabled={busy} onPress={remove}/>
     </View>
    </>}

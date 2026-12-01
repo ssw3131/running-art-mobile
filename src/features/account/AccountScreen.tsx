@@ -35,7 +35,7 @@ const assets={
  archive:{source:require('../../../assets/achievements/figma-20261108/archive.svg'),width:16,height:16},
  wand:{source:require('../../../assets/achievements/figma-20261108/wand.svg'),width:16,height:16},
 };
-function AccountIcon({name,color}:{name:keyof typeof assets;color?:string}){const a=assets[name];return <Image source={a.source} tintColor={color} style={{width:a.width,height:a.height}} accessible={false}/>;}
+function AccountIcon({name,color}:{name:keyof typeof assets;color?:string}){const a=assets[name];return <Image testID={name==='theme'?'account-theme-icon':undefined} source={a.source} tintColor={name==='theme'?undefined:color} style={{width:a.width,height:a.height}} accessible={false}/>;}
 function AccountToggleRow({id,title,description,icon,value,ready,onPress,colors:c}:{id:string;title:string;description:string;icon:'voice'|'location';value:boolean;ready:boolean;onPress():void;colors:AccountColors}){
  return <View style={{flexDirection:'row',gap:18,alignItems:'flex-start'}}><AccountIcon name={icon} color={c.text}/><View style={{flex:1,gap:4}}><AppText weight="bold" style={{fontSize:18,lineHeight:26,color:c.text}}>{title}</AppText><AppText style={{fontSize:12,lineHeight:17,color:c.muted}}>{description}</AppText></View><Pressable testID={id} accessibilityRole="switch" accessibilityLabel={title} accessibilityState={{checked:value,disabled:!ready}} disabled={!ready} onPress={onPress} style={{minHeight:48,justifyContent:'center'}}><Icon name={value?'switchOn':'switchOff'}/></Pressable></View>;
 }

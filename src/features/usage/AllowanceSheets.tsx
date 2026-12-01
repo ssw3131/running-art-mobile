@@ -40,11 +40,11 @@ export function ExhaustedAllowanceSheet({ visible, kind, data, onClose, exhauste
     </View>
   </AppModal>;
 }
-export function SaveConfirmationSheet({ visible, remaining, onClose, onConfirm, busy = false }: { visible: boolean; remaining: number; onClose(): void; onConfirm(): void; busy?: boolean }) {
+export function SaveConfirmationSheet({ visible, remaining, onClose, onConfirm, busy = false, gpx = false }: { gpx?: boolean; visible: boolean; remaining: number; onClose(): void; onConfirm(): void; busy?: boolean }) {
   const c = useThemeColors();
-  return <AppModal visible={visible} title="이 코스를 저장할까요?" presentation="sheet" sheetHandle dismissOnBackdrop busy={busy} onClose={onClose} contentContainerStyle={{ gap: 10 }}
-    footer={<View style={{ gap: 9 }}><Button testID="save-allowance-confirm" label="코스 저장하기" leading={<GenerationIcon name="generate" />} disabled={busy || remaining <= 0} onPress={onConfirm} /><SheetCancel onPress={onClose} disabled={busy} /></View>}>
-    <AppText style={{ fontSize: 12, lineHeight: 18, textAlign: 'center', color: c.subtle }}>코스를 저장하면 코스 저장 횟수가 1회 차감돼요.</AppText>
+  return <AppModal visible={visible} title={gpx?'GPX 파일을 저장할까요?':'이 코스를 저장할까요?'} presentation="sheet" sheetHandle dismissOnBackdrop busy={busy} onClose={onClose} contentContainerStyle={{ gap: 10 }}
+    footer={<View style={{ gap: 9 }}><Button testID="save-allowance-confirm" label={gpx?'GPX파일 저장':'코스 저장하기'} leading={<GenerationIcon name="generate" />} disabled={busy || remaining <= 0} onPress={onConfirm} /><SheetCancel onPress={onClose} disabled={busy} /></View>}>
+    <AppText style={{ fontSize: 12, lineHeight: 18, textAlign: 'center', color: c.subtle }}>{gpx?'GPX로 처음 저장하면 코스도 보관함에 저장되고 저장 횟수가 1회 차감돼요. 같은 코스의 GPX를 다시 저장할 때는 추가 차감되지 않아요. 폴더 선택을 취소하면 차감되지 않아요.':'코스를 저장하면 코스 저장 횟수가 1회 차감돼요.'}</AppText>
     <View style={{ width: '100%', maxWidth: 288, minHeight: 101, borderRadius: 16, backgroundColor: c.background === '#FFFFFF' ? '#FFEDE8' : c.navigation, alignItems: 'center', justifyContent: 'center', padding: 10, marginTop: 15, gap: 5 }}>
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>{['현재 남은 횟수', '저장 후'].map((label, index) => <View key={label} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         {index === 1 && <Image source={require('../../../assets/generation/confirmation/arrow.svg')} style={{ width: 24, height: 24 }} contentFit="contain" accessible={false} />}

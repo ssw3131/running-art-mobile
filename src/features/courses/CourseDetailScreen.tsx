@@ -1,3 +1,5 @@
+import { exportErrorMessage } from '@/modules/courses/export';
+import { AllowanceError } from '@/modules/usage/model';
 import { AppAlert as Alert } from '@/components/ui/app-alert';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -13,8 +15,7 @@ import { CourseError, COURSE_NAME_MAX, courseErrorMessage, courseShapes, encodeS
 import { recordedPaths } from '@/modules/running/recorded-paths';
 import type { RunPoint } from '@/modules/running/model';
 import { courseContinuation } from '@/modules/courses/continuation';
-import { shareCourseGpx, shareCourseSnapshotGpx } from '@/modules/courses/share-gpx';
-import { exportErrorMessage } from '@/modules/courses/export';
+import { saveCourseSnapshotGpx } from '@/modules/courses/save-gpx';
 import { candidateDrafts } from '@/features/course-generation/model';
 import { estimatedRunningMinutes } from '@/features/course-generation/recommendation-metrics';
 import { TargetVisibilityButton } from '@/features/course-generation/TargetVisibilityButton';
@@ -105,10 +106,13 @@ export default function CourseDetailScreen() {
     if(current!.savedId){const db=await getStorage();check();await db.courses.rename(current!.savedId,name);check();}
     if(draft)candidateDrafts.edit(draft.id,owner,{name});setData({...current!,name});setEditing(false);
   });
-  const exportGpx=()=>void mutate(async check=>{
+  const exportGpx=()=>mutate(async check=>{
     const controller=new AbortController();exporting.current=controller;
-    try{if(current!.savedId)await shareCourseGpx(current!.savedId,controller.signal);else await shareCourseSnapshotGpx(current!.snapshot,name,controller.signal);check();}catch(cause){throw new CourseError('validation',exportErrorMessage(cause));}
-  });
+    try {
+      const result=await saveCourseSnapshotGpx(current!.snapshot,current!.savedId?current!.name:name,async()=>{check();await ensureSaved(check);check();},controller.signal);
+      check();if(result==='saved')ToastAndroid.show('GPX 파일이 저장되었습니다.',ToastAndroid.SHORT);
+    } catch(cause){if(cause instanceof AllowanceError)throw cause;throw new CourseError('validation',exportErrorMessage(cause,'GPX 파일을 저장하지 못했어요. 저장할 폴더와 남은 공간을 확인해 주세요.'));} finally {if(exporting.current===controller)exporting.current=null;}
+  },true);
   const remove=()=>Alert.alert('코스를 삭제할까요?','사용한 저장 횟수는 돌아오지 않아요. 이전 러닝 기록과 코스 사본은 유지됩니다.',[
     {text:'취소',style:'cancel'},{text:'삭제',style:'destructive',onPress:()=>void mutate(async check=>{
       const db=await getStorage();check();await db.courses.remove(current!.savedId!);check();
@@ -137,7 +141,7 @@ export default function CourseDetailScreen() {
     candidateDrafts.discardUnsaved(owner);
     openServiceTab({pathname:'/route-lab',params:{resetRequest:request}});
   };
-  const allowance=useSaveAllowance(current?.snapshot??null,!!current?.savedId,intent=>intent==='run'?startRun():save());
+  const allowance=useSaveAllowance(current?.snapshot??null,!!current?.savedId,intent=>intent==='run'?startRun():intent==='gpx'?exportGpx():save());
   const continuation=courseContinuation(current?.last??null,current?.activeId??null);
   return <KeyboardAvoidingView style={{flex:1,backgroundColor:c.background}} behavior={Platform.OS==='ios'?'padding':undefined}>
     <ScrollView ref={scrollRef} onContentSizeChange={()=>{if(Keyboard.isVisible())revealName();}} onScroll={event=>{scrollY.current=event.nativeEvent.contentOffset.y;}} scrollEventThrottle={16} onLayout={()=>{if(Keyboard.isVisible())revealName();}} testID="course-detail" keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingBottom:30+keyboardInset,gap:24}}>
@@ -170,7 +174,7 @@ export default function CourseDetailScreen() {
           <View style={{gap:10}}>
             <View style={{flexDirection:'row',gap:6}}>
               <Button testID="course-save" variant="outline" label={current.savedId?'저장된 코스':'코스 저장하기'} disabled={busy||allowance.busy} onPress={()=>allowance.request('save')} style={{flex:1}} contentStyle={{borderWidth:1}} labelStyle={{fontSize:16,color:c.muted}}/>
-              <Button testID="course-export-gpx" variant="outline" label="GPX파일 다운" disabled={busy} onPress={exportGpx} style={{flex:1}} contentStyle={{borderWidth:1}} labelStyle={{fontSize:16,color:c.muted}}/>
+              <Button testID="course-export-gpx" variant="outline" label="GPX파일 저장" disabled={busy||allowance.busy} onPress={()=>allowance.request('gpx')} style={{flex:1}} contentStyle={{borderWidth:1}} labelStyle={{fontSize:16,color:c.muted}}/>
             </View>
             <Button testID="course-reset" variant="secondary" label="재설정 및 재생성하기" disabled={busy} onPress={resetGeneration} labelStyle={{fontSize:16}}/>
             <Button testID="course-run" label={continuation.unfinished?continuation.label:'실시간 러닝 시작하기'} leading={<GenerationIcon name="run"/>} disabled={busy||allowance.busy} onPress={()=>allowance.request('run')}/>
