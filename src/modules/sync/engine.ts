@@ -2,6 +2,7 @@ import { decodePayload, digest, SyncError, validateRemote, type PendingRecord, t
 import type { SyncConflict, SyncRepository } from './repository.ts';
 
 export interface SyncRemote {
+  authorizeRun?(item: PendingRecord): Promise<void>;
   upload(path: string, payload: string): Promise<void>;
   download(path: string): Promise<string>;
   commit(item: PendingRecord, path: string | null, hash: string | null): Promise<{ outcome: 'applied' | 'conflict'; record: unknown }>;
@@ -26,6 +27,8 @@ export async function synchronize(deps: { owner: string; repository: SyncReposit
         // Validate locally too; corrupt SQLite data is never uploaded as a successful backup.
         decodePayload(validateRemote({ owner_id:owner,kind:item.kind,record_id:item.id,version:Math.max(1,item.remoteVersion),mutation_id:item.mutationId,
           deleted:false,summary:item.summary,payload_path:path,payload_hash:hash },owner),item.payload);
+        if(item.kind==='run')await remote.authorizeRun?.(item);
+        check();
         await remote.upload(path,item.payload);
       }
       check();

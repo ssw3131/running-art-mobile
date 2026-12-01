@@ -1,3 +1,4 @@
+import { locationConsentMigration } from '../location-consent/repository.ts';
 import { StorageError, type StorageDatabase } from './types.ts';
 import { personalSyncMigration } from '../sync/schema.ts';
 import { runningGuidanceMigration } from '../running/guidance-schema.ts';
@@ -66,6 +67,7 @@ export const migrations: readonly string[] = [
   `CREATE TABLE achievement_regions(run_id TEXT PRIMARY KEY NOT NULL REFERENCES running_sessions(id) ON DELETE CASCADE,
     owner_id TEXT NOT NULL,region TEXT NOT NULL CHECK(length(region) BETWEEN 1 AND 300));`,
   activityMigration,
+  locationConsentMigration,
 ];
 
 export const SCHEMA_VERSION = migrations.length;

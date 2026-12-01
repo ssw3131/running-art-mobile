@@ -1,6 +1,7 @@
+import { locationInterruption } from '@/modules/location-consent/interruption';
 import { requestLocationUse } from '@/features/map/location-use';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Linking, Platform, Pressable, View } from 'react-native';
 import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -30,6 +31,7 @@ export default function CourseMapScreen() {
     return () => { listener.remove(); cancel(); };
   }, [cancel]));
   const back = () => { cancel(); if (router.canGoBack()) router.back(); else router.replace('/route-lab'); };
+  useEffect(()=>locationInterruption.subscribe(scope=>{if(scope==='current'){cancel();setPosition(null);}}),[cancel]);
   const locate = async () => {
     if (request.current) return;
     const controller = new AbortController(); request.current = controller; setLocating(true); setMessage(''); setSettings(null);

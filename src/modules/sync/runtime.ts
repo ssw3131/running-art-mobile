@@ -1,3 +1,4 @@
+import { locationConsent } from '../location-consent/runtime';
 import { createClient } from '@supabase/supabase-js';
 import { fetch as expoFetch } from 'expo/fetch';
 import { authentication, authClient } from '../auth/runtime';
@@ -56,6 +57,7 @@ function execute(action?:{claim:boolean}|{conflict:SyncConflict;choice:'local'|'
   };
   update({busy:true,message:''});
   operation=(async()=>{
+    await locationConsent.refresh(); check();
     const repository=(await getStorage()).sync; check();
     if (action && 'claim' in action) await repository.enable(owner,action.claim);
     const remote=await remoteFor(owner,cancellation.signal); check();

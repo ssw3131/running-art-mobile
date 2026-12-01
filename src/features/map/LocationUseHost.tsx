@@ -1,20 +1,10 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { useState, useSyncExternalStore } from 'react';
+import { Pressable, View } from 'react-native';
 import { Image } from 'expo-image';
 import { AppModal, AppText, Button, Icon } from '@/components/ui';
-import { authClient } from '@/modules/auth/runtime';
 import { useThemeColors } from '@/theme/ThemeProvider';
-import { locationUse } from './location-use';
+import { locationUse } from './location-prompt';
 
-function LocationPolicy() {
-  const [body,setBody]=useState(''),[error,setError]=useState(false),[retry,setRetry]=useState(0);
-  useEffect(()=>{let active=true;
-    void (async()=>{if(!authClient)throw Error('unavailable');const {data,error}=await authClient.rpc('get_service_policy',{p_kind:'location'});
-      if(error||!data?.body)throw Error('unavailable');if(active)setBody(data.body);
-    })().catch(()=>{if(active)setError(true);});return()=>{active=false;};
-  },[retry]);
-  return body?<AppText selectable style={{lineHeight:26}}>{body}</AppText>:error?<><AppText>문서를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</AppText><Button label="다시 확인" compact onPress={()=>{setBody('');setError(false);setRetry(n=>n+1);}}/></>:<ActivityIndicator accessibilityLabel="위치정보 이용약관 불러오는 중"/>;
-}
 export function LocationUseHost() {
   const request=useSyncExternalStore(locationUse.subscribe,locationUse.snapshot,locationUse.snapshot),c=useThemeColors();
   const [policyFor,setPolicyFor]=useState<number|null>(null);
@@ -27,7 +17,7 @@ export function LocationUseHost() {
       <Button testID="location-use-cancel" compact variant="outline" label="취소" style={{width:90}} onPress={()=>answer(false)}/>
       <Button testID="location-use-accept" compact label="동의하고 계속" style={{flex:1}} onPress={()=>answer(true)}/>
     </View>}>
-    {policy?<LocationPolicy/>:<View style={{gap:10,alignSelf:'stretch'}}>
+    {policy?<AppText selectable style={{lineHeight:26}}>{request.policy.body}</AppText>:<View style={{gap:10,alignSelf:'stretch'}}>
       <AppText weight="bold" style={{fontSize:13,lineHeight:19,color:c.subtle}}>{request.purpose==='running'?'현재 위치를 확인하고 GPS 경로를 이 기기에 기록해요. 화면이 잠겨도 러닝 중에는 위치를 사용하며 일시정지·종료하면 수집을 멈춰요.':'현재 위치를 확인해 코스 출발지로 설정해요.'}</AppText>
       <AppText weight="bold" style={{fontSize:13,lineHeight:19,color:c.subtle}}>이 출발지 주변의 장소를 검색하면 검색어와 출발지 좌표가 MapTiler로 전송돼요.</AppText>
       <AppText weight="bold" style={{fontSize:13,lineHeight:19,color:c.subtle}}>취소해도 지도에서 출발지를 직접 선택하거나 장소를 검색할 수 있어요.{request.purpose==='running'?' GPS 러닝은 시작되지 않아요.':''}</AppText>

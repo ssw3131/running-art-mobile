@@ -1,3 +1,4 @@
+import { locationInterruption } from '@/modules/location-consent/interruption';
 import { requestLocationUse } from '@/features/map/location-use';
 import { AppAlert as Alert } from '@/components/ui/app-alert';
 import { useCallback, useRef, useState } from 'react';
@@ -57,8 +58,9 @@ export default function CourseRunPreparation({ id, busy, onStart }: { id: string
   },[id]);
   useFocusEffect(useCallback(()=>{
     void locate();
+    const interruption=locationInterruption.subscribe(scope=>{if(scope==='running'){disclosure.current?.abort();allowed.current=false;generation.current++;locating.current=null;subscription.current?.remove();subscription.current=null;setFix(null);latestFix.current=null;setNotice(false);setError('위치정보 이용이 중단됐어요. 동의 상태를 다시 확인해 주세요.');}});
     const state=AppState.addEventListener('change',value=>{if(value==='background'){generation.current++;locating.current=null;subscription.current?.remove();subscription.current=null;setFix(null);latestFix.current=null;}if(value==='active'&&!subscription.current)void locate();});
-    return()=>{disclosure.current?.abort();generation.current++;locating.current=null;subscription.current?.remove();subscription.current=null;latestFix.current=null;state.remove();};
+    return()=>{interruption();disclosure.current?.abort();generation.current++;locating.current=null;subscription.current?.remove();subscription.current=null;latestFix.current=null;state.remove();};
   },[locate]));
   const preview=course?createGuidance(course.snapshot.route).snapshot():null;
   if(preview){preview.phase='approach';preview.lapStart=null;

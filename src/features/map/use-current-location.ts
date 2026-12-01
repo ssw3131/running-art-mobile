@@ -1,6 +1,7 @@
+import { locationInterruption } from '@/modules/location-consent/interruption';
 import { requestLocationUse } from '@/features/map/location-use';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { expoLocationProvider } from '@/modules/location/expo-provider';
@@ -19,6 +20,7 @@ export function useCurrentLocation() {
     request.current = null;
   }, []);
 
+  useEffect(()=>locationInterruption.subscribe(scope=>{if(scope==='current'){cancel();setState({kind:'idle'});}}),[cancel]);
   const locate = useCallback(async (askPermission = true) => {
     if (!focused.current || AppState.currentState === 'background') return;
     cancel();

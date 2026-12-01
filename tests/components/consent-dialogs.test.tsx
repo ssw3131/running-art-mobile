@@ -2,7 +2,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AlertHost } from '../../src/components/ui/AlertHost';
 import { AppAlert, alertStore } from '../../src/components/ui/app-alert';
 import { LocationUseHost } from '../../src/features/map/LocationUseHost';
-import { locationUse, requestLocationUse } from '../../src/features/map/location-use';
+import { locationUse, promptLocationUse } from '../../src/features/map/location-prompt';
+const requestLocationUse=(scope:'current'|'running'='current',signal?:AbortSignal)=>promptLocationUse(scope,{id:'qa-location',body:'게시된 위치정보 약관 본문'},signal);
 const mockPolicy=jest.fn();
 jest.mock('../../src/modules/auth/runtime',()=>({authClient:{rpc:(...args:unknown[])=>mockPolicy(...args)}}));
 afterEach(()=>{const current=locationUse.snapshot();if(current)locationUse.answer(current.id,false);let alert=alertStore.snapshot();while(alert){alertStore.dismiss(alert.id);alert=alertStore.snapshot();}});
@@ -19,7 +20,7 @@ test('location disclosure never accepts implicitly; policy can be read and retur
  let answer!:Promise<boolean>;await act(()=>{answer=requestLocationUse();});
  expect(screen.getByText('현재 위치 사용')).toBeVisible();
  await fireEvent.press(screen.getByTestId('location-use-policy'));
- expect(await screen.findByText('게시된 위치정보 약관 본문')).toBeVisible();expect(mockPolicy).toHaveBeenCalledWith('get_service_policy',{p_kind:'location'});
+ expect(await screen.findByText('게시된 위치정보 약관 본문')).toBeVisible();expect(mockPolicy).not.toHaveBeenCalled();
  await fireEvent.press(screen.getByText('안내로 돌아가기'));await fireEvent.press(screen.getByTestId('location-use-cancel'));expect(await answer).toBe(false);
  await act(()=>{answer=requestLocationUse('running');});await fireEvent.press(screen.getByTestId('location-use-accept'));expect(await answer).toBe(true);
 });

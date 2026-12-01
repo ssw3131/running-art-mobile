@@ -115,3 +115,10 @@ test('recording notification observes committed GPS before feedback and never an
  await controller.ingest([{timestamp:1002000,latitude:37.0001,longitude:127,accuracy:5}]);
  assert.equal(notified,1);assert.equal((await repo.active()).status,'interrupted');
 });
+
+test('revoked app consent stops acquisition before a queued GPS fix is persisted',async t=>{
+ const {controller,repo,driver,calls,time}=await fixture(t);const run=await controller.start();time(1001000);
+ driver.authorized=async()=>false;
+ await controller.ingest([{timestamp:1001000,latitude:37,longitude:127,accuracy:5}]);
+ assert.equal((await repo.get(run.id)).pointCount,0);assert.equal((await repo.active()).status,'interrupted');assert.equal(calls.at(-1),'stop');
+});

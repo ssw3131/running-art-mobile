@@ -1,3 +1,4 @@
+import { startLocationConsent } from '@/modules/location-consent/runtime';
 import { AlertHost } from '@/components/ui/AlertHost';
 import { LocationUseHost } from '@/features/map/LocationUseHost';
 import { ServiceStack } from '@/features/auth/ServiceStack';
@@ -54,6 +55,7 @@ export default function RootLayout() {
   useEffect(() => {
     void authentication.start();
     membership.start();
+    startLocationConsent();
     void accountWithdrawal.start();
     personalSync.start();
     personalSync.setActive(AppState.currentState==='active');

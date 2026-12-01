@@ -1,3 +1,4 @@
+import { locationConsent } from '../location-consent/runtime';
 import { AppState, PermissionsAndroid, Platform } from 'react-native';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
@@ -6,13 +7,14 @@ import type { TrackingDriver } from './controller';
 import { guidanceActivity } from '../guidance/activity';
 import { guidanceNative } from '../guidance/native';
 import { locateForeground } from '../location/locate';
-import { expoLocationProvider } from '../location/expo-provider';
+import { locationProviderFor } from '../location/expo-provider';
 import { stopTracking } from './stop-tracking';
 import { isStartFix } from './guidance';
 
 export const RUNNING_TASK = 'running-art-gps-v1';
 export const trackingDriver: TrackingDriver = {
   async prepare() {
+    if(!await locationConsent.verifyRunning())throw new RunError('위치정보 이용 동의를 다시 확인해 주세요.');
     if (guidanceActivity.active()) throw new RunError('모의 러닝 안내 시험을 종료한 뒤 GPS 러닝을 시작해 주세요.');
     if (Platform.OS !== 'android' || !await TaskManager.isAvailableAsync()) throw new RunError('러닝 추적은 Android 설치 앱에서 사용할 수 있어요.');
     let foreground = await Location.getForegroundPermissionsAsync();
@@ -29,7 +31,9 @@ export const trackingDriver: TrackingDriver = {
     }
     if (!await Location.hasServicesEnabledAsync()) throw new RunError('기기의 위치 기능을 켠 뒤 다시 시작해 주세요.');
   },
+  authorized:()=>locationConsent.verifyRunning(),
   async start() {
+    if(!await locationConsent.verifyRunning())throw new RunError('위치정보 이용 동의를 다시 확인해 주세요.');
     if (AppState.currentState !== 'active') throw new RunError('앱 화면으로 돌아와 러닝을 재개해 주세요.');
     guidanceNative?.prepareLive();
     await Location.startLocationUpdatesAsync(RUNNING_TASK, {
@@ -56,7 +60,7 @@ export const trackingDriver: TrackingDriver = {
     });
   },
   async locate(signal = new AbortController().signal) {
-    const result = await locateForeground(expoLocationProvider, signal, { askPermission: false, accept: fix => isStartFix(fix, Date.now()) });
+    const result = await locateForeground(locationProviderFor('running'), signal, { askPermission: false, accept: fix => isStartFix(fix, Date.now()) });
     if (result.kind === 'cancelled') throw new RunError('러닝 준비를 취소했어요.');
     if (result.kind === 'timeout') throw new RunError('15초 동안 정확한 출발 위치를 받지 못했어요. 하늘이 열린 곳에서 다시 시작해 주세요.');
     if (result.kind !== 'located') throw new RunError('출발 위치를 확인하지 못했어요. GPS 상태를 확인하고 다시 시작해 주세요.');

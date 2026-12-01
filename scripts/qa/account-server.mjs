@@ -71,3 +71,6 @@ try {
   const boardReport = boardResults.flatMap(r => r.rows).find(r => r.inquiry_board_verification)?.inquiry_board_verification;
   assert.ok(boardReport?.startsWith('PASS:')); console.log(boardReport);
 } finally { await db.close(); }
+
+// Independent location-ledger fixtures run in their own disposable database.
+await import('./test_location_consent_server.mjs');
