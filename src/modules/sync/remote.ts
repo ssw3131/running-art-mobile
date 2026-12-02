@@ -33,6 +33,7 @@ export function createSyncRemote(client: SupabaseClient, owner: string): SyncRem
     } finally {clearTimeout(timer);reader.releaseLock();}
   }
   return {
+    authorizeRun:async item=>{const {error}=await client.rpc('prepare_location_run_upload',{p_id:item.id,p_started_at:(item.summary as {startedAt:number}).startedAt});if(error)throw error;},
     upload: async (path,payload) => {
       const bytes = strToU8(payload);
       if (bytes.byteLength > PAYLOAD_BYTES_MAX) throw new SyncError('기록 파일이 전송 한도를 넘었어요. 기기 원본은 유지됩니다.');

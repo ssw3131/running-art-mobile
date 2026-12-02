@@ -1,3 +1,5 @@
+import { locationConsent } from '../../src/modules/location-consent/runtime';
+jest.mock('../../src/modules/location-consent/runtime',()=>({locationConsent:{verifyRunning:jest.fn(async()=>true)}}));
 import * as Location from 'expo-location';
 import { PermissionsAndroid, Platform } from 'react-native';
 import { trackingDriver } from '../../src/modules/running/native-driver';
@@ -12,6 +14,7 @@ jest.mock('expo-task-manager',()=>({isAvailableAsync:async()=>true}));
 jest.mock('../../src/modules/guidance/activity',()=>({guidanceActivity:{active:()=>false}}));
 jest.mock('../../src/modules/guidance/native',()=>({guidanceNative:null}));
 beforeEach(()=>{
+ jest.mocked(locationConsent.verifyRunning).mockResolvedValue(true);
  Object.defineProperty(Platform,'Version',{configurable:true,value:32});
  jest.mocked(Location.getForegroundPermissionsAsync).mockResolvedValue({granted:true,android:{accuracy:'fine'}} as any);
  jest.mocked(Location.getBackgroundPermissionsAsync).mockResolvedValue({granted:true} as any);
@@ -37,3 +40,5 @@ test('missing notification permission still requires settings before starting',a
  try{await expect(trackingDriver.prepare()).rejects.toBeInstanceOf(RunPermissionError);}
  finally{check.mockRestore();request.mockRestore();}
 });
+
+test('missing app consent prevents Android permission requests and GPS preparation',async()=>{jest.mocked(locationConsent.verifyRunning).mockResolvedValue(false);jest.mocked(Location.getForegroundPermissionsAsync).mockClear();await expect(trackingDriver.prepare()).rejects.toThrow('위치정보 이용 동의');expect(Location.getForegroundPermissionsAsync).not.toHaveBeenCalled();});

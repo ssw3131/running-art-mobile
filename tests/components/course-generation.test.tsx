@@ -1,7 +1,8 @@
+import { AppAlert as Alert } from '../../src/components/ui/app-alert';
 jest.mock('../../src/features/course-generation/GenerationIcon',()=>({GenerationIcon:({name,color}:any)=>require('react').createElement(require('react-native').View,{testID:'icon-'+name,color})}));
 jest.mock('../../src/modules/image-contour/picker',()=>({pickContourImage:jest.fn()}));
 import React from 'react';
-import { Alert } from 'react-native';
+
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import CourseGenerationScreen from '../../src/features/course-generation/CourseGenerationScreen';
 

@@ -13,6 +13,10 @@ verify_jwt = false
 [functions.billing]
 verify_jwt = false
 
+# Verifies live user identity and pending erasure before privileged Storage removal.
+[functions.location-erasure]
+verify_jwt = false
+
 [api]
 enabled = true
 port = 54321

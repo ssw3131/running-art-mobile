@@ -1,3 +1,4 @@
+jest.mock('../../src/features/map/location-use',()=>({requestLocationUse:async()=>true}));
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AppState, BackHandler, Text } from 'react-native';
@@ -108,10 +109,10 @@ test('location permission errors allow starting through the controller permissio
  expect(mockPlan).not.toHaveBeenCalled();
 });
 
-test('a missing or still-loading course cannot start, but its notice remains dismissible',async()=>{
+test('a missing or still-loading course cannot start or request location before course validation',async()=>{
  let complete!:(value:any)=>void;mockCourse.mockImplementation(()=>new Promise(resolve=>{complete=resolve;}));
  const onStart=jest.fn();await render(<CourseRunPreparation id="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" busy={false} onStart={onStart}/>);
- expect(screen.getByTestId('run-preparation-confirm')).toBeEnabled();await fireEvent.press(screen.getByTestId('run-preparation-confirm'));
+ expect(screen.queryByTestId('run-preparation-confirm')).toBeNull();
  expect(screen.getByTestId('run-course-start')).toBeDisabled();await fireEvent.press(screen.getByTestId('run-course-start'));expect(onStart).not.toHaveBeenCalled();
  await act(()=>complete(savedCourse('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')));expect(screen.getByTestId('run-course-start')).toBeEnabled();
 });
@@ -119,6 +120,6 @@ test('a missing or still-loading course cannot start, but its notice remains dis
 test('an invalid course is rejected without using road data',async()=>{
  mockCourse.mockResolvedValue({...savedCourse('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'),snapshot:{}});
  const onStart=jest.fn();await render(<CourseRunPreparation id="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" busy={false} onStart={onStart}/>);
- await fireEvent.press(screen.getByTestId('run-preparation-confirm'));
+ expect(screen.queryByTestId('run-preparation-confirm')).toBeNull();
  expect(screen.getByTestId('run-course-start')).toBeDisabled();expect(onStart).not.toHaveBeenCalled();expect(mockPlan).not.toHaveBeenCalled();
 });

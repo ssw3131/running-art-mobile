@@ -1,7 +1,8 @@
+import { AppAlert as Alert } from '../../src/components/ui/app-alert';
 import React from 'react';
 import {fireEvent,render,screen,waitFor} from '@testing-library/react-native';
 import RunSettingsScreen from '../../src/app/run-settings';
-import { Alert } from 'react-native';
+
 let mockParams:any={runId:'a'.repeat(32)};
 const mockPreferences=jest.fn(),mockSave=jest.fn(),mockGuidance=jest.fn(),mockOptions=jest.fn(),mockSilence=jest.fn();
 jest.mock('expo-router',()=>({router:{back:jest.fn(),replace:jest.fn()},useLocalSearchParams:()=>mockParams,useFocusEffect:(effect:any)=>require('react').useEffect(effect,[effect])}));

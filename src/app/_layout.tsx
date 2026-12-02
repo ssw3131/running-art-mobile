@@ -1,3 +1,6 @@
+import { startLocationConsent } from '@/modules/location-consent/runtime';
+import { AlertHost } from '@/components/ui/AlertHost';
+import { LocationUseHost } from '@/features/map/LocationUseHost';
 import { ServiceStack } from '@/features/auth/ServiceStack';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
@@ -52,6 +55,7 @@ export default function RootLayout() {
   useEffect(() => {
     void authentication.start();
     membership.start();
+    startLocationConsent();
     void accountWithdrawal.start();
     personalSync.start();
     personalSync.setActive(AppState.currentState==='active');
@@ -81,7 +85,7 @@ export default function RootLayout() {
         <AppText accessibilityRole="alert" style={{ color: theme.palette.danger }}>러닝 복원: {recoveryError}</AppText>
         <Button label="복원 다시 시도" compact onPress={() => setRecoveryAttempt(value => value + 1)} />
       </View>}
-      <ServiceStack />
+      <ServiceStack /><AlertHost /><LocationUseHost />
     </SafeAreaView></FontGate></ThemeProvider>
   );
 }

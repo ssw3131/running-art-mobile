@@ -1,5 +1,6 @@
+import { AppAlert as Alert } from '../../src/components/ui/app-alert';
 import React from 'react';
-import { Alert, ToastAndroid } from 'react-native';
+import { ToastAndroid } from 'react-native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import CourseDetailScreen from '../../src/features/courses/CourseDetailScreen';
 import { CourseError } from '../../src/modules/courses/model';
@@ -13,14 +14,14 @@ jest.mock('../../src/modules/usage/runtime',()=>({readUsage:jest.fn().mockResolv
 jest.mock('../../src/features/auth/use-auth',()=>({useAuth:()=>({ready:true,account:{id:'owner'}})}));
 jest.mock('../../src/modules/auth/runtime',()=>({authentication:{getSnapshot:()=>({account:{id:'owner'}})}}));
 jest.mock('../../src/modules/storage/database',()=>({getStorage:async()=>({courses:{get:(...args:any[])=>mockGet(...args),findHash:async()=>mockSaved,latestAttempt:async()=>mockLast,save:(...args:any[])=>mockSave(...args)},runs:{points:(...args:any[])=>mockPoints(...args),active:async()=>mockActive,guidance:async()=>({course:{name:'삭제된 코스 사본',snapshot}})}})}));
-jest.mock('../../src/modules/courses/share-gpx',()=>({shareCourseGpx:jest.fn(),shareCourseSnapshotGpx:(...args:any[])=>mockExportSnapshot(...args)}));
+jest.mock('../../src/modules/courses/save-gpx',()=>({saveCourseSnapshotGpx:(...args:any[])=>mockExportSnapshot(...args)}));
 jest.mock('../../src/features/service/open-service-tab',()=>({openServiceTab:(...args:any[])=>mockNavigate(...args)}));
 jest.mock('../../src/modules/map/MapSurface',()=>({__esModule:true,default:(props:any)=>require('react').createElement(require('react-native').View,{testID:'detail-map',...props})}));
 jest.mock('../../src/features/usage/use-usage',()=>({useUsage:()=>({data:{generation:{used:2,total:5}},error:'',refresh:jest.fn()})}));
 beforeEach(()=>{
  mockPoints.mockReset().mockResolvedValue([]);candidateDrafts.clear();jest.spyOn(ToastAndroid,'show').mockImplementation(()=>{});
  mockParams={id:'a'.repeat(32)};mockLast=null;mockActive=null;mockSaved='a'.repeat(32);
- mockGet.mockReset().mockResolvedValue({id:mockSaved,name:'저장 하트',snapshot});mockSave.mockReset().mockResolvedValue({id:'b'.repeat(32),created:true});mockNavigate.mockReset();mockExportSnapshot.mockReset().mockResolvedValue('closed');
+ mockGet.mockReset().mockResolvedValue({id:mockSaved,name:'저장 하트',snapshot});mockSave.mockReset().mockResolvedValue({id:'b'.repeat(32),created:true});mockNavigate.mockReset();mockExportSnapshot.mockReset().mockImplementation(async(_snapshot:any,_name:any,authorize:any)=>{await authorize();return 'saved';});
 });
 test('unsaved candidate name survives leaving detail and reopening without using a save',async()=>{
  mockSaved=null;const id=candidateDrafts.put(snapshot as any,0,'owner');mockParams={draft:id};
@@ -74,12 +75,23 @@ test('save failure keeps the draft and does not navigate to running',async()=>{
  await waitFor(()=>expect(screen.getByTestId('course-detail-error')).toHaveTextContent('저장 실패'));
  expect(mockNavigate).not.toHaveBeenCalled();expect(candidateDrafts.get(id,'owner')?.savedId).toBeUndefined();
 });
-test('unsaved GPX export does not save or spend allowance',async()=>{
+test('first GPX save asks consent and saves the course through the same metered repository',async()=>{
  mockSaved=null;mockParams={draft:candidateDrafts.put(snapshot as any,1,'owner')};
  await render(<CourseDetailScreen/>);await waitFor(()=>screen.getByTestId('course-export-gpx'));
- await fireEvent.press(screen.getByTestId('course-export-gpx'));
- await waitFor(()=>expect(mockExportSnapshot).toHaveBeenCalledWith(snapshot,'하트 코스',expect.anything()));expect(mockSave).not.toHaveBeenCalled();
+ expect(screen.getByTestId('course-export-gpx')).toHaveTextContent('GPX파일 저장');
+ await fireEvent.press(screen.getByTestId('course-export-gpx'));await waitFor(()=>screen.getByTestId('save-allowance-confirm'));
+ expect(mockExportSnapshot).not.toHaveBeenCalled();expect(mockSave).not.toHaveBeenCalled();
+ await fireEvent.press(screen.getByTestId('save-allowance-confirm'));
+ await waitFor(()=>expect(mockExportSnapshot).toHaveBeenCalledWith(snapshot,'하트 코스',expect.any(Function),expect.anything()));
+ await waitFor(()=>expect(mockSave).toHaveBeenCalledTimes(1));
+ await fireEvent.press(screen.getByTestId('course-export-gpx'));await waitFor(()=>expect(mockExportSnapshot).toHaveBeenCalledTimes(2));expect(mockSave).toHaveBeenCalledTimes(1);
 });
+test('cancelling the GPX folder picker never saves a course',async()=>{
+ mockSaved=null;mockParams={draft:candidateDrafts.put(snapshot as any,1,'owner')};mockExportSnapshot.mockResolvedValue('cancelled');
+ await render(<CourseDetailScreen/>);await waitFor(()=>screen.getByTestId('course-export-gpx'));await fireEvent.press(screen.getByTestId('course-export-gpx'));await waitFor(()=>screen.getByTestId('save-allowance-confirm'));await fireEvent.press(screen.getByTestId('save-allowance-confirm'));
+ await waitFor(()=>expect(mockExportSnapshot).toHaveBeenCalled());expect(mockSave).not.toHaveBeenCalled();
+});
+
 test('reset warning cancels safely and confirms settings navigation without generation',async()=>{
  mockSaved=null;const unsaved=candidateDrafts.put(snapshot as any,1,'owner');mockParams={draft:unsaved};const alert=jest.spyOn(Alert,'alert').mockImplementation(()=>{});
  const saved=candidateDrafts.put({...snapshot,targetKm:4} as any,2,'owner');candidateDrafts.edit(saved,'owner',{savedId:'saved'});
@@ -93,7 +105,7 @@ test('course detail omits difficulty and terrain without affecting name edit or 
  expect(screen.queryByTestId('course-difficulty-content')).toBeNull();
  expect(screen.queryByTestId('course-terrain-open')).toBeNull();
  expect(screen.getByTestId('course-edit-name')).toBeVisible();
- expect(screen.getByTestId('course-export-gpx')).toHaveTextContent('GPX파일 다운');
+ expect(screen.getByTestId('course-export-gpx')).toHaveTextContent('GPX파일 저장');
  expect(mockSave).not.toHaveBeenCalled();
 });
 

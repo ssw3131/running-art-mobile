@@ -1,3 +1,4 @@
+jest.mock('../../src/features/map/location-use',()=>({requestLocationUse:async()=>true}));
 import React from 'react';
 import {render,screen,fireEvent,waitFor} from '@testing-library/react-native';
 import CourseRunPreparation from '../../src/features/running/CourseRunPreparation';

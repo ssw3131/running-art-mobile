@@ -1,6 +1,7 @@
+import { AppAlert as Alert } from '@/components/ui/app-alert';
 import { useCallback, useRef, useState } from 'react';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, Button } from '@/components/ui';
 import { SettingIcon, SettingToggle, settingCard } from '@/features/running/RunningSettingControls';

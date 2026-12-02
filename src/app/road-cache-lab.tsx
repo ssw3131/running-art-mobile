@@ -1,5 +1,6 @@
+import { AppAlert as Alert } from '@/components/ui/app-alert';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { getRoadCache } from '@/modules/road-data/cache-database';
 import { loadMobileRoads } from '@/modules/road-data/mobile-loader';
 import type { RoadCacheRequest } from '@/modules/road-data/persistent-cache';

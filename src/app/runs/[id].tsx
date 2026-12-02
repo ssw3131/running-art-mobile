@@ -1,7 +1,8 @@
+import { AppAlert as Alert } from '@/components/ui/app-alert';
 import { Link, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { ServiceTabLink } from '@/features/service/ServiceTabLink';
 import { useCallback, useRef, useState } from 'react';
-import { Alert, Platform, ScrollView } from 'react-native';
+import { Platform, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText as Text } from '@/components/ui';
 import { useAuth } from '@/features/auth/use-auth';

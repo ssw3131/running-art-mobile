@@ -1,3 +1,4 @@
+import { requestLocationUse } from '@/features/map/location-use';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Keyboard, Linking, Platform, Pressable, View } from 'react-native';
@@ -61,6 +62,10 @@ export default function CourseLocationPickerScreen() {
     Keyboard.dismiss();
     cancelLocation(); setLocationSettings(null); setMapMessage('');
     const request = new AbortController(); locationRequest.current = request; setLocating(true);
+    if (!await requestLocationUse('current', request.signal)) {
+      if (locationRequest.current === request) { locationRequest.current=null; setLocating(false); selectPlace({center:datasets.seoul.input.origin,address:''}); }
+      return;
+    }
     const result = await locateForeground(expoLocationProvider, request.signal);
     if (locationRequest.current !== request || request.signal.aborted) return;
     locationRequest.current = null; setLocating(false);

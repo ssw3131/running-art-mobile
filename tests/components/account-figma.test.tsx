@@ -1,3 +1,4 @@
+jest.mock('../../src/features/map/location-use',()=>({requestLocationUse:async()=>true}));
 import React from 'react';
 import { fireEvent,render,screen,waitFor } from '@testing-library/react-native';
 import AccountScreen from '../../src/features/account/AccountScreen';
@@ -44,4 +45,29 @@ test('body weight is opt-in, validates input before a write, and can be cleared 
  await render(<AccountScreen/>);expect(screen.getByText('남은 이용 횟수')).toBeVisible();expect(screen.queryByText('이용중')).toBeNull();
  for(const id of ['account-packs','account-benefits']){await fireEvent.press(screen.getByTestId(id));expect(mockPush).toHaveBeenLastCalledWith('/packs');}
  expect(mockSave).not.toHaveBeenCalled();
+ });
+
+ test('connected provider is informational and sync has a separate status and navigation row',async()=>{
+  await render(<AccountScreen/>);expect(screen.getByTestId('account-provider').props.accessibilityRole).toBeUndefined();
+  expect(screen.getByText('꺼짐')).toBeVisible();await fireEvent.press(screen.getByTestId('account-sync'));expect(mockPush).toHaveBeenLastCalledWith('/account-sync');
+  await fireEvent.press(screen.getByTestId('account-refunds'));expect(mockPush).toHaveBeenLastCalledWith('/payment-refunds');
+ });
+ test('turning location off waits for confirmation before opening device settings',async()=>{
+  mockReadPermission.mockResolvedValue({granted:true});const {AppAlert}=require('../../src/components/ui/app-alert');const {Linking}=require('react-native');
+  const alert=jest.spyOn(AppAlert,'alert').mockImplementation(()=>{}),settings=jest.spyOn(Linking,'openSettings').mockResolvedValue(undefined);
+  await render(<AccountScreen/>);await waitFor(()=>expect(screen.getByRole('switch',{name:'위치 권한'}).props.accessibilityState.checked).toBe(true));
+  await fireEvent.press(screen.getByTestId('setting-location'));expect(settings).not.toHaveBeenCalled();expect(alert).toHaveBeenCalledWith('위치 권한을 끌까요?',expect.any(String),expect.any(Array),expect.any(Object));
+  const actions=alert.mock.calls[0][2] as any[];actions[1].onPress();expect(settings).toHaveBeenCalledTimes(1);alert.mockRestore();settings.mockRestore();
+ });
+
+ test('sync navigation renders the actual refresh and trailing arrow assets with nonshrinking geometry',async()=>{
+  await render(<AccountScreen/>);
+  expect(screen.getByTestId('account-sync-left-icon')).toHaveStyle({width:16,height:16,flexShrink:0});
+  expect(screen.getByTestId('account-sync-right-icon')).toHaveStyle({width:30,height:30,flexShrink:0});
+  await fireEvent.press(screen.getByTestId('account-sync'));expect(mockPush).toHaveBeenLastCalledWith('/account-sync');
+ });
+
+ test('theme icon preserves the white background and black detail instead of tinting it into a solid circle',async()=>{
+  await render(<AccountScreen/>);
+  expect(screen.getByTestId('account-theme-icon').props.tintColor).toBeUndefined();
  });

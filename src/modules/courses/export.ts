@@ -4,9 +4,9 @@ import { courseGpx, GPX_MIME_TYPE } from './gpx.ts';
 export class CourseExportError extends Error {
   constructor(message: string) { super(message); this.name = 'CourseExportError'; }
 }
-export function exportErrorMessage(error: unknown) {
+export function exportErrorMessage(error: unknown, fallback = 'GPX 파일을 내보내지 못했어요. 저장 공간과 공유할 앱을 확인한 뒤 다시 시도해 주세요.') {
   return error instanceof CourseExportError || error instanceof CourseError ? error.message
-    : 'GPX 파일을 내보내지 못했어요. 저장 공간과 공유할 앱을 확인한 뒤 다시 시도해 주세요.';
+    : fallback;
 }
 type ExportFile = { uri: string; discard(): Promise<void> };
 export type CourseExportServices = {

@@ -39,7 +39,7 @@ test('shows image preparation, retries a failed canvas, then shares the retained
   await fireEvent(screen.getByTestId('canvas'), 'ready');
   expect(screen.getByTestId('card-share')).toBeEnabled();
   await fireEvent.press(screen.getByTestId('card-share'));
-  await waitFor(() => expect(mockShare).toHaveBeenCalledWith('file:///retained.png', expect.any(Function)));
+  await waitFor(() => expect(mockShare).toHaveBeenCalledWith('file:///retained.png', expect.any(Function), 'kakao'));
   expect(mockCapture).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ format: 'png', width: 1080, height: 1080 }));
   expect(mockRelease).toHaveBeenCalledWith('file:///capture.png');
   expect(screen.getByTestId('card-png-preview')).toBeTruthy();
@@ -49,7 +49,7 @@ test('a failed native share can retry the same PNG without recapturing', async (
   mockShare.mockRejectedValueOnce(new Error('no activity'));
   await render(<RunCardScreen/>); await fireEvent(screen.getByTestId('canvas'), 'ready');
   await fireEvent.press(screen.getByTestId('card-share'));
-  await waitFor(() => expect(screen.getByTestId('card-message')).toHaveTextContent(/공유 창을 열지 못했어요/));
+  await waitFor(() => expect(screen.getByTestId('card-message')).toHaveTextContent(/카카오톡을 열지 못했어요/));
   await fireEvent.press(screen.getByTestId('card-share'));
   await waitFor(() => expect(mockShare).toHaveBeenCalledTimes(2));
   expect(mockCapture).toHaveBeenCalledTimes(1);
@@ -77,7 +77,7 @@ test('account changes during capture prevent retention and external sharing', as
 
 test('platform selection prepares square and story exports separately without any public link action', async()=>{
  await render(<RunCardScreen/>);
- expect(screen.getByTestId('share-platform-instagram').props.accessibilityState.selected).toBe(true);
+ expect(screen.getByTestId('share-platform-kakao').props.accessibilityState.selected).toBe(true);
  await fireEvent.press(screen.getByTestId('share-platform-story'));
  expect(screen.queryByTestId('card-share')).toBeNull();
  expect(screen.getByTestId('card-story')).toBeDisabled();

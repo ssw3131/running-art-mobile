@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "scripts/qa/account-server.mjs",
+    "src/app/_layout.tsx",
+    "src/features/account/AccountScreen.tsx",
+    "src/features/course-generation/CourseMapScreen.tsx",
+    "src/features/map/LocationUseHost.tsx",
+    "src/features/map/location-use.ts",
+    "src/features/map/use-current-location.ts",
+    "src/features/running/CourseRunPreparation.tsx",
+    "src/modules/account/withdrawal-repository.ts",
+    "src/modules/location/expo-provider.ts",
+    "src/modules/running/controller.ts",
+    "src/modules/running/native-driver.ts",
+    "src/modules/storage/client.ts",
+    "src/modules/storage/migrations.ts",
+    "src/modules/sync/engine.ts",
+    "src/modules/sync/remote.ts",
+    "src/modules/sync/runtime.ts",
+    "supabase/config.toml",
+    "tests/components/consent-dialogs.test.tsx",
+    "tests/components/running-permissions.test.tsx",
+    "tests/running-controller.test.mjs",
+    "scripts/qa/test_location_consent_server.mjs",
+    "src/app/account-location.tsx",
+    "src/features/map/location-prompt.ts",
+    "src/modules/location-consent/controller.ts",
+    "src/modules/location-consent/interruption.ts",
+    "src/modules/location-consent/model.ts",
+    "src/modules/location-consent/prompt.ts",
+    "src/modules/location-consent/remote.ts",
+    "src/modules/location-consent/repository.ts",
+    "src/modules/location-consent/runtime.ts",
+    "supabase/functions/location-erasure/deno.json",
+    "supabase/functions/location-erasure/handler.ts",
+    "supabase/functions/location-erasure/index.ts",
+    "supabase/migrations/20261201143000_location_consent.sql",
+    "tests/components/location-management.test.tsx",
+    "tests/location-consent.test.mjs",
+    "supabase/tests/account_deletion.sql",
+    "tests/integration/supabase-sync.test.mjs",
+    "src/features/auth/ServiceStack.tsx"
+  ],
+  "behavior": "changed",
+  "decision": "사용자 요청: 서버 위치 동의 원장·범위별 일시중지/철회 및 재전송 차단을 기존 PR103에 구현.",
+  "before": "요청별 화면 승인만 확인하며 서버 이력·유효 상태·철회 삭제와 연결되지 않는다.",
+  "after": "공개 약관 ID·범위·서버 시각·요청 ID 원장과 관리 화면을 연결한다. 로컬 차단/대기 후 서버 무효화 및 Storage API 삭제 확인으로 완료한다.",
+  "invariants": [
+    "과거 동의나 약관을 자동 생성하지 않고 원장에 좌표를 넣지 않는다.",
+    "현재 조회 철회는 러닝 기록을 삭제하지 않는다. 다른 계정·보관함 코스·외부 GPX는 보존한다.",
+    "삭제 실패는 완료가 아니며 과거 기록의 복원/재업로드를 거부한다. 이후 정상 기록의 삭제 대기는 유지한다.",
+    "main 미병합. 운영 배포·실사용자 삭제·폰 설치는 미실행."
+  ],
+  "tests": [
+    {
+      "path": "tests/location-consent.test.mjs",
+      "reason": "취소·오프라인 대기·파일/중단 실패·계정별 삭제 및 복원 차단"
+    },
+    {
+      "path": "scripts/qa/test_location_consent_server.mjs",
+      "reason": "버전·중복/오래된 요청·접근 격리·범위와 실제 객체 존재 시 완료 거부"
+    },
+    {
+      "path": "tests/components/location-management.test.tsx",
+      "reason": "철회 확인과 실패 시 완료 미표시"
+    },
+    {
+      "path": "tests/components/running-permissions.test.tsx",
+      "reason": "앱 동의와 Android 권한 독립 검사"
+    },
+    {
+      "path": "tests/running-controller.test.mjs",
+      "reason": "동의 철회 시 대기 GPS fix 저장 전 중단"
+    },
+    {
+      "path": "tests/integration/supabase-sync.test.mjs",
+      "reason": "격리 Auth/Storage 왕복 fixture에 명시적 합성 동의를 추가. 실제 로컬 스택 통합 실행은 후속이며 이번에는 구문 검사만 수행."
+    },
+    {
+      "path": "tests/auth-routes.test.mjs",
+      "reason": "신규 위치정보 관리 화면을 회원 전용 네비게이션 보호에 명시 등록한다. CI46667813842의 미분류 경로 실패를 해결하며 공개 경로 허용을 늘리지 않는다."
+    }
+  ],
+  "visual": {
+    "status": "changed",
+    "reason": "계정 테마/공통 확인창의 위치정보 관리·재시도 화면 추가",
+    "evidence": [
+      "UI317개 및 Android Hermes 번들 통과. 실제 기기/에뮬레이터 비교는 미실행."
+    ]
+  },
+  "native": "새 네이티브 의존성 없음. 기존 GPS stop/watch 취소와 배치 저장 전 확인을 연결. 잠금 중단·호스팅 배포/실제 Storage·다중 세션은 별도 후속."
+}

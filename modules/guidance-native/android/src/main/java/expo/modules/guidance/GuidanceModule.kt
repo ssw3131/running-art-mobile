@@ -1,6 +1,10 @@
 package expo.modules.guidance
 
 import android.content.Intent
+import android.content.ClipData
+import android.net.Uri
+import androidx.core.content.FileProvider
+import java.io.File
 import android.os.Build
 import android.os.SystemClock
 import expo.modules.kotlin.Promise
@@ -19,6 +23,24 @@ class GuidanceModule : Module() {
       if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent) else context.startService(intent)
       Unit
     }
+    AsyncFunction("shareKakaoImage") { uri: String ->
+      val context = appContext.reactContext ?: error("앱 실행 환경을 확인할 수 없어요.")
+      val activity = appContext.currentActivity ?: error("앱 화면에서 공유해 주세요.")
+      val parsed = Uri.parse(uri)
+      check(parsed.scheme == "file") { "공유할 이미지를 확인해 주세요." }
+      val file = File(parsed.path ?: error("이미지를 확인할 수 없어요.")).canonicalFile
+      check(file.path.startsWith(context.cacheDir.canonicalPath + File.separator) && file.extension == "png" && file.isFile) { "공유할 이미지를 확인해 주세요." }
+      val content = FileProvider.getUriForFile(context, context.packageName + ".SharingFileProvider", file)
+      val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "image/png"
+        setPackage("com.kakao.talk")
+        putExtra(Intent.EXTRA_STREAM, content)
+        clipData = ClipData.newRawUri("RunPen", content)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+      }
+      activity.startActivity(intent)
+      Unit
+    }.runOnQueue(Queues.MAIN)
     Function("stop") {
       appContext.reactContext?.stopService(Intent(appContext.reactContext, GuidanceService::class.java))
     }

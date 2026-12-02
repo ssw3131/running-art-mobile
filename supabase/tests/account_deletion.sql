@@ -4,6 +4,16 @@ begin;
 insert into auth.users(id,email) values
  ('11111111-1111-4111-8111-111111111111','delete-a@example.invalid'),
  ('22222222-2222-4222-8222-222222222222','delete-b@example.invalid');
+-- Synthetic consent prerequisite when running against the newer location gate.
+-- The same legacy test also runs before that migration in the WASM harness.
+do $$ begin
+ if to_regprocedure('public.get_location_consent()') is not null then
+  insert into public.service_policies(id,kind,body,effective_at,published)
+   values('qa-deletion-location','location','Synthetic fixture only',now(),true);
+  insert into public.location_consents(owner_id,scope,policy_id,state,revision)
+   values('22222222-2222-4222-8222-222222222222','running','qa-deletion-location','active',1);
+ end if;
+end $$;
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
 set local role authenticated;
 insert into storage.objects(bucket_id,name) values('personal-records',

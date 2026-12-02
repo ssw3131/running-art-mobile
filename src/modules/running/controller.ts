@@ -9,6 +9,7 @@ export interface TrackingDriver {
   start(): Promise<void>;
   stop(): Promise<void>;
   healthy(): Promise<boolean>;
+  authorized?(): Promise<boolean>;
   locate?(signal?: AbortSignal): Promise<Fix>;
   feedback?(events: readonly GuidanceEvent[], voice: boolean): void;
   silence?(): void;
@@ -133,6 +134,7 @@ export function createRunController(repository: () => Promise<RunRepository>, dr
         // stop. Retry cleanup even after this JS process has already recovered.
         if ((await repo.active())?.status !== 'running') { if (!cleanedUp) await stop(); return; }
         if (error || failure) { await fail(repo, error ?? failure!); return; }
+        if(driver.authorized&&!await driver.authorized()){await fail(repo,'위치 동의 또는 서버 확인이 필요해 기록을 중단했어요. 다시 동의 상태를 확인해 주세요.');return;}
         const result = await repo.append(fixes);
         onRecorded?.();
         // Effects follow the transaction, so a failed write never announces a

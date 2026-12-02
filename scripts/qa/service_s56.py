@@ -60,7 +60,9 @@ def service_s56(q, launch):
         assert q.find(q.capture('s5-result'),'completion-first-badge') is not None
         q.seek('run-result-share');q.tap('run-result-share')
         options = q.capture('s5-card-options')
-        assert q.find(options, 'share-platform-instagram').get('selected') == 'true'
+        assert q.find(options, 'share-platform-kakao').get('selected') == 'true'
+        q.seek('share-platform-instagram'); q.tap('share-platform-instagram')
+        assert q.find(q.capture('s5-card-instagram-selected'), 'share-platform-instagram').get('selected') == 'true'
         assert q.find(options, 'share-platform-link') is None
         folder=f'/data/user/0/{q.APP}/cache/runpen-cards/'
         # Only the synthetic fixture is sent to our permission-free emulator recipient.

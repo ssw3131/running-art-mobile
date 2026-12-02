@@ -35,10 +35,10 @@ export function ConsentForm({ policy, policyStatus = policy ? 'ready' : 'unavail
       accessibilityHint="1~20자. 비워 두면 기존 닉네임 또는 소셜 이름을 사용해요." returnKeyType="done" /></View>
     <View style={{ marginHorizontal: 9 }}>{profile}</View>
     {weight&&<View style={{marginHorizontal:9}}>{weight}</View>}
-    <View style={{ gap: 14 }}>
-      <Checkbox testID="signup-age-confirmation" label="[필수] 만 19세 이상입니다" checked={ageConfirmed} disabled={busy}
+    <View style={{ gap: 20 }}>
+      <View testID="signup-age-section" style={{ gap: 14 }}><Checkbox testID="signup-age-confirmation" label="[필수] 만 19세 이상입니다." checked={ageConfirmed} disabled={busy}
         onChange={value => change({ ageConfirmed: value })} labelProps={{ weight: 'medium', style: { color: c.muted } }} />
-      <AppText variant="caption" style={{ color: c.muted }}>생년월일이나 신분증을 수집하지 않고, 연령을 직접 확인하는 항목이에요.</AppText>
+      <AppText variant="caption" style={{ color: c.muted, paddingLeft: 35 }}>생년월일이나 신분증을 수집하지 않고, 연령을 직접 확인하는 항목이에요.</AppText></View>
       {available ? <>
         <Checkbox testID="signup-consent-all" label="필수 약관 전체 동의" labelProps={{ variant: 'heading', weight: 'bold', style: { color: c.muted } }}
           checked={terms && privacy} disabled={busy} onChange={value => change({ terms: value, privacy: value })} />

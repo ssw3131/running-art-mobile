@@ -1,7 +1,7 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { getStorage } from '../storage/database';
-import { CourseExportError, createCourseExporter, candidateForExport } from './export';
+import { CourseExportError, createCourseExporter } from './export';
 
 let sequence = 0;
 let sharing = false;
@@ -46,10 +46,3 @@ export const shareRunCourseGpx = createCourseExporter({ ...nativeExporter, load:
   if (!guide) throw new CourseExportError('이 기록에 코스 사본이 없어요.');
   return { ...guide.course, createdAt: Date.now(), updatedAt: Date.now(), shape: guide.course.snapshot.shape, lengthKm: guide.course.snapshot.lengthKm, targetKm: guide.course.snapshot.targetKm, source: guide.course.snapshot.source, score: guide.course.snapshot.score };
 } });
-
-/** Sharing a candidate is independent of saving it and consumes no save allowance. */
-export async function shareCourseSnapshotGpx(snapshot: import('./model').CourseSnapshot, name: string, signal?: AbortSignal): Promise<'closed' | 'cancelled'> {
-  const course = candidateForExport(snapshot, name);
-  const exporter = createCourseExporter({ ...nativeExporter, load: async () => course });
-  return exporter('candidate', signal);
-}

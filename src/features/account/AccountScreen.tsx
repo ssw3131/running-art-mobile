@@ -1,5 +1,7 @@
+import { requestLocationUse } from '@/features/map/location-use';
+import { AppAlert as Alert } from '@/components/ui/app-alert';
 import { useCallback,useRef,useState,useSyncExternalStore } from 'react';
-import { ActivityIndicator,Alert,AppState,Linking,Platform,Pressable,ScrollView,TextInput,View } from 'react-native';
+import { ActivityIndicator, AppState, Linking, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router,useFocusEffect } from 'expo-router';
 import * as Location from 'expo-location';
@@ -33,7 +35,7 @@ const assets={
  archive:{source:require('../../../assets/achievements/figma-20261108/archive.svg'),width:16,height:16},
  wand:{source:require('../../../assets/achievements/figma-20261108/wand.svg'),width:16,height:16},
 };
-function AccountIcon({name,color}:{name:keyof typeof assets;color?:string}){const a=assets[name];return <Image source={a.source} tintColor={color} style={{width:a.width,height:a.height}} accessible={false}/>;}
+function AccountIcon({name,color}:{name:keyof typeof assets;color?:string}){const a=assets[name];return <Image testID={name==='theme'?'account-theme-icon':undefined} source={a.source} tintColor={name==='theme'?undefined:color} style={{width:a.width,height:a.height}} accessible={false}/>;}
 function AccountToggleRow({id,title,description,icon,value,ready,onPress,colors:c}:{id:string;title:string;description:string;icon:'voice'|'location';value:boolean;ready:boolean;onPress():void;colors:AccountColors}){
  return <View style={{flexDirection:'row',gap:18,alignItems:'flex-start'}}><AccountIcon name={icon} color={c.text}/><View style={{flex:1,gap:4}}><AppText weight="bold" style={{fontSize:18,lineHeight:26,color:c.text}}>{title}</AppText><AppText style={{fontSize:12,lineHeight:17,color:c.muted}}>{description}</AppText></View><Pressable testID={id} accessibilityRole="switch" accessibilityLabel={title} accessibilityState={{checked:value,disabled:!ready}} disabled={!ready} onPress={onPress} style={{minHeight:48,justifyContent:'center'}}><Icon name={value?'switchOn':'switchOff'}/></Pressable></View>;
 }
@@ -41,7 +43,7 @@ export default function AccountScreen(){
  const auth=useAuth(),data=useAccountData(),registration=useMembership(),achievements=useAchievements(),usage=useUsage();
  const withdrawal=useSyncExternalStore(accountWithdrawal.subscribe,accountWithdrawal.getSnapshot,accountWithdrawal.getSnapshot);
  const sync=useSyncExternalStore(personalSync.subscribe,personalSync.getSnapshot,personalSync.getSnapshot);
- const c=useAccountColors(data.preferences.theme),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[info,setInfo]=useState(''),[permission,setPermission]=useState<boolean|null>(null);
+ const c=useAccountColors(data.preferences.theme),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[permission,setPermission]=useState<boolean|null>(null);
  const [weightOpen,setWeightOpen]=useState(false),[weightDraft,setWeightDraft]=useState(''),[weightError,setWeightError]=useState('');
  const working=useRef(false),owner=auth.account?.id??'';
  const ready=data.ready&&!busy&&auth.ready&&!auth.busy;
@@ -60,7 +62,11 @@ export default function AccountScreen(){
   }catch(error){setWeightError(error instanceof Error?error.message:'체중을 확인해 주세요.');}
  };
  const changeLocation=async()=>{
-  if(busy||Platform.OS==='web')return;setBusy(true);setMessage('');
+  if(permission===true){Alert.alert('위치 권한을 끌까요?','위치 권한을 끄면 현재 위치를 불러오거나 GPS러닝을 기록할 수 없어요.\n출발지는 지도에서 직접 선택만 사용할 수 있어요.',[{text:'취소',style:'cancel'},{text:'위치 권한 끄기',onPress:()=>{void Linking.openSettings().catch(()=>setMessage('기기의 앱 설정에서 위치 권한을 꺼 주세요.'));}}],{icon:<AccountIcon name="location"/>});return;}
+
+  if(busy||Platform.OS==='web')return;
+  if(!await requestLocationUse())return;
+  setBusy(true);setMessage('');
   try{const current=await Location.getForegroundPermissionsAsync();if(current.granted||!current.canAskAgain)await Linking.openSettings();else await Location.requestForegroundPermissionsAsync();await refreshPermissions();}
   catch{setMessage('위치 권한을 변경하지 못했어요. 기기의 앱 설정을 확인해 주세요.');}finally{setBusy(false);}
  };
@@ -108,6 +114,7 @@ export default function AccountScreen(){
   <View style={{...card,padding:30,gap:28}}>
    <AccountToggleRow id="setting-voice" title="음성 피드백" description="거리, 페이스, 방향 등을 음성으로 안내합니다." icon="voice" value={data.preferences.guidance.voice} ready={ready} colors={c} onPress={()=>void save({...data.preferences,guidance:{...data.preferences.guidance,voice:!data.preferences.guidance.voice}})}/>
    <AccountToggleRow id="setting-location" title="위치 권한" description="코스 탐색과 러닝 기록에 필요한 위치 권한을 확인해요." icon="location" value={permission===true} ready={ready} colors={c} onPress={()=>void changeLocation()}/>
+   {row('account-location-management','위치정보 관리','location',()=>router.push('/account-location'))}
    <View style={{gap:12}}><View style={{flexDirection:'row',gap:18}}><AccountIcon name="theme" color={c.text}/><View style={{flex:1,gap:4}}><AppText weight="bold" style={{fontSize:18,lineHeight:26,color:c.text}}>화면 테마</AppText><AppText style={{fontSize:12,lineHeight:17,color:c.muted}}>내 취향에 맞게 밝은 화면과 어두운 화면을 선택해요.</AppText></View></View>
     <View style={{flexDirection:'row',justifyContent:'space-around',gap:12}}>{(['light','dark'] as const).map(theme=><Pressable key={theme} testID={`theme-${theme}`} accessibilityRole="radio" accessibilityState={{selected:effectiveTheme===theme,disabled:!ready}} disabled={!ready} onPress={()=>void save({...data.preferences,theme})} style={{minHeight:48,flexDirection:'row',alignItems:'center',gap:6}}><View style={{width:20,height:20,borderRadius:10,borderWidth:2,borderColor:effectiveTheme===theme?c.accent:c.border,alignItems:'center',justifyContent:'center'}}>{effectiveTheme===theme&&<View style={{width:10,height:10,borderRadius:5,backgroundColor:c.accent}}/>}</View><AppText weight="medium" style={{fontSize:16,color:c.text}}>{theme==='light'?'화이트 모드':'다크 모드'}</AppText></Pressable>)}</View>
    </View>
@@ -116,14 +123,18 @@ export default function AccountScreen(){
   {!!(message||data.error)&&<AppText accessibilityRole="alert" style={{color:c.danger}}>{message||data.error}</AppText>}
   {!!data.error&&<Button testID="account-retry" label="다시 불러오기" onPress={data.reload}/>}
   <View style={{...card,padding:30,gap:15}}><AppText weight="bold" style={{fontSize:18,color:c.text}}>이용 및 결제</AppText>
-   <View>{row('account-benefits','팩 구매 / 추가 혜택 보기','payment',()=>router.push('/packs'),true)}{row('account-purchases','구매 내역','document',()=>router.push('/purchase-history'))}{row('account-refunds','결제 및 환불 안내','document',()=>setInfo('결제 및 환불 안내'))}</View>
+   <View>{row('account-benefits','팩 구매 / 추가 혜택 보기','payment',()=>router.push('/packs'),true)}{row('account-purchases','구매 내역','document',()=>router.push('/purchase-history'))}{row('account-refunds','결제 및 환불 안내','document',()=>router.push('/payment-refunds'))}</View>
   </View>
   <View style={{...card,padding:30,gap:22}}><View style={{flexDirection:'row',gap:16}}><Icon name="map"/><View style={{flex:1,gap:5}}><AppText weight="bold" style={{fontSize:18,color:c.text}}>계정 관리</AppText><AppText style={{fontSize:12,lineHeight:18,color:c.muted}}>연결된 계정을 확인하고 로그인이나 회원 탈퇴를 관리해요.</AppText></View></View>
    <View style={{gap:10}}><AppText weight="bold" style={{fontSize:14,color:c.text}}>연결된 계정</AppText>
-    {auth.account?.providers.map(provider=><Pressable key={provider} testID="account-sync" accessibilityRole="button" accessibilityLabel="개인 기록 동기화 관리" onPress={()=>router.push('/account-sync')} style={{minHeight:44,flexDirection:'row',gap:8,alignItems:'center',borderBottomWidth:1,borderColor:c.border,paddingBottom:12}}>
+    {auth.account?.providers.map(provider=><View key={provider} testID="account-provider" style={{minHeight:44,flexDirection:'row',gap:8,alignItems:'center',borderBottomWidth:1,borderColor:c.border,paddingBottom:12}}>
      {!!providerIcon(provider)&&<Image source={providerIcon(provider)} style={{width:provider==='kakao'?26:provider==='custom:naver'?22:24,height:provider==='kakao'?25:provider==='custom:naver'?22:24}} contentFit="contain"/>}<AppText weight="medium" style={{fontSize:14,color:c.text,flex:1}}>{providerLabel(provider)}</AppText><View style={{backgroundColor:'#13C776',borderRadius:10,paddingHorizontal:8,paddingVertical:2}}><AppText weight="bold" style={{fontSize:12,color:'#FFF'}}>연결됨</AppText></View>
-    </Pressable>)}
+    </View>)}
     {!auth.account&&<AppText style={{fontSize:14,color:c.muted}}>연결된 계정이 없어요.</AppText>}
+    {auth.account&&<Pressable testID="account-sync" accessibilityRole="button" accessibilityLabel="개인 기록 동기화 관리" onPress={()=>router.push('/account-sync')} style={{paddingVertical:12,borderBottomWidth:1,borderColor:c.border,gap:4}}>
+      <View style={{flexDirection:'row',alignItems:'center',gap:8}}><Image testID="account-sync-left-icon" source={require('../../../assets/packs/figma-20261201/sync.svg')} tintColor={c.text} style={{width:16,height:16,flexShrink:0}} accessible={false}/><AppText weight="bold" style={{fontSize:14,color:c.text,flex:1}}>개인 기록 동기화</AppText><View style={{borderRadius:10,paddingHorizontal:8,paddingVertical:2,backgroundColor:sync.status?.enabled?'#13C776':c.border}}><AppText weight="bold" style={{fontSize:12,color:sync.status?.enabled?'#FFF':c.muted}}>{sync.status?.enabled?'켜짐':'꺼짐'}</AppText></View><Image testID="account-sync-right-icon" source={require('../../../assets/packs/figma-20261201/chevron.svg')} tintColor={c.muted} style={{width:30,height:30,flexShrink:0}} accessible={false}/></View>
+      <AppText style={{fontSize:12,lineHeight:18,color:c.muted,marginLeft:24}}>코스와 러닝 기록을 다른 기기에서 복원할 수 있어요.</AppText>
+    </Pressable>}
     {auth.account&&<View style={{paddingVertical:8,borderBottomWidth:1,borderColor:c.border,gap:4}}><Pressable testID="sign-out" accessibilityRole="button" disabled={auth.busy} onPress={signOut} style={{flexDirection:'row',gap:8,alignItems:'center',minHeight:40}}><Icon name="logout"/><AppText weight="bold" style={{fontSize:14,color:c.text,flex:1}}>로그아웃</AppText><Image source={require('../../../assets/achievements/figma-20261108/chevron.svg')} style={{width:30,height:30}}/></Pressable><AppText style={{fontSize:12,lineHeight:18,color:c.muted,marginLeft:24}}>다시 로그인 하면 저장된 기록을 확인할 수 있어요.</AppText></View>}
     {(auth.account||withdrawal.pending||!withdrawal.ready)&&<View style={{paddingTop:8,gap:4}}><Pressable testID="account-withdraw" accessibilityRole="button" disabled={auth.busy} onPress={()=>router.push('/account-withdraw')} style={{flexDirection:'row',gap:8,alignItems:'center',minHeight:40}}><AccountIcon name="withdraw"/><AppText weight="bold" style={{fontSize:14,color:c.accent,flex:1}}>{withdrawal.pending?'탈퇴 요청 확인':'회원 탈퇴'}</AppText><Image source={require('../../../assets/achievements/figma-20261108/chevron.svg')} style={{width:30,height:30}}/></Pressable><AppText style={{fontSize:12,lineHeight:18,color:c.muted,marginLeft:24}}>탈퇴 전 안내 사항을 꼭 확인해주세요.</AppText></View>}
    </View>
@@ -135,8 +146,6 @@ export default function AccountScreen(){
    <AppText style={{fontSize:12,lineHeight:18,color:c.muted}}>칼로리는 체중 × 실제 거리(km)로 계산한 참고용 추정치예요. 과거 기록도 현재 설정 체중으로 다시 계산하며 경사·개인차는 반영하지 않아요.</AppText>
    {!!weightError&&<AppText accessibilityRole="alert" style={{color:c.danger}}>{weightError}</AppText>}
   </AppModal>
-  <AppModal visible={!!info} title={info} onClose={()=>setInfo('')} footer={<Button label="확인" onPress={()=>setInfo('')}/>}>
-   {info==='팩 구매 / 추가 혜택'?<><AppText>코스 생성 {remaining('generation')}회 · 추가 저장 {remaining('save')}회 이용할 수 있어요.</AppText><AppText>추가 이용권 구매는 준비 중입니다.</AppText></>:<AppText>현재 앱에는 결제 기능이 연결되어 있지 않아 구매 내역과 결제·환불 정보를 조회할 수 없어요.</AppText>}
-  </AppModal>
+
  </ScrollView></View>;
 }

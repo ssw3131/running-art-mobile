@@ -1,3 +1,4 @@
+jest.mock('../../src/features/map/location-use',()=>({requestLocationUse:jest.fn(async()=>true)}));
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import CourseLocationPickerScreen from '../../src/features/course-generation/CourseLocationPickerScreen';
@@ -45,3 +46,9 @@ test('permanent permission denial keeps the current center and offers settings',
   expect(screen.getByTestId('location-picker-settings')).toBeVisible();
   expect(screen.getByText('현재 위치를 확인하려면 위치 권한을 허용해 주세요.')).toBeVisible();
 });
+
+ test('cancelling disclosure resets to Seoul without reading GPS',async()=>{
+  const {requestLocationUse}=require('../../src/features/map/location-use');requestLocationUse.mockResolvedValueOnce(false);
+  await render(<CourseLocationPickerScreen/>);await fireEvent.press(screen.getByTestId('location-picker-locate'));
+  expect(locateForeground).not.toHaveBeenCalled();expect(mockMapProps.origin).toEqual(require('../../src/features/route-lab/fixtures').datasets.seoul.input.origin);
+ });
