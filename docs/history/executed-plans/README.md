@@ -178,4 +178,4 @@ Codex는 AGENTS.md와 `$running-art-plan-record`로 시작·종료 시 이 절�
 
 - [테마 아이콘·GPX 공유 차감](2026-12-01-2113-theme-gpx-save.md) — 완료: PR103 후속·preview218291101 자료 유지 설치·GPX 파일 생성/잔여 횟수 유지 확인.
 
-- [위치 동의 원장·철회](2026-12-01-2305-location-consent-ledger.md) — 구현·격리 검증 완료, PR103 추가·운영 배포 후속.
+- [위치 동의 원장·철회](2026-12-01-2305-location-consent-ledger.md) — PR103/main4665a78·운영 서버 배포·SM-A102N preview218330882 설치 완료, 실제 철회·다기기 검증 후속.
