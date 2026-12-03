@@ -75,5 +75,16 @@ export async function billingIntegration(t) {
   assert.equal((await admin.from('billing_purchase_receipts').select('owner_id').eq('id',direct.purchaseId).single()).data.owner_id,null);
   await assert.rejects(backend.history(directOwner,null),{code:'membership_required'});
   await assert.rejects(backend.record(directOwner,directReceipt),{code:'membership_required'});
-  assert.deepEqual((await admin.from('usage_subjects').select('*').order('id')).data,before);
+  const retained = await admin.from('usage_subjects').select('*').order('id');
+  assert.equal(retained.error, null);
+  assert.equal(retained.data.length, before.length);
+  for (const [index, subject] of retained.data.entries()) {
+    const original = before[index];
+    assert.deepEqual(
+      { ...subject, purge_after: original.purge_after, rejoin_after: original.rejoin_after },
+      original,
+    );
+    assert.ok(Date.parse(subject.rejoin_after) > Date.now(), 'withdrawal sets a rejoin cooldown');
+    assert.ok(Date.parse(subject.purge_after) > Date.parse(subject.rejoin_after), 'usage retention outlasts the cooldown');
+  }
 }
