@@ -15,6 +15,6 @@ export default function EntryScreen() {
  else if(seenMode!==params.mode){setSeenMode(params.mode);setSignup(params.mode?params.mode!=='login':!logoutNotice);}
  const [provider,setProvider]=useState<SignInProvider|null>(null);
  return <EntryLayout signup={signup} ready={auth.ready} configured={auth.configured} busy={auth.busy} providers={auth.providers} provider={provider} message={auth.message} hasAccount={!!auth.account}
-  onSignIn={p=>{setProvider(p);void authentication.signIn(p);}} onMode={()=>setSignup(!signup)} onMembership={()=>router.replace('/account-signup')}
+  onSignIn={p=>{setProvider(p);void authentication.signIn(p,signup?'signup':'login');}} onMode={()=>setSignup(!signup)} onMembership={()=>router.replace('/account-signup')}
   onGuest={()=>{guestAccess.enter();router.replace('/');}}/>;
 }

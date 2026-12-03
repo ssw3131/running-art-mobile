@@ -63,6 +63,19 @@ test('each selected provider shares the guarded PKCE flow and reports its actual
   }
 });
 
+test('Kakao signup requests fresh authentication without changing regular login or scopes', async () => {
+  for (const mode of ['login', 'signup']) {
+    const f = fixture('kakao');
+    await f.controller.signIn('kakao', mode);
+    assert.deepEqual(f.calls[0][1].options.queryParams, mode === 'signup'
+      ? { scope: 'profile_nickname profile_image', prompt: 'login' }
+      : { scope: 'profile_nickname profile_image' });
+  }
+  for (const provider of ['google', 'custom:naver']) {
+    assert.deepEqual(oauthRequest(provider, 'signup'), oauthRequest(provider, 'login'));
+  }
+});
+
 test('provider cold-start callbacks restore selection; disabled or invalid persisted selection cannot exchange', async () => {
   for (const provider of providers) {
     const f = fixture(provider);

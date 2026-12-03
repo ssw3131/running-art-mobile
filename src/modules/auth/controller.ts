@@ -3,7 +3,7 @@ import { AUTH_PENDING_KEY, AUTH_REDIRECT_URL, parseAuthCallback } from './config
 import type { StringStorage } from './secure-storage.ts';
 import { profileImageUrl, validateProfile, type ProfileInput } from '../account/model.ts';
 import { StorageError } from '../storage/types.ts';
-import { isSignInProvider, oauthRequest, signInProviderLabels, type SignInProvider } from './providers.ts';
+import { isSignInProvider, oauthRequest, signInProviderLabels, type SignInMode, type SignInProvider } from './providers.ts';
 import { profilePhotoPath, type PreparedProfilePhoto } from '../account/photo.ts';
 import type { ProfilePhotoStore } from '../account/photo-remote.ts';
 import { syncNaverProfile } from './naver-profile.ts';
@@ -185,7 +185,7 @@ export function createAuthController(deps: {
         return false;
       } finally { accountOperation = false; update({ busy: false }); }
     },
-    signIn: async (provider: SignInProvider = 'google') => {
+    signIn: async (provider: SignInProvider = 'google', mode: SignInMode = 'login') => {
       if (!auth || state.busy || state.account) return;
       if (!isSignInProvider(provider) || !providers.includes(provider)) { update({ message: '아직 사용할 수 없는 로그인 방식입니다.' }); return; }
       update({ busy: true, message: '' });
@@ -196,7 +196,7 @@ export function createAuthController(deps: {
         lastCallback = '';
         const attempt: Pending = { createdAt: now(), provider };
         await storage.setItem(AUTH_PENDING_KEY, JSON.stringify(attempt));
-        const { data, error } = await auth.signInWithOAuth(oauthRequest(provider));
+        const { data, error } = await auth.signInWithOAuth(oauthRequest(provider, mode));
         if (error || !data.url) throw error ?? new Error('Missing OAuth URL');
         if (new URL(data.url).searchParams.get('code_challenge_method') !== 's256') throw new Error('S256 PKCE required');
         if (data.flowId) attempt.flowId = data.flowId;

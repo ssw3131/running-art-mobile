@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "src/features/membership/EntryScreen.tsx",
+    "src/modules/auth/controller.ts",
+    "src/modules/auth/providers.ts",
+    "tests/auth-providers.test.mjs"
+  ],
+  "behavior": "changed",
+  "decision": "카카오 회원가입을 선택하면 기존 브라우저 세션이 있어도 카카오 로그인 화면을 표시한다.",
+  "before": "회원가입이 일반 로그인과 같은 요청을 보내 기존 카카오 세션으로 자동 로그인됐다.",
+  "after": "카카오 회원가입만 prompt=login을 전달해 다시 인증한다.",
+  "invariants": [
+    "카카오의 일반 로그인과 프로필 요청 범위, Google 및 네이버 요청은 유지한다.",
+    "PKCE와 기존 인증 콜백 검증을 유지한다."
+  ],
+  "tests": [
+    {
+      "path": "tests/auth-providers.test.mjs",
+      "reason": "로그인과 회원가입의 카카오 요청 차이 및 다른 제공자 요청 유지를 확인한다."
+    }
+  ],
+  "visual": {
+    "status": "not-applicable",
+    "reason": "RunPen 화면에는 변화가 없으며 카카오 로그인 화면의 표시 조건을 바꾼다."
+  },
+  "native": "네이티브 기능과 권한 변경 없음."
+}
