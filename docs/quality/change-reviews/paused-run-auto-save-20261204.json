@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "src/features/running/LiveGuidancePanel.tsx",
+    "src/features/running/RunScreen.tsx",
+    "src/features/running/RunsScreen.tsx",
+    "src/features/service/ArchiveScreen.tsx",
+    "src/modules/running/archive.ts",
+    "src/modules/running/model.ts",
+    "src/modules/running/repository.ts",
+    "src/modules/storage/client.ts",
+    "tests/archive-retry.test.mjs",
+    "tests/running-records.test.mjs",
+    "tests/running-controller.test.mjs"
+  ],
+  "behavior": "changed",
+  "decision": "일시정지·중단 30분 후 재개를 종료하고 달린 기록을 보관한다.",
+  "before": "미완료 기기 러닝과 GPS를 7일 후 삭제했다.",
+  "after": "기존 기록 ID·GPS를 유지한 채 중단된 러닝을 보관함에 표시한다.",
+  "invariants": [
+    "현재 추적·기존 완료 기록·저장 코스를 보존한다.",
+    "자동 저장을 완주나 새 러닝의 진행도로 집계하지 않는다."
+  ],
+  "tests": [
+    {
+      "path": "tests/running-records.test.mjs",
+      "reason": "30분 경계·GPS 보존·앱 초기화·실패 롤백"
+    },
+    {
+      "path": "tests/archive-retry.test.mjs",
+      "reason": "보관함 노출·완주 제외·다음 시도의 통계 독립"
+    },
+    {
+      "path": "tests/running-controller.test.mjs",
+      "reason": "30분 내 재실행하면 기록 중단 상태와 유효 운동 시간을 유지한다."
+    }
+  ],
+  "visual": {
+    "status": "not-applicable",
+    "reason": "기존 보관함 카드와 러닝 안내 영역에 문구를 추가한다."
+  },
+  "native": "기존 SQLite 저장소에서 실행한다. 네이티브 모듈이나 백그라운드 권한 변경 없음."
+}

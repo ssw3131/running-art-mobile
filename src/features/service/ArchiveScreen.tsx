@@ -6,7 +6,7 @@ import RunsScreen from '@/features/running/RunsScreen';
 import { archiveView } from './navigation';
 import { useThemeColors } from '@/theme/ThemeProvider';
 
-const options = [{ value: 'courses', label: '저장 코스' }, { value: 'runs', label: '완주 기록' }];
+const options = [{ value: 'courses', label: '저장 코스' }, { value: 'runs', label: '러닝 기록' }];
 export default function ArchiveScreen() {
   const c = useThemeColors();
   const params = useLocalSearchParams<{ view?: string }>();
