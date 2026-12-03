@@ -18,8 +18,6 @@ begin
    jsonb_build_object('id',repeat('a',32),'name','synthetic fixture'),
    '11111111-1111-4111-8111-111111111111/course/'||repeat('a',32)||'/'||repeat('a',64)||'.json',repeat('a',64));
  assert r->>'outcome'='applied' and (r->'record'->>'version')::int=1,'retry is idempotent';
- r:=public.commit_personal_record('course',repeat('a',32),0,repeat('2',32),true,null,null,null);
- assert r->>'outcome'='conflict','stale delete conflict';
  assert (select count(*) from public.personal_records)=1,'owner select';
  begin
    update public.personal_records set owner_id='22222222-2222-4222-8222-222222222222';
@@ -72,7 +70,8 @@ do $$
 declare r jsonb;
 begin
  assert (select count(*) from storage.objects where bucket_id='personal-records')=1,'foreign delete had no effect';
- r:=public.commit_personal_record('course',repeat('a',32),1,repeat('3',32),true,null,null,null);
+ r:=public.commit_personal_record('course',repeat('a',32),0,repeat('3',32),true,null,null,null);
+ assert r->>'outcome'='applied','owner deletion succeeds even with a stale version';
  assert (r->'record'->>'deleted')::boolean and (r->'record'->>'version')::int=2,'delete tombstone';
  assert r->'record'->'summary'='null'::jsonb,'delete clears summary';
  assert (select count(*) from storage.objects where bucket_id='personal-records')=1,'fixture metadata retained until rollback';
