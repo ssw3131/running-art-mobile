@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "src/features/auth/SyncPanel.tsx",
+    "src/modules/running/repository.ts",
+    "src/modules/sync/engine.ts",
+    "src/modules/sync/remote.ts",
+    "src/modules/sync/repository.ts",
+    "src/modules/sync/runtime.ts",
+    "supabase/config.toml",
+    "scripts/qa/test_location_consent_server.mjs",
+    "tests/personal-sync.test.mjs",
+    "supabase/functions/record-erasure/deno.json",
+    "supabase/functions/record-erasure/handler.ts",
+    "supabase/functions/record-erasure/index.ts",
+    "supabase/migrations/20261202113700_personal_record_erasure.sql"
+  ],
+  "behavior": "changed",
+  "decision": "동기화를 꺼도 기기에서 삭제한 기록의 서버 사본과 경로 파일을 삭제한다.",
+  "before": "자동 동기화가 켜진 경우에만 삭제 요청을 전송했고 오래된 기기에서 복구될 수 있었다.",
+  "after": "삭제 요청을 독립적으로 비우며 삭제된 서버 기록에 대한 수정·파일 업로드를 거절한다.",
+  "invariants": [
+    "꺼진 상태에서 일반 기록의 업로드·다운로드를 하지 않는다.",
+    "로그인한 소유자의 삭제된 기록 경로만 지우고 실패 시 작업을 보존한다."
+  ],
+  "tests": [
+    {
+      "path": "tests/personal-sync.test.mjs",
+      "reason": "격리 기기 데이터, 연결 끊김과 재시도, 오래된 기기, 외부 경로 거부를 검증한다."
+    },
+    {
+      "path": "scripts/qa/test_location_consent_server.mjs",
+      "reason": "격리 PostgreSQL에서 삭제 우선, 이전 버전 재업로드 차단, 소유자 격리와 파일 목록을 확인한다."
+    }
+  ],
+  "visual": {
+    "status": "not-applicable",
+    "reason": "기존 동기화 카드에 삭제 동작과 대기 건수만 안내한다."
+  },
+  "native": "권한과 네이티브 동작은 변경하지 않는다."
+}

@@ -110,6 +110,16 @@ test('installed Supabase SDK verifies user bearer then preserves admin bearer fo
         return Response.json({ id: A, aud: 'authenticated', is_anonymous: false });
       }
       assert.equal(bearer, 'Bearer test-admin-key');
+      if (url.pathname === '/rest/v1/memberships') {
+        assert.equal(url.searchParams.get('owner_id'), `eq.${A}`);
+        return Response.json([{ completed_at: '2026-11-10T05:00:00Z' }]);
+      }
+      if (url.pathname === '/rest/v1/rpc/bind_usage_subject') {
+        assert.equal(body.p_owner, A);
+        assert.equal(body.p_hashes.length, 1);
+        assert.match(body.p_hashes[0], /^[a-f0-9]{64}$/);
+        return Response.json(B);
+      }
       if (url.pathname === '/rest/v1/rpc/begin_account_deletion') {
         assert.deepEqual(body, { p_owner: A }); return new Response(null, { status: 204 });
       }
@@ -123,14 +133,15 @@ test('installed Supabase SDK verifies user bearer then preserves admin bearer fo
         assert.deepEqual(body, { p_owner: A }); return Response.json([]);
       }
       if (url.pathname === `/auth/v1/admin/users/${A}`) {
+        if (init.method === 'GET') return Response.json({ id: A, identities: [{ provider: 'google', identity_data: { sub: 'synthetic-subject' } }] });
         assert.equal(init.method, 'DELETE'); assert.deepEqual(body, { should_soft_delete: false }); return Response.json({ id: A });
       }
       throw new Error(`Unexpected SDK request ${url.pathname}`);
     } },
   });
-  const response = await createDeletionHandler(createDeletionBackend(admin), receipts)(request());
+  const response = await createDeletionHandler(createDeletionBackend(admin, 'isolated-only-key-32-characters-long'), receipts)(request());
   assert.equal(response.status, 200);
-  assert.deepEqual(calls, ['/auth/v1/user', '/rest/v1/rpc/begin_account_deletion', '/rest/v1/rpc/account_deletion_files', '/storage/v1/object/personal-records', '/rest/v1/rpc/account_deletion_files', '/rest/v1/rpc/account_deletion_profile_photos', `/auth/v1/admin/users/${A}`]);
+  assert.deepEqual(calls, ['/auth/v1/user', '/rest/v1/memberships', `/auth/v1/admin/users/${A}`, '/rest/v1/rpc/bind_usage_subject', '/rest/v1/rpc/begin_account_deletion', '/rest/v1/rpc/account_deletion_files', '/storage/v1/object/personal-records', '/rest/v1/rpc/account_deletion_files', '/rest/v1/rpc/account_deletion_profile_photos', `/auth/v1/admin/users/${A}`]);
 });
 
 test('account deletion drains private photos before Auth and resumes after a photo failure', async () => {

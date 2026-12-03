@@ -14,8 +14,9 @@ do $$ begin
 end $$;
 reset role;
 insert into public.membership_policies(id,terms_body,privacy_body,active) values('qa-v1','검증용 이용약관, 배포 금지','검증용 개인정보, 배포 금지',true);
+
 set local role authenticated;
-do $$ declare receipt jsonb; begin
+do $$ begin
  assert public.get_membership_policy()->>'id'='qa-v1','published exact policy readable';
  begin perform public.accept_membership('11111111-1111-4111-8111-111111111111','qa-v1',true,false,'33333333-3333-4333-8333-333333333333');
    raise exception 'missing required accepted'; exception when invalid_parameter_value then null; end;
@@ -27,6 +28,14 @@ do $$ declare receipt jsonb; begin
    raise exception 'unchecked age accepted'; exception when invalid_parameter_value then assert sqlerrm='Age confirmation required'; end;
  assert (select count(*)=0 from public.membership_consents),'failed signup wrote a receipt';
  assert (public.get_membership('11111111-1111-4111-8111-111111111111')->>'completedAt') is null,'failed signup completed membership';
+ begin perform public.accept_membership('11111111-1111-4111-8111-111111111111','qa-v1',true,true,'33333333-3333-4333-8333-333333333333',true);
+   raise exception 'signup without server binding'; exception when insufficient_privilege then assert sqlerrm='signup_identity_required'; end;
+ assert (select count(*)=0 from public.membership_consents),'blocked signup left no receipt';
+end $$;
+reset role;
+select public.bind_usage_subject('11111111-1111-4111-8111-111111111111', array[repeat('1',64)]);
+set local role authenticated;
+do $$ declare receipt jsonb; begin
  receipt:=public.accept_membership('11111111-1111-4111-8111-111111111111','qa-v1',true,true,'33333333-3333-4333-8333-333333333333',true);
  assert receipt->>'completedAt' is not null,'actual completion';
  assert receipt=public.accept_membership('11111111-1111-4111-8111-111111111111','qa-v1',true,true,'33333333-3333-4333-8333-333333333333'),'response loss repeats exact receipt';

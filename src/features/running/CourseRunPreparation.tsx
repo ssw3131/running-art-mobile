@@ -7,6 +7,7 @@ import * as Location from 'expo-location';
 import { AppState, BackHandler, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
+import { locationProviderFor } from '@/modules/location/expo-provider';
 import { getStorage } from '@/modules/storage/database';
 import { courseErrorMessage } from '@/modules/courses/model';
 import { createGuidance } from '@/modules/guidance/engine';
@@ -48,10 +49,10 @@ export default function CourseRunPreparation({ id, busy, onStart }: { id: string
       if(!permission.granted||permission.android?.accuracy!=='fine')throw new Error('location-settings');
       if(!await Location.hasServicesEnabledAsync())throw new Error('GPS');
       if(ticket!==generation.current||AppState.currentState!=='active')return;
-      const watch=await Location.watchPositionAsync({accuracy:Location.Accuracy.BestForNavigation,timeInterval:1000,distanceInterval:0,mayShowUserSettingsDialog:false},value=>{
+      const watch=await locationProviderFor('running',Location.Accuracy.BestForNavigation).watch(next=>{
         if(ticket!==generation.current)return;
-        const next={timestamp:value.timestamp,latitude:value.coords.latitude,longitude:value.coords.longitude,accuracy:value.coords.accuracy};latestFix.current=next;if(isStartFix(next,Date.now()))setError('');setFix(next);
-      });
+        latestFix.current=next;if(isStartFix(next,Date.now()))setError('');setFix(next);
+      },()=>{if(ticket===generation.current)setError('현재 위치를 확인하지 못했어요. 다시 시도해 주세요.');});
       if(ticket===generation.current)subscription.current=watch;else watch.remove();
     }catch(cause){if(ticket===generation.current)setError(cause instanceof Error&&['location-settings','GPS'].includes(cause.message)?'정확한 위치를 허용하고 기기의 GPS를 켜 주세요.':courseErrorMessage(cause));}
     finally{if(locating.current===ticket)locating.current=null;}

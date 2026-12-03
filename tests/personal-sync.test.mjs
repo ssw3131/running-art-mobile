@@ -5,7 +5,8 @@ import { migrateDatabase, migrations } from '../src/modules/storage/migrations.t
 import { createCourseRepository } from '../src/modules/courses/repository.ts';
 import { createRunRepository } from '../src/modules/running/repository.ts';
 import { createSyncRepository } from '../src/modules/sync/repository.ts';
-import { synchronize, resolveConflict } from '../src/modules/sync/engine.ts';
+import { flushRecordDeletions, synchronize, resolveConflict } from '../src/modules/sync/engine.ts';
+import { createRecordErasureHandler } from '../supabase/functions/record-erasure/handler.ts';
 import { validateRemote, decodePayload, digest } from '../src/modules/sync/model.ts';
 
 const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222';
@@ -173,4 +174,62 @@ test('session loss interrupts a hidden running record at its last checkpoint and
   d.setOwner('');await d.sync.interruptOtherRuns('');assert.deepEqual(await d.runs.list(),[]);
   d.setOwner(A);const recovered=await d.runs.get(id);assert.equal(recovered.status,'interrupted');assert.equal(recovered.activeMs,before.activeMs);assert.equal(recovered.pointCount,before.pointCount);
   d.time(1999000);await d.runs.transition(id,'running');assert.equal((await d.runs.get(id)).activeMs,before.activeMs);
+});
+
+test('disabled sync sends only deletions, confirms all payload versions and ignores never-synced local records',async t=>{
+ const d=await device(t),c=cloud();
+ const never=await d.courses.save(snapshot(3),'기기 전용');
+ await d.courses.remove(never.id);
+ const work={owner:A,repository:d.sync,remote:c.remote(A),check:()=>{}};
+ assert.equal(await flushRecordDeletions(work),0);assert.equal(c.requests(),0);
+ await d.sync.enable(A,false);
+ const course=await d.courses.save(snapshot(),'기존');
+ const run=await completedRun(d);
+ await sync(d,c);
+ await d.sync.disable(A);
+ await d.courses.remove(course.id);await d.runs.remove(run);
+ const keep=await d.courses.save(snapshot(2),'서버에 보내지 않음');
+ await assert.rejects(flushRecordDeletions({...work,remote:{...work.remote,erase:async()=>{throw Error('offline');}}}),/offline/);
+ assert.equal((await d.sync.status(A)).pendingDeletes,2);
+ const remote={...work.remote,upload:async()=>assert.fail('upload'),page:async()=>assert.fail('download list'),download:async()=>assert.fail('download'),
+  async erase(kind,id) { for(const path of c.files.keys())if(path.startsWith(`${A}/${kind}/${id}/`))c.files.delete(path); }};
+ assert.equal(await flushRecordDeletions({...work,remote}),2);
+ assert.equal((await d.sync.status(A)).enabled,false);
+ assert.equal((await d.sync.status(A)).pendingDeletes,0);
+ assert.equal(c.files.size,0);
+ assert.equal(c.records.has(`${A}/course/${keep.id}`),false);
+ assert.equal((await d.courses.list()).length,1);
+});
+
+test('a blocked stale upload resolves to server deletion and cannot restore a dirty local record',async t=>{
+ const d=await device(t),other=await device(t),c=cloud();
+ const course=await d.courses.save(snapshot(),'삭제할 코스');
+ await d.sync.enable(A,false);await other.sync.enable(A,false);
+ await sync(d,c);await sync(other,c);
+ await other.courses.rename(course.id,'오래된 기기의 수정');
+ await d.courses.remove(course.id);await sync(d,c);
+ const remote=c.remote(A);
+ await sync(other,c,{remote:{...remote,async upload(){throw Error('RLS denied');},
+  async findDeleted(kind,id){return c.records.get(`${A}/${kind}/${id}`);}}});
+ assert.deepEqual(await other.courses.list(),[]);
+ assert.equal((await other.sync.status(A)).conflicts.length,0);
+ assert.equal(c.records.get(`${A}/course/${course.id}`).deleted,true);
+});
+
+test('record erasure validates paths, retries failures and removes every file before success',async()=>{
+ const id='a'.repeat(32),paths=['b','c'].map(x=>`${A}/run/${id}/${x.repeat(64)}.json`);
+ let files=[...paths],offline=true;
+ const handler=createRecordErasureHandler({owner:async token=>token==='fixture'?A:null,
+  files:async(_token,kind,key)=>{assert.equal(kind,'run');assert.equal(key,id);return files;},
+  remove:async items=>{if(offline)throw Error('offline');files=files.filter(p=>!items.includes(p));}});
+ const send=()=>handler(new Request('https://isolated.invalid',{method:'POST',headers:{authorization:'Bearer fixture'},body:JSON.stringify({kind:'run',id})}));
+ assert.equal((await send()).status,503);
+ assert.deepEqual(files,paths);
+ offline=false;
+ files=[...paths,`${B}/run/${id}/${'b'.repeat(64)}.json`];
+ assert.equal((await send()).status,503);
+ assert.equal(files.length,3);
+ files=paths;
+ assert.deepEqual(await (await send()).json(),{state:'deleted'});
+ assert.deepEqual(files,[]);
 });

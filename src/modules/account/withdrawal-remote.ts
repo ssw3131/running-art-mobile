@@ -4,6 +4,8 @@ export class WithdrawalError extends Error {
 }
 export type PreparedWithdrawal = { receipt: string; expiresAt: number };
 export interface WithdrawalRemote {
+  registerDevice(owner: string): Promise<string>;
+  deviceStatus(owner: string, receipt: string): Promise<'deleted' | 'not_deleted'>;
   prepare(owner: string): Promise<PreparedWithdrawal>;
   remove(owner: string, receipt: string): Promise<'deleted' | 'deleting'>;
   status(receipt: string): Promise<'deleted' | 'not_deleted'>;
@@ -14,7 +16,7 @@ export function createWithdrawalRemote(deps: {
 }): WithdrawalRemote {
   const url = new URL(deps.url);
   if (url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' || url.search || url.hash) throw new Error('Invalid account endpoint');
-  async function request(body: object, owner?: string): Promise<{ state: string; receipt?: string; expiresAt?: number }> {
+  async function request(body: object, owner?: string): Promise<{ state: string; receipt?: string; expiresAt?: number; owner?: string }> {
     const headers: Record<string, string> = { 'Content-Type': 'application/json', apikey: deps.key };
     if (owner) headers.Authorization = `Bearer ${await deps.token(owner)}`;
     const abort = new AbortController(), timer = setTimeout(() => abort.abort(), 45000);
@@ -25,7 +27,7 @@ export function createWithdrawalRemote(deps: {
       if (response.status !== 200 && response.status !== 202) throw new Error('Withdrawal service unavailable');
       const raw = await response.text();
       if (raw.length > 4096) throw new Error('Invalid response size');
-      const data = JSON.parse(raw) as { state: string; receipt?: string; expiresAt?: number } | null;
+      const data = JSON.parse(raw) as { state: string; receipt?: string; expiresAt?: number; owner?: string } | null;
       if (!data || typeof data !== 'object' || (response.status === 202 && data.state !== 'deleting')) throw new Error('Invalid response');
       return data;
     } catch (error) {
@@ -34,6 +36,16 @@ export function createWithdrawalRemote(deps: {
     } finally { clearTimeout(timer); }
   }
   return {
+    registerDevice: async owner => {
+      const data = await request({ action: 'register_device' }, owner);
+      if (data.state !== 'device_registered' || typeof data.receipt !== 'string' || !data.receipt || data.receipt.length > 1500) throw new WithdrawalError('기기의 탈퇴 확인 정보를 받지 못했어요.');
+      return data.receipt;
+    },
+    deviceStatus: async (owner, receipt) => {
+      const data = await request({ action: 'device_status', receipt });
+      if (data.owner !== owner || (data.state !== 'deleted' && data.state !== 'not_deleted')) throw new WithdrawalError('탈퇴 상태를 확인하지 못했어요.');
+      return data.state;
+    },
     prepare: async owner => {
       const data = await request({ action: 'prepare' }, owner);
       if (data.state !== 'prepared' || typeof data.receipt !== 'string' || !data.receipt || data.receipt.length > 1500 || !Number.isSafeInteger(data.expiresAt)) throw new WithdrawalError('탈퇴 확인 정보를 받지 못했어요. 잠시 후 다시 시도해 주세요.');

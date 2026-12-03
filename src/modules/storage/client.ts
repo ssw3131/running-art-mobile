@@ -24,9 +24,13 @@ export function createStorageClient(open: () => Promise<StorageDatabase>, scope:
     const db = serialDatabase(await open());
     try {
       await migrateDatabase(db);
+      const locationConsent = createLocationConsentRepository(db,scope);
+      await locationConsent.purgeEvidence(Date.now());
+      const runs = createRunRepository(db, Date.now, scope);
+      await runs.purgeAbandonedOnOpen();
       const rawCourses = createCourseRepository(db,Date.now,scope);
       const courses = usage ? meteredCourses(db, rawCourses, scope, usage) : rawCourses;
-      return { ...createTestNoteRepository(db), locationConsent:createLocationConsentRepository(db,scope), courses, runs: createRunRepository(db,Date.now,scope), sync: createSyncRepository(db,scope), account: createAccountRepository(db,scope), withdrawal: createWithdrawalRepository(db,scope), home: createHomeRepository(db,scope), achievements: createAchievementsRepository(db,scope), usageJobs: {
+      return { ...createTestNoteRepository(db), locationConsent, courses, runs, sync: createSyncRepository(db,scope), account: createAccountRepository(db,scope), withdrawal: createWithdrawalRepository(db,scope), home: createHomeRepository(db,scope), achievements: createAchievementsRepository(db,scope), usageJobs: {
         read: () => db.getFirstAsync('SELECT id,request_json,result_json FROM usage_generation_pending WHERE owner_id=?',scope()),
         async write(id,request,result) { await db.runAsync('INSERT INTO usage_generation_pending(owner_id,id,request_json,result_json) VALUES(?,?,?,?) ON CONFLICT(owner_id) DO UPDATE SET id=excluded.id,request_json=excluded.request_json,result_json=excluded.result_json',scope(),id,request,result); },
         async clear(id) { await db.runAsync('DELETE FROM usage_generation_pending WHERE owner_id=? AND id=?',scope(),id); },

@@ -59,6 +59,16 @@ export function createSyncRemote(client: SupabaseClient, owner: string): SyncRem
       if (error || !data) throw error ?? new Error('Missing list');
       return data;
     },
+    async findDeleted(kind,id) {
+      const {data,error}=await client.from('personal_records').select('owner_id,kind,record_id,version,mutation_id,deleted,summary,payload_path,payload_hash')
+        .eq('owner_id',owner).eq('kind',kind).eq('record_id',id).eq('deleted',true).maybeSingle();
+      if(error)throw error;
+      return data;
+    },
+    async erase(kind,id) {
+      const {data,error}=await client.functions.invoke('record-erasure',{body:{kind,id},timeout:35000});
+      if(error||data?.state!=='deleted')throw new SyncError('서버 기록 파일 삭제가 아직 완료되지 않았어요. 재연결 후 다시 시도해요.');
+    },
     remove: async path => {
       const { error } = await files.remove([path]);
       if (error) throw error;

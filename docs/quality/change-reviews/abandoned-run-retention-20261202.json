@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "src/modules/running/repository.ts",
+    "src/modules/storage/client.ts",
+    "tests/running-records.test.mjs",
+    "tests/location-consent.test.mjs"
+  ],
+  "behavior": "changed",
+  "decision": "앱을 열거나 미완료 러닝을 확인할 때 기기의 저장 기록이 7일이 지났으면 정리한다.",
+  "before": "러닝을 시작한 뒤 종료하지 않으면 기기에 남아 있었다.",
+  "after": "만료 세션과 GPS 등 연관 데이터를 원자적으로 정리한다. 앱이 실행될 때 적용한다.",
+  "invariants": [
+    "완료 기록, 저장 코스, 현재 추적 중인 러닝을 보존한다.",
+    "동기화되지 않은 미완료 기록의 삭제 요청을 서버에 만들지 않는다."
+  ],
+  "tests": [
+    {
+      "path": "tests/running-records.test.mjs",
+      "reason": "SQLite에서 7일 경계, 실제 앱 저장소 초기화, 활성 러닝과 저장 코스 보존, GPS 삭제, 오류 롤백을 검사한다."
+    }
+  ],
+  "visual": {
+    "status": "not-applicable",
+    "reason": "기존 안내 영역과 화면 구성을 사용한다."
+  },
+  "native": "기존 SQLite 저장소에서 실행한다. 네이티브 모듈이나 백그라운드 권한 변경 없음."
+}

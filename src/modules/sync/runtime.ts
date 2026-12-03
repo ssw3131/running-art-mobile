@@ -5,7 +5,7 @@ import { authentication, authClient } from '../auth/runtime';
 import { authConfig } from '../auth/config';
 import { getStorage } from '../storage/database';
 import { createSyncRemote } from './remote';
-import { resolveConflict, synchronize } from './engine';
+import { flushRecordDeletions, resolveConflict, synchronize } from './engine';
 import { SyncError, syncErrorMessage } from './model';
 import type { SyncConflict, SyncRepository } from './repository';
 
@@ -57,10 +57,18 @@ function execute(action?:{claim:boolean}|{conflict:SyncConflict;choice:'local'|'
   };
   update({busy:true,message:''});
   operation=(async()=>{
-    await locationConsent.refresh(); check();
     const repository=(await getStorage()).sync; check();
     if (action && 'claim' in action) await repository.enable(owner,action.claim);
     const remote=await remoteFor(owner,cancellation.signal); check();
+    const status=await repository.status(owner);check();
+    const deleted=await flushRecordDeletions({owner,repository,remote,check});check();
+    if(!status.enabled){
+      if(action)throw new SyncError('내 계정에서 동기화를 켜 주세요.');
+      failures=0;nextAttempt=Date.now()+30000;
+      if(deleted)update({message:`서버 기록 삭제 완료 · ${deleted}건`});
+      return;
+    }
+    await locationConsent.refresh();check();
     if (action && 'conflict' in action) await resolveConflict({owner,repository,remote,conflict:action.conflict,choice:action.choice,check});
     const result=await synchronize({owner,repository,remote,check}); check();
     failures=0; nextAttempt=Date.now()+30000;
@@ -78,7 +86,7 @@ function execute(action?:{claim:boolean}|{conflict:SyncConflict;choice:'local'|'
 async function automatically() {
   if (held || !active || operation || !state.owner || Date.now()<nextAttempt) return;
   await refresh();
-  if (active && state.status?.enabled) await execute();
+  if (active && (state.status?.enabled || state.status?.pendingDeletes)) await execute();
 }
 export const personalSync={
   hold:async()=>{held++;abort?.abort();if(operation) await operation;},

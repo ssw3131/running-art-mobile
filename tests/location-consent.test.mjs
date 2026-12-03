@@ -60,13 +60,56 @@ test('native stop failure keeps a durable block and retryable withdrawal',async(
 }finally{await f.database.closeAsync();}});
 
 test('a paused scope can finish its interrupted run and reconciliation keeps later ordinary deletion jobs',async()=>{const f=fixture();try{
- const store=await f.get(),id='e'.repeat(32);await f.controller.request('running');
- await f.database.runAsync("INSERT INTO running_sessions(id,status,started_at,checkpoint_at,resumed_at,owner_id) VALUES(?,'running',1,1,1,?)",id,owner);
+ const store=await f.get(),id='e'.repeat(32),at=Date.now();await f.controller.request('running');
+ await f.database.runAsync("INSERT INTO running_sessions(id,status,started_at,checkpoint_at,resumed_at,owner_id) VALUES(?,'running',?,?,?,?)",id,at,at,at,owner);
  await f.controller.change('running','pause');assert.equal((await store.runs.get(id)).status,'interrupted');
- await assert.rejects(()=>f.database.runAsync('INSERT INTO running_points(run_id,sequence,segment,timestamp,latitude,longitude,accuracy) VALUES(?,1,0,2,0,0,1)',id));
+ await assert.rejects(()=>f.database.runAsync('INSERT INTO running_points(run_id,sequence,segment,timestamp,latitude,longitude,accuracy) VALUES(?,1,0,?,0,0,1)',id,at+1));
  await store.runs.transition(id,'completed');assert.equal((await store.runs.get(id)).status,'completed');
  const status={owner,policy,scopes:[{scope:'running',state:'active',policy_id:policy.id,revision:9,erase_before:100,erasing:false}]};
  await store.locationConsent.apply(status);
  await f.database.runAsync("INSERT INTO sync_deletions(owner_id,kind,id,remote_version) VALUES(?,'run',?,1)",owner,'f'.repeat(32));
  await store.locationConsent.apply(status);assert.ok(await f.database.getFirstAsync('SELECT id FROM sync_deletions WHERE id=?','f'.repeat(32)));
 }finally{await f.database.closeAsync();}});
+
+test('location evidence uses no GPS values, deduplicates, and expires at six calendar months',async()=>{
+ const f=fixture();try{
+  await f.controller.request('current');
+  await f.controller.request('running');
+  const {locationConsent:repo,runs}=await f.get(), lookup='1'.repeat(32), preparation='2'.repeat(32);
+  const at=Date.UTC(2026,7,31,12);
+  await repo.record(owner,lookup,'lookup',at);
+  await repo.record(owner,lookup,'lookup',at);
+  await repo.record(owner,preparation,'preparation',Date.now());
+  const run=await runs.start();
+  const fix={timestamp:Date.now(),latitude:37,longitude:127,accuracy:4};
+  await runs.append([fix]);
+  await runs.append([fix]);
+  const rows=await repo.evidence(owner,at);
+  assert.deepEqual(rows.map(x=>x.purpose).sort(),['lookup','preparation','tracking']);
+  assert.deepEqual(Object.keys(rows[0]).sort(),['event_id','occurred_at','purpose','revision','scope']);
+  await repo.markEvidence(owner,lookup,true);
+  assert.ok(!(await repo.evidence(owner,at)).some(x=>x.event_id===lookup));
+  const cutoff=Date.UTC(2027,1,28,12);
+  await repo.purgeEvidence(cutoff-1);
+  assert.ok(await f.database.getFirstAsync('SELECT event_id FROM location_use_evidence WHERE event_id=?',lookup));
+  await repo.purgeEvidence(cutoff);
+  assert.equal(await f.database.getFirstAsync('SELECT event_id FROM location_use_evidence WHERE event_id=?',lookup),null);
+ }finally{await f.database.closeAsync();}
+});
+
+test('location withdrawal deletes only the matching scope and never restores a revoked queued event',async()=>{
+ const f=fixture();try{
+  await f.controller.request('current');await f.controller.request('running');
+  const repo=(await f.get()).locationConsent,at=Date.now();
+  await repo.record(owner,'3'.repeat(32),'lookup',at);
+  await repo.record(owner,'4'.repeat(32),'preparation',at);
+  await repo.apply({owner,policy,scopes:[{scope:'current',state:'active',policy_id:policy.id,revision:3,
+   erasing:false,erase_before:0,audit_revoked_revision:2}]});
+  assert.deepEqual((await repo.evidence(owner,at)).map(x=>x.scope),['running']);
+  await repo.record(owner,'5'.repeat(32),'lookup',at);
+  await f.controller.change('running','revoke');
+  assert.deepEqual((await repo.evidence(owner,at)).map(x=>x.scope),['current']);
+  f.account('22222222-2222-4222-8222-222222222222');
+  await assert.rejects(repo.evidence(owner,at));
+ }finally{await f.database.closeAsync();}
+});

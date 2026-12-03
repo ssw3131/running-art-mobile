@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createClient } from '@supabase/supabase-js';
+import { createClient, FunctionsHttpError } from '@supabase/supabase-js';
 import { createMembershipController } from '../src/modules/membership/controller.ts';
 import { createMembershipRemote } from '../src/modules/membership/remote.ts';
 import { membershipAccess } from '../src/modules/membership/access.ts';
@@ -213,4 +213,31 @@ test('consent receipt with failed latest-policy lookup stays behind the gate unt
   assert.equal(f.controller.getSnapshot().membership.owner, A);
   f.remote.policy = async () => policy; await f.controller.retryPolicy();
   assert.equal(f.controller.getSnapshot().status, 'complete');
+});
+
+test('signup shows the server cooldown in Korean time and writes no profile or consent until retry', async () => {
+  const availableAt = '2026-12-09T14:30:01.000Z';
+  let blocked = true;
+  const functions = { async invoke(name, options) {
+    assert.equal(name, 'usage');
+    assert.deepEqual(options.body, { action: 'signup_identity' });
+    return blocked
+      ? { error: new FunctionsHttpError(Response.json({ error: 'rejoin_cooldown', availableAt }, { status: 409 })) }
+      : { data: { owner: A }, error: null };
+  } };
+  const { verifySignupIdentity } = createMembershipRemote({}, functions);
+  const f = fixture({ remote: { verifySignupIdentity } });
+  f.controller.start();
+  await tick();
+  let saved = 0;
+  const save = async () => { saved++; return true; };
+  assert.equal(await f.controller.accept(input, save), false);
+  assert.match(f.controller.getSnapshot().message, /2026년 12월 9일.*11:31.*한국 시간/);
+  assert.equal(saved, 0);
+  assert.equal(f.calls.length, 0);
+  assert.equal(f.controller.getSnapshot().busy, false);
+  blocked = false;
+  assert.equal(await f.controller.accept(input, save), true);
+  assert.equal(saved, 1);
+  assert.equal(f.calls.length, 1);
 });

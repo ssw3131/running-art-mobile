@@ -25,5 +25,5 @@ Deno.serve(async request => {
       ...init, signal: init?.signal ? AbortSignal.any([init.signal, deadline]) : deadline,
     }) },
   });
-  return createDeletionHandler(createDeletionBackend(admin), createDeletionReceipts(receiptKey, url))(request);
+  return createDeletionHandler(createDeletionBackend(admin, Deno.env.get('USAGE_IDENTITY_HMAC_KEY') ?? ''), createDeletionReceipts(receiptKey, url))(request);
 });

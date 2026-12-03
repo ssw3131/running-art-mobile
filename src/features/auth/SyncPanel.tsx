@@ -24,8 +24,10 @@ export function SyncPanel({ colors = lightAccountColors }: { colors?: AccountCol
   return <View style={styles.card}>
     <Text style={styles.title}>개인 기록 동기화</Text>
     <Text style={styles.body}>코스와 러닝은 먼저 기기에 저장합니다. 동기화를 켜면 앱 사용 중 인터넷이 연결될 때 전송을 다시 시도합니다.</Text>
+    <Text style={styles.body}>동기화를 꺼도 삭제 요청은 인터넷에 연결되면 서버에 반영됩니다.</Text>
     {status&&<>
       <Text testID="sync-status" style={styles.body}>{status.enabled?'동기화 켜짐':'동기화 꺼짐'} · 전송 대기 {status.pending}건</Text>
+      {!!status.pendingDeletes&&<Text style={styles.body}>서버 삭제 대기 {status.pendingDeletes}건</Text>}
       <Text style={styles.body}>{status.lastSuccess?`마지막 완료: ${new Date(status.lastSuccess).toLocaleString('ko-KR')}`:'아직 서버에 동기화를 완료하지 않았습니다.'}</Text>
       {status.enabled ? <>
         {button('지금 동기화',()=>{void personalSync.sync();},'sync-now')}

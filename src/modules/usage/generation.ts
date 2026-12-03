@@ -11,9 +11,15 @@ export function meteredGeneration(remote: (id:string)=>RemoteCalculation, access
     const id = previous?.id ?? access.uuid();
     if (signal.aborted) throw new CalculationCancelled();
     await journal.write(id,json,previous?.result_json ?? null);
+    const rejectExpired = async (operation: Awaited<ReturnType<UsageAccess['command']>>) => {
+      if (!operation?.resultExpired) return;
+      await journal.clear(id);
+      throw new AllowanceError('이전 생성 결과의 보관 기간이 지났어요. 다시 생성해 주세요.');
+    };
     let accepting = false;
     try {
       const existing = previous ? await access.command('read',{id}) : null;
+      await rejectExpired(existing);
       if (existing?.state === 'cancelled') { await journal.clear(id); throw new AllowanceError('이전 생성이 취소됐어요. 다시 생성해 주세요.'); }
       const value = previous?.result_json ? parseComputeResponse(JSON.parse(previous.result_json),request)
         : existing?.result ? parseComputeResponse(existing.result,request) : await remote(id)(input,signal,refresh,progress);
@@ -22,6 +28,7 @@ export function meteredGeneration(remote: (id:string)=>RemoteCalculation, access
       if (signal.aborted) throw new CalculationCancelled();
       accepting = true;
       const committed = assertAllowed(await access.command('commit',{id}));
+      await rejectExpired(committed);
       if (committed.state !== 'committed') throw new AllowanceError('생성 결과 확인 중이에요. 다시 복원해 주세요.');
       if (signal.aborted) throw new CalculationCancelled();
       // Keep the receipt until the UI has actually rendered the result. A

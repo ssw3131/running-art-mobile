@@ -71,6 +71,16 @@ export default function RootLayout() {
     return () => { links.remove(); lifecycle.remove(); authentication.setActive(false);personalSync.setActive(false); };
   }, []);
   useEffect(() => {
+    if (Platform.OS !== 'android' || !auth.ready) return;
+    const reconcile = () => {
+      if (AppState.currentState === 'active') void accountWithdrawal.reconcileDevices().catch(() => undefined);
+    };
+    reconcile();
+    const timer = setInterval(reconcile, 30000);
+    const listener = AppState.addEventListener('change', reconcile);
+    return () => { clearInterval(timer); listener.remove(); };
+  }, [auth.ready, ownerId]);
+  useEffect(() => {
     if (Platform.OS !== 'android' || !auth.ready || !auth.account) return;
     let mounted = true;
     const recover = () => { void running.monitor().then(() => { if (mounted) setRecovery({ scope: recoveryScope, message: '' }); }).catch(error => { if (mounted) setRecovery({ scope: recoveryScope, message: runErrorMessage(error) }); }); };

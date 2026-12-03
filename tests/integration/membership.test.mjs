@@ -36,6 +36,8 @@ test('DB-SIGNUP-01: real Auth pending state, concurrent RPC receipt, account iso
     p_owner: users[0], p_policy_id: policyId, p_terms: true, p_privacy: true, p_request_id: request.requestId,
   });
   assert.equal(legacy.error?.message, 'Age confirmation required');
+  await assert.rejects(remote.accept(request), error => error.message === 'signup_identity_required');
+  assert.equal((await admin.rpc('bind_usage_subject', { p_owner: users[0], p_hashes: [await purchaseTokenHash(users[0])] })).error, null);
   const results = await Promise.all([remote.accept(request), remote.accept(request), remote.accept({ ...request, requestId: randomUUID() })]);
   assert.deepEqual(results[0], results[1], 'concurrent requests return one receipt');
   assert.deepEqual(results[0], results[2], 'two devices receive the same signup time');
@@ -81,8 +83,8 @@ test('DB-BILLING-02: concurrent test grants and last-credit reservations use ind
   assert.equal(error, null);
   owner = account.user.id;
   assert.equal((await client.auth.signInWithPassword({ email, password })).error, null);
-  await createMembershipRemote(client).accept({ owner, policyId, terms: true, privacy: true, ageConfirmed: true, requestId: randomUUID() });
   const subject = await rpc('bind_usage_subject', { p_owner: owner, p_hashes: [await purchaseTokenHash(owner)] });
+  await createMembershipRemote(client).accept({ owner, policyId, terms: true, privacy: true, ageConfirmed: true, requestId: randomUUID() });
   const fingerprint = await purchaseTokenHash(randomUUID());
   const purchase = {
     p_owner: owner, p_token_hash: fingerprint, p_account_id: await billingAccountId(owner, 'isolated-concurrent-test-purchase-key'),

@@ -56,6 +56,9 @@ try {
   console.log('PASS: existing member retains original signup with unknown age confirmation');
   await db.query('delete from auth.users where id=$1', [legacyOwner]);
   await db.exec("delete from public.membership_policies where id='qa-legacy'");
+  for (const migration of ['20261024120000_usage_allowances.sql', '20261202113000_usage_retention.sql', '20261202113200_social_rejoin_cooldown.sql']) {
+    await db.exec(await readFile(new URL(`../../supabase/migrations/${migration}`, import.meta.url), 'utf8'));
+  }
   const signupResults = await db.exec(await readFile(new URL('../../supabase/tests/membership.sql', import.meta.url), 'utf8'));
   const signupReport = signupResults.flatMap(r => r.rows).find(r => r.membership_verification)?.membership_verification;
   assert.ok(signupReport?.startsWith('PASS:')); console.log(signupReport);

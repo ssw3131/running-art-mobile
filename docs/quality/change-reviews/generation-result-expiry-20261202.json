@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "src/modules/usage/generation.ts",
+    "src/modules/usage/model.ts",
+    "supabase/migrations/20261202113300_generation_result_expiry.sql",
+    "supabase/migrations/20261202113400_schedule_generation_result_expiry.sql",
+    "supabase/tests/database/policies.test.sql",
+    "tests/archive-usage.test.mjs",
+    "tests/play-test-grants.test.mjs"
+  ],
+  "behavior": "changed",
+  "decision": "다시 받기 위한 임시 코스 생성 결과를 생성 확정 후 24시간에 만료한다.",
+  "before": "생성 확정 시 만료 시각은 설정됐지만 응답과 예약 정리에 적용되지 않았다.",
+  "after": "만료 즉시 응답을 차단하고 예약 정리로 결과 데이터만 비운다. 앱은 복구 캐시의 만료를 안내한다.",
+  "invariants": ["저장한 코스와 이용량 차감 및 중복 방지 이력을 유지한다."],
+  "tests": [
+    {"path":"tests/play-test-grants.test.mjs","reason":"격리 DB에서 24시간 만료, 전체 재시도 응답, 결과 정리, 저장 코스와 차감 내역을 검증한다."},
+    {"path":"tests/archive-usage.test.mjs","reason":"앱이 만료된 응답과 로컬 복구 결과를 사용하지 않는지 검증한다."}
+  ],
+  "visual": {"status":"not-applicable","reason":"기존 오류 안내 영역에 만료 안내만 추가한다."},
+  "native": "기존 오류 표시 경로를 사용한다."
+}

@@ -16,7 +16,6 @@ import { createAuthController } from '../src/modules/auth/controller.ts';
 
 const A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const snapshot = { schemaVersion: 1, engineVersion: '0.2', source: 'osm', shape: 'heart', origin: { lat: 0, lng: 0 }, targetKm: 1, lengthKm: 1, score: 90, route: [[0, 0], [0.001, 0]], target: [[0, 0], [0.001, 0]] };
-const content = row => Object.fromEntries(Object.entries(row).filter(([key]) => !['owner_id', 'remote_version', 'dirty', 'mutation_id'].includes(key)));
 async function fixture(t, options = {}) {
   const hooks = {}, db = openSqlite(':memory:', hooks); t.after(() => db.closeAsync());
   await migrateDatabase(db, options.v6 ? migrations.slice(0, 6) : migrations);
@@ -85,32 +84,25 @@ test('v7 migration keeps nonempty v6 records, GPS, preferences and sync metadata
   for (const name of tables) assert.deepEqual(await f.db.getAllAsync(`SELECT * FROM ${name}`), before[name]);
 });
 
-test('confirmed server deletion retains all course/run content and GPS as guests, preserving other owners and guest settings', async t => {
+test('confirmed deletion purges this owner including GPS with foreign keys off, while guests and other owners survive', async t => {
   const f = await fixture(t), original = await f.seed(), points = await f.db.getAllAsync('SELECT * FROM running_points');
+  await f.db.execAsync('PRAGMA foreign_keys=OFF');
   const c = f.controller(); await c.begin();
   assert.equal(c.getSnapshot().complete, true); assert.equal(f.exists(), false); assert.equal(f.owner(), '');
   for (const [person, values] of Object.entries(original)) for (const [kind, old] of Object.entries(values)) {
     const row = await f.db.getFirstAsync(`SELECT * FROM ${kind === 'course' ? 'saved_courses' : 'running_sessions'} WHERE id=?`, old.id);
-    if (person === A) { assert.deepEqual(content(row), content(old)); assert.equal(row.owner_id, ''); assert.equal(row.remote_version, 0); assert.equal(row.dirty, 1); }
-    else assert.deepEqual(row, old);
+    assert.deepEqual(row, person === A ? null : old);
   }
-  assert.deepEqual(await f.db.getAllAsync('SELECT * FROM running_points'), points);
-  assert.equal((await f.account.preferences()).theme, 'light', 'previous guest preference wins');
-  assert.equal((await f.db.getFirstAsync('SELECT preferences_json FROM account_preferences WHERE owner_id=?', A)).preferences_json.includes('dark'), true);
+  assert.deepEqual(await f.db.getAllAsync('SELECT * FROM running_points'), points.filter(row => row.run_id !== original[A].run.id));
+  assert.equal(await f.db.getFirstAsync('SELECT run_id FROM run_activity_history WHERE run_id=?', original[A].run.id), null);
+  assert.equal(await f.db.getFirstAsync('SELECT id FROM sync_deletions WHERE owner_id=?', A), null);
+  assert.equal((await f.account.preferences()).theme, 'light');
+  assert.equal(await f.db.getFirstAsync('SELECT preferences_json FROM account_preferences WHERE owner_id=?', A), null);
   assert.equal((await f.db.getFirstAsync('SELECT count(*) n FROM storage_test_notes')).n, 1);
-  assert.equal(f.secure.size, 0); assert.equal((await f.courses.list()).length, 2);
-  assert.equal((await f.courses.get(original[A].course.id)).name, '탈퇴 전 코스');
-  assert.equal((await f.runs.get(original[A].run.id)).courseOutcome, 'finished');
-  assert.deepEqual(await f.runs.points(original[A].run.id), points.filter(p => p.run_id === original[A].run.id).map(({ run_id, ...point }) => point));
-  assert.equal((await f.runs.guidance(original[A].run.id)).course.id, original[A].course.id, 'retained course-linked run opens as a guest');
-  const after = await f.db.getAllAsync('SELECT * FROM saved_courses'); await f.repository.retainAsGuest(A);
+  assert.equal(f.secure.size, 0); assert.equal((await f.courses.list()).length, 1);
+  const after = await f.db.getAllAsync('SELECT * FROM saved_courses'); await f.repository.purgeConfirmed(A);
   assert.deepEqual(await f.db.getAllAsync('SELECT * FROM saved_courses'), after, 'retry is idempotent');
-  f.setOwner(B); await f.sync.enable(B, false); assert.equal((await f.courses.list()).length, 1, 'no automatic guest claim');
-});
-
-test('former account preferences become guest defaults only when no guest settings exist', async t => {
-  const f = await fixture(t); await f.account.savePreferences({ ...defaultAccountPreferences, theme: 'dark' });
-  await f.controller().begin(); assert.equal((await f.account.preferences()).theme, 'dark');
+  f.setOwner(B); await f.sync.enable(B, false); assert.equal((await f.courses.list()).length, 1);
 });
 
 test('an in-progress run prevents any destructive request and can finish before retry', async t => {
@@ -129,12 +121,15 @@ test('pending deletion blocks late sync writes, manual enable and new running re
   f.setOwner(B); await f.sync.enable(B, false); assert.equal((await f.sync.status(B)).enabled, true);
 });
 
-test('SQLite failure rolls all retention changes back and later retry keeps every row', async t => {
+test('SQLite failure rolls all deletions back and can retry after the server receipt expires', async t => {
   const f = await fixture(t); await f.seed(); const before = await f.db.getAllAsync('SELECT * FROM saved_courses');
-  let fail = true; f.hooks.afterRun = sql => { if (fail && sql.startsWith('UPDATE running_sessions SET owner_id')) throw new Error('Disk full'); };
+  let fail = true; f.hooks.afterRun = sql => { if (fail && sql.startsWith('DELETE FROM running_sessions')) throw new Error('Disk full'); };
   const c = f.controller(); await c.begin(); assert.equal(f.exists(), false); assert.equal(c.getSnapshot().complete, false);
   assert.deepEqual(await f.db.getAllAsync('SELECT * FROM saved_courses'), before); assert.ok(f.secure.has(WITHDRAWAL_KEY));
-  fail = false; f.setOwner(''); await c.resume(); assert.equal(c.getSnapshot().complete, true);
+  fail = false; f.setOwner(''); f.setTime(100_000_000); f.faults.network = true;
+  await f.controller().resume();
+  assert.equal((await f.repository.state(A)).purged_at, 100_000_000);
+  assert.equal(await f.db.getFirstAsync('SELECT id FROM saved_courses WHERE owner_id=?', A), null);
 });
 
 test('response loss and session expiry recover via signed status after process recreation', async t => {
@@ -177,8 +172,9 @@ test('another logged-in account cannot continue deletion, but confirmed recovery
   assert.equal((await f.courses.list()).length, 1);
 });
 
-test('expired receipt without a live account keeps data and never guesses completion', async t => {
+test('expired receipt without a live account or device proof keeps data and never guesses completion', async t => {
   const f = await fixture(t); await f.seed(); f.faults.lost = true; await f.controller().begin();
+  f.secure.delete(`runpen.withdrawal.device.${A}`);
   f.setTime(100_000_000); const c = f.controller(); await c.resume();
   assert.equal(c.getSnapshot().complete, false); assert.match(c.getSnapshot().message, /기간/);
   assert.equal((await f.db.getFirstAsync('SELECT count(*) n FROM saved_courses WHERE owner_id=?', A)).n, 1);
@@ -190,17 +186,17 @@ test('same live account renews an expired receipt and persists it before continu
   assert.equal(c.getSnapshot().complete, true); assert.equal(f.calls.filter(v => v === 'prepare').length, 2); assert.ok(old);
 });
 
-test('session/secure cleanup retries use durable retained state even after receipt expiry', async t => {
+test('session/secure cleanup retries use durable purge state even after receipt expiry', async t => {
   for (const failure of ['logout', 'cleanup']) {
     const f = await fixture(t); await f.seed(); f.faults[failure] = true; await f.controller().begin();
-    const before = await f.db.getAllAsync('SELECT * FROM saved_courses'); assert.ok((await f.repository.state(A)).retained_at);
+    const before = await f.db.getAllAsync('SELECT * FROM saved_courses'); assert.ok((await f.repository.state(A)).purged_at);
     f.faults[failure] = false; f.setTime(100_000_000); f.faults.network = true;
     const c = f.controller(); await c.resume(); assert.equal(c.getSnapshot().complete, true); assert.deepEqual(await f.db.getAllAsync('SELECT * FROM saved_courses'), before);
   }
 });
 
 test('missing local intent/marker and malformed secure state cannot transfer someone else’s data', async t => {
-  const f = await fixture(t); await f.seed(); await assert.rejects(f.repository.retainAsGuest(A), /요청/);
+  const f = await fixture(t); await f.seed(); await assert.rejects(f.repository.purgeConfirmed(A), /정보/);
   for (const raw of ['bad json', '{}', JSON.stringify({ version: 1, owner: B })]) {
     f.secure.set(WITHDRAWAL_KEY, raw); const c = f.controller(); await c.begin(); assert.equal(c.getSnapshot().ready, false);
   }
@@ -226,4 +222,45 @@ test('auth account operation serializes profile/logout and only clears the delet
   session = { user: { id: B, user_metadata: {} } }; listener('SIGNED_IN', session);
   await controller.clearDeletedSession(A); assert.equal(controller.getSnapshot().account.id, B); assert.equal(logouts, 0);
   await controller.clearDeletedSession(B); assert.equal(controller.getSnapshot().account, null); assert.equal(logouts, 1);
+});
+
+test('another enrolled device purges after reconnect without a live session and preserves local guest and other account data', async t => {
+  const device = await fixture(t), original = await device.seed();
+  const watcher = device.controller();
+  await watcher.reconcileDevices();
+  const proof = device.secure.get(`runpen.withdrawal.device.${A}`);
+  assert.ok(proof);
+  assert.equal(await device.repository.state(A), null, 'provisioning is not a deletion request');
+  device.setOwner('');
+  device.faults.network = true;
+  await device.backend.deleteUser();
+  await watcher.reconcileDevices();
+  assert.ok(await device.db.getFirstAsync('SELECT id FROM saved_courses WHERE id=?', original[A].course.id));
+  device.setTime(500_000_000); // Device status proof is distinct from the short withdrawal receipt.
+  device.faults.network = false;
+  device.faults.response = () => Response.json({ state: 'deleted', owner: B });
+  await watcher.reconcileDevices();
+  assert.ok(await device.db.getFirstAsync('SELECT id FROM saved_courses WHERE id=?', original[A].course.id));
+  device.faults.response = undefined;
+  device.setOwner(B);
+  await watcher.reconcileDevices();
+  assert.equal(await device.db.getFirstAsync('SELECT id FROM saved_courses WHERE id=?', original[A].course.id), null);
+  assert.ok(await device.db.getFirstAsync('SELECT id FROM saved_courses WHERE id=?', original[B].course.id));
+  assert.ok(await device.db.getFirstAsync('SELECT id FROM saved_courses WHERE id=?', original[''].course.id));
+  assert.equal(device.owner(), B);
+  assert.ok((await device.repository.state(A)).purged_at);
+  assert.equal(device.secure.has(`runpen.withdrawal.device.${A}`), false);
+  device.setOwner(A);
+  await assert.rejects(device.sync.enable(A,true), /탈퇴/);
+  await assert.rejects(device.courses.save({...snapshot,score:70},'다시 저장'), /withdrawal/);
+});
+
+test('device proof can confirm deletion after a lost response and expired primary receipt', async t => {
+  const f = await fixture(t); await f.seed(); f.faults.lost = true;
+  await f.controller().begin();
+  f.setTime(100_000_000);
+  const restarted = f.controller();
+  await restarted.resume();
+  assert.equal(restarted.getSnapshot().complete, true);
+  assert.equal(await f.db.getFirstAsync('SELECT id FROM saved_courses WHERE owner_id=?', A), null);
 });

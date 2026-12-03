@@ -4,6 +4,7 @@ import { mkdtempSync, mkdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { openSqlite } from './helpers/sqlite.mjs';
 import { migrateDatabase, migrations } from '../src/modules/storage/migrations.ts';
+import { createStorageClient } from '../src/modules/storage/client.ts';
 import { createRunRepository } from '../src/modules/running/repository.ts';
 import { distanceMeters, durationLabel, paceLabel } from '../src/modules/running/model.ts';
 
@@ -112,4 +113,60 @@ test('delete removes GPS points even on a connection with foreign keys disabled'
   await repo.append([fix(0), fix(5)]); await repo.transition(run.id, 'completed');
   await db.execAsync('PRAGMA foreign_keys=OFF'); await repo.remove(run.id);
   assert.equal((await db.getFirstAsync('SELECT count(*) AS n FROM running_points')).n, 0);
+});
+
+test('unfinished run expires at seven days and does not remove completed runs or enqueue remote deletion', async t => {
+  const { db } = await fixture(t);
+  const repo = createRunRepository(db, () => clock, () => 'retention-owner');
+  let clock = BASE;
+  const completed = await repo.start();
+  await repo.append([fix(0)]);
+  await repo.transition(completed.id, 'completed');
+  const unfinished = await repo.start();
+  await repo.append([fix(0)]);
+  await repo.transition(unfinished.id, 'paused');
+  await db.execAsync('PRAGMA foreign_keys=OFF');
+  clock = BASE + 7 * 86400000 - 1;
+  assert.equal((await repo.active()).id, unfinished.id);
+  clock++;
+  await assert.rejects(repo.transition(unfinished.id, 'running'), /보관 기간이 지나/);
+  assert.equal(await repo.active(), null);
+  assert.equal((await repo.points(completed.id)).length, 1);
+  assert.equal(await db.getFirstAsync('SELECT run_id FROM running_points WHERE run_id=?', unfinished.id), null);
+  assert.equal(await db.getFirstAsync('SELECT run_id FROM run_activity_history WHERE run_id=?', unfinished.id), null);
+  assert.equal(await db.getFirstAsync('SELECT id FROM sync_deletions WHERE id=?', unfinished.id), null);
+});
+
+test('cold storage open removes a stale running session and leaves saved courses intact', async t => {
+  const { db, repo } = await fixture(t);
+  const abandoned = await repo.start();
+  await repo.append([fix(0)]);
+  assert.equal((await repo.active()).status, 'running');
+  const old = Date.now() - 8 * 86400000;
+  await db.runAsync('UPDATE running_sessions SET started_at=?,checkpoint_at=?,last_timestamp=? WHERE id=?', old,old,old,abandoned.id);
+  await db.runAsync(`INSERT INTO saved_courses(id,name,source,shape,target_km,length_km,score,snapshot_json,snapshot_hash,created_at,updated_at)
+    VALUES(?,'saved','osm','heart',5,5,90,'{}',?,?,?)`, 'a'.repeat(32),'b'.repeat(64),old,old);
+  assert.equal((await repo.active()).id, abandoned.id, 'cleanup in a live process cannot delete an active recording');
+  const getStorage = createStorageClient(async () => db);
+  assert.equal(await (await getStorage()).runs.active(), null);
+  assert.equal(await db.getFirstAsync('SELECT run_id FROM running_points WHERE run_id=?', abandoned.id), null);
+  assert.equal((await db.getFirstAsync('SELECT count(*) AS n FROM saved_courses')).n, 1);
+});
+
+test('recovery does not refresh the last recorded time and cleanup rolls back on a partial failure', async t => {
+  let fail = false;
+  const { db, repo, time } = await fixture(t, { afterRun(sql) {
+    if (fail && sql.startsWith('DELETE FROM run_activity_history')) throw new Error('simulated write failure');
+  } });
+  const run = await repo.start();
+  await repo.append([fix(0)]);
+  time(6 * 86400);
+  assert.equal((await repo.transition(run.id, 'interrupted')).checkpointAt, BASE);
+  time(7 * 86400);
+  fail = true;
+  await assert.rejects(repo.active(), /simulated write failure/);
+  assert.equal((await repo.points(run.id)).length, 1);
+  fail = false;
+  assert.equal(await repo.active(), null);
+  assert.equal(await db.getFirstAsync('SELECT run_id FROM running_points WHERE run_id=?', run.id), null);
 });

@@ -147,7 +147,7 @@ export function createAuthController(deps: {
       const restored = await auth.getSession();
       if (restored.error || restored.data.session?.user.id === owner) throw new Error('Deleted session remains');
       acceptSession(restored.data.session);
-      update({ message: '탈퇴가 완료되었어요. 기기의 코스와 러닝 기록은 보관했습니다.' });
+      update({ message: '탈퇴가 완료되었어요. 이 기기에서 해당 계정의 기록을 삭제했습니다.' });
     },
     setActive: (active: boolean) => {
       const operation = active ? auth?.startAutoRefresh() : auth?.stopAutoRefresh();

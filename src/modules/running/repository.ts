@@ -11,6 +11,7 @@ import { inheritActivity, writeActivityHistory } from './activity-history.ts';
 import { restoreRunCheckpoint } from './restore-checkpoint.ts';
 import { recordedPaths } from './recorded-paths.ts';
 import type { SimulationContinuation } from './simulation.ts';
+import { logLocationEvidence } from '../location-consent/evidence.ts';
 import { defaultAccountPreferences, validatePreferences } from '../account/model.ts';
 
 export const columns = `id,status,started_at AS startedAt,ended_at AS endedAt,active_ms AS activeMs,
@@ -24,6 +25,28 @@ async function read(tx: SqlExecutor, id: string, owner: string) {
   if (!run) throw new RunError('러닝 기록을 찾을 수 없어요.');
   return run;
 }
+const abandonedRunAgeMs = 7 * 24 * 60 * 60 * 1000;
+const lastRunRecord = 'max(started_at,checkpoint_at,last_timestamp)';
+
+async function purgeAbandonedRuns(tx: SqlExecutor, at: number, includeRunning = false) {
+  // Only a cold storage open can treat a persisted running row as abandoned.
+  const rows = await tx.getAllAsync<{ id: string; owner_id: string }>(`
+    SELECT id,owner_id FROM running_sessions
+    WHERE status!='completed' AND (?=1 OR status!='running')
+      AND ${lastRunRecord}<=?
+  `, Number(includeRunning), at - abandonedRunAgeMs);
+  for (const { id, owner_id } of rows) {
+    // Expo can use a separate connection with foreign_keys disabled.
+    await tx.runAsync('DELETE FROM running_points WHERE run_id=?', id);
+    await tx.runAsync('DELETE FROM run_activity_history WHERE run_id=?', id);
+    await tx.runAsync('DELETE FROM achievement_regions WHERE run_id=?', id);
+    await tx.runAsync('DELETE FROM running_sessions WHERE id=?', id);
+    // Unfinished runs are local only. Drop the generic delete trigger's tombstone.
+    await tx.runAsync("DELETE FROM sync_deletions WHERE owner_id=? AND kind='run' AND id=?", owner_id, id);
+  }
+  return rows;
+}
+
 export function createRunRepository(db: StorageDatabase, now = Date.now, scope: OwnerScope = guestScope) {
   db = serialDatabase(db);
   let tail: Promise<unknown> = Promise.resolve();
@@ -89,7 +112,14 @@ export function createRunRepository(db: StorageDatabase, now = Date.now, scope: 
       engine.setNavigation(plan,error);
       await tx.runAsync('UPDATE running_sessions SET guidance_json=? WHERE id=?',JSON.stringify(engine.checkpoint()),id);
     }),
-    active: () => queue(() => db.getFirstAsync<Run>(`SELECT ${columns} FROM running_sessions WHERE status!='completed' AND owner_id=? LIMIT 1`, scope())),
+    purgeAbandonedOnOpen: () => transaction(async tx => { await purgeAbandonedRuns(tx, now(), true); }),
+    active: () => queue(async () => {
+      const at = now();
+      if (await db.getFirstAsync(`SELECT id FROM running_sessions WHERE status IN ('paused','interrupted') AND ${lastRunRecord}<=?`, at - abandonedRunAgeMs)) {
+        await db.withExclusiveTransactionAsync(async tx => { await purgeAbandonedRuns(tx, at); });
+      }
+      return db.getFirstAsync<Run>(`SELECT ${columns} FROM running_sessions WHERE status!='completed' AND owner_id=? LIMIT 1`, scope());
+    }),
     get: (id: string) => queue(() => read(db, id, scope())),
     renameCourseRecord:(id:string,name:string)=>transaction(async tx=>{
       const owner=scope(),run=await read(tx,id,owner);
@@ -112,6 +142,7 @@ export function createRunRepository(db: StorageDatabase, now = Date.now, scope: 
       return db.getAllAsync<Run>(`SELECT ${columns} FROM running_sessions WHERE owner_id=? ORDER BY started_at DESC,id DESC LIMIT ? OFFSET ?`, scope(), limit, offset);
     }),
     start: (courseId?: string, initialFix?: Fix) => transaction(async tx => {
+      await purgeAbandonedRuns(tx, now());
       if (await tx.getFirstAsync("SELECT id FROM running_sessions WHERE status!='completed'")) throw new RunError('진행 중인 러닝을 먼저 재개하거나 종료해 주세요.');
       const at = now();
       const row = await tx.getFirstAsync<{ id: string }>('SELECT lower(hex(randomblob(16))) AS id');
@@ -152,18 +183,23 @@ export function createRunRepository(db: StorageDatabase, now = Date.now, scope: 
       return read(tx, row.id, owner);
     }),
     append: (fixes: readonly Fix[]) => transaction(async tx => {
-      const run = await tx.getFirstAsync<Run>(`SELECT ${columns} FROM running_sessions WHERE status='running' AND owner_id=?`, scope());
+      const owner=scope();
+      const run = await tx.getFirstAsync<Run>(`SELECT ${columns} FROM running_sessions WHERE status='running' AND owner_id=?`, owner);
       if (!run) return { events: [] as GuidanceEvent[], paused: false, voice: false };
       const at = now();
       const saved = run.courseId ? readRunGuidance((await tx.getFirstAsync<GuidanceRow>(`SELECT ${guidanceColumns} FROM running_sessions WHERE id=?`, run.id))!) : null;
       const engine = saved ? createRunGuidance(saved.course.snapshot.route, saved.checkpoint) : null;
       const events: GuidanceEvent[] = [];
       let arrivedAt: number | null = null;
+      let observedLocation = false;
       let last = await tx.getFirstAsync<RunPoint>(`SELECT ${pointColumns} FROM running_points WHERE run_id=? ORDER BY sequence DESC LIMIT 1`, run.id);
       // Sort a copied batch; duplicates/late deliveries are excluded by the persisted timestamp fence.
       for (const fix of [...fixes].sort((a, b) => a.timestamp - b.timestamp)) {
         const result = classifyFix(run, last, fix, at);
         if (result.kind === 'ignore') continue;
+        if (Number.isFinite(fix.latitude) && Math.abs(fix.latitude)<=90 &&
+            Number.isFinite(fix.longitude) && Math.abs(fix.longitude)<=180 &&
+            fix.timestamp<=at+5000) observedLocation = true;
         // Guidance sees stationary fixes and poor-accuracy reports too. Only
         // record distance uses the jitter filter; future/old samples cannot guide.
         if (engine && fix.timestamp <= at && at - fix.timestamp <= 60000) {
@@ -181,6 +217,7 @@ export function createRunRepository(db: StorageDatabase, now = Date.now, scope: 
           run.id, last.sequence, last.segment, last.timestamp, last.latitude, last.longitude, last.accuracy);
         if (arrivedAt !== null) break;
       }
+      if (observedLocation && owner) await logLocationEvidence(tx,owner,run.id,'tracking',at);
       const checkpointAt = arrivedAt === null ? at : Math.max(run.checkpointAt, arrivedAt);
       await tx.runAsync(`UPDATE running_sessions SET active_ms=?,checkpoint_at=?,distance_m=?,point_count=?,rejected_count=?,
         last_timestamp=?,segment=?,break_pending=? WHERE id=?`, elapsedMs(run, checkpointAt), Math.max(checkpointAt, run.checkpointAt), run.distanceM,
@@ -196,32 +233,41 @@ export function createRunRepository(db: StorageDatabase, now = Date.now, scope: 
       const run = await read(tx, id, scope()), at = now();
       if (run.status === 'running') await tx.runAsync('UPDATE running_sessions SET active_ms=?,checkpoint_at=? WHERE id=?', elapsedMs(run, at), Math.max(at, run.checkpointAt), run.id);
     }),
-    transition: (id: string, status: RunStatus, reason: string | null = null) => transaction(async tx => {
-      const run = await read(tx, id, scope()), at = Math.max(now(), run.checkpointAt);
-      if (run.status === 'completed') { if (status === 'completed') return run; throw new RunError('이미 종료한 러닝이에요.'); }
-      if (status === run.status) return run;
-      if (status === 'running' && run.status !== 'paused' && run.status !== 'interrupted') throw new RunError('재개할 수 없는 상태예요.');
-      if (run.courseId) {
-        const saved = readRunGuidance((await tx.getFirstAsync<GuidanceRow>(`SELECT ${guidanceColumns} FROM running_sessions WHERE id=?`, id))!)!;
-        if (status === 'running') {
-          const engine = createRunGuidance(saved.course.snapshot.route, saved.checkpoint); engine.resume();
-          await tx.runAsync("UPDATE running_sessions SET guidance_json=?,course_outcome='active' WHERE id=?", JSON.stringify(engine.checkpoint()), id);
-        } else if (status === 'completed') {
-          await tx.runAsync('UPDATE running_sessions SET course_outcome=? WHERE id=?', run.courseOutcome === 'arrival-pending' || (saved.checkpoint.version===2&&saved.checkpoint.finished) ? 'finished' : 'stopped', id);
+    transition: async (id: string, status: RunStatus, reason: string | null = null) => {
+      const run = await transaction(async tx => {
+        const owner = scope();
+        const expired = await purgeAbandonedRuns(tx, now());
+        if (expired.some(row => row.id === id && row.owner_id === owner)) return null;
+        const run = await read(tx, id, owner), at = Math.max(now(), run.checkpointAt);
+        if (run.status === 'completed') { if (status === 'completed') return run; throw new RunError('이미 종료한 러닝이에요.'); }
+        if (status === run.status) return run;
+        if (status === 'running' && run.status !== 'paused' && run.status !== 'interrupted') throw new RunError('재개할 수 없는 상태예요.');
+        if (run.courseId) {
+          const saved = readRunGuidance((await tx.getFirstAsync<GuidanceRow>(`SELECT ${guidanceColumns} FROM running_sessions WHERE id=?`, id))!)!;
+          if (status === 'running') {
+            const engine = createRunGuidance(saved.course.snapshot.route, saved.checkpoint); engine.resume();
+            await tx.runAsync("UPDATE running_sessions SET guidance_json=?,course_outcome='active' WHERE id=?", JSON.stringify(engine.checkpoint()), id);
+          } else if (status === 'completed') {
+            await tx.runAsync('UPDATE running_sessions SET course_outcome=? WHERE id=?', run.courseOutcome === 'arrival-pending' || (saved.checkpoint.version===2&&saved.checkpoint.finished) ? 'finished' : 'stopped', id);
+          }
         }
-      }
-      // An interruption uses only committed time; process downtime is never counted.
-      const active = status === 'interrupted' ? run.activeMs : elapsedMs(run, at);
-      await tx.runAsync(`UPDATE running_sessions SET status=?,active_ms=?,checkpoint_at=?,resumed_at=?,
-        ended_at=?,break_pending=1,reason=? WHERE id=?`, status, active, at,
-      status === 'running' ? at : run.resumedAt, status === 'completed' ? at : null, reason, run.id);
-      return read(tx, id, scope());
-    }),
+        // An interruption uses only committed time; process downtime is never counted.
+        const active = status === 'interrupted' ? run.activeMs : elapsedMs(run, at);
+        await tx.runAsync(`UPDATE running_sessions SET status=?,active_ms=?,checkpoint_at=?,resumed_at=?,
+          ended_at=?,break_pending=1,reason=? WHERE id=?`, status, active, status === 'interrupted' ? run.checkpointAt : at,
+        status === 'running' ? at : run.resumedAt, status === 'completed' ? at : null, reason, run.id);
+        return read(tx, id, scope());
+      });
+      if (!run) throw new RunError('미완료 러닝의 보관 기간이 지나 삭제됐어요.');
+      return run;
+    },
     remove: (id: string) => transaction(async tx => {
       const run = await read(tx, id, scope());
       if (run.status !== 'completed') throw new RunError('러닝을 종료한 뒤 삭제할 수 있어요.');
       // Expo exclusive transactions open another connection; foreign_keys may be off there.
-      await tx.runAsync('DELETE FROM running_points WHERE run_id=?', id);
+      for(const table of ['running_points','run_activity_history','achievement_regions']){
+        await tx.runAsync(`DELETE FROM ${table} WHERE run_id=?`,id);
+      }
       await tx.runAsync('DELETE FROM running_sessions WHERE id=?', id);
     }),
   };

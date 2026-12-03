@@ -14,11 +14,11 @@ export interface DeletionBackend {
 }
 
 const payload = /^(course|run)\/[a-f0-9]{32}\/[a-f0-9]{64}\.json$/;
-const reply = (status: number, state: string, extra?: { receipt: string; expiresAt: number }) => Response.json({ state, ...extra }, {
+const reply = (status: number, state: string, extra?: { receipt: string; expiresAt?: number } | { owner: string }) => Response.json({ state, ...extra }, {
   status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' },
 });
 
-type DeletionRequest = { action: 'prepare' } | { action: 'status'; receipt: string } | { action: 'delete'; confirmation: 'delete-my-account'; receipt: string };
+type DeletionRequest = { action: 'prepare' | 'register_device' } | { action: 'status' | 'device_status'; receipt: string } | { action: 'delete'; confirmation: 'delete-my-account'; receipt: string };
 async function parseRequest(request: Request): Promise<DeletionRequest | null> {
   if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json' || !request.body) return null;
   const reader = request.body.getReader();
@@ -38,9 +38,9 @@ async function parseRequest(request: Request): Promise<DeletionRequest | null> {
     const body: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
     if (typeof body !== 'object' || !body || !('action' in body)) return null;
     const count = Object.keys(body).length;
-    if (body.action === 'prepare' && count === 1) return { action: 'prepare' };
+    if ((body.action === 'prepare' || body.action === 'register_device') && count === 1) return { action: body.action };
     if (!('receipt' in body) || typeof body.receipt !== 'string' || body.receipt.length > 1500) return null;
-    if (body.action === 'status' && count === 2) return { action: 'status', receipt: body.receipt };
+    if ((body.action === 'status' || body.action === 'device_status') && count === 2) return { action: body.action, receipt: body.receipt };
     if (body.action === 'delete' && count === 3 && 'confirmation' in body && body.confirmation === 'delete-my-account') {
       return { action: 'delete', confirmation: 'delete-my-account', receipt: body.receipt };
     }
@@ -57,16 +57,23 @@ export function createDeletionHandler(backend: DeletionBackend, receipts: Deleti
     // A receipt permits status lookup only. Preparation and EVERY destructive
     // continuation still require a live Auth bearer and an explicit confirmation.
     const token = /^Bearer ([^\s]+)$/i.exec(request.headers.get('authorization') ?? '')?.[1];
-    if (body.action !== 'status' && !token) return reply(401, 'authentication_required');
+    const statusOnly = body.action === 'status' || body.action === 'device_status';
+    if (!statusOnly && !token) return reply(401, 'authentication_required');
     try {
-      if (body.action === 'status') {
-        const claim = await receipts.read(body.receipt);
+      if (body.action === 'status' || body.action === 'device_status') {
+        const claim = body.action === 'status' ? await receipts.read(body.receipt) : await receipts.readDevice?.(body.receipt);
         if (!claim) return reply(401, 'receipt_invalid');
-        return reply(200, await backend.accountExists(claim.owner) ? 'not_deleted' : 'deleted');
+        return reply(200, await backend.accountExists(claim.owner) ? 'not_deleted' : 'deleted',
+          body.action === 'device_status' ? { owner: claim.owner } : undefined);
       }
       const user = await backend.user(token!);
       if (!user || user.anonymous || !isAccountId(user.id)) return reply(401, 'authentication_required');
       if (body.action === 'prepare') return reply(200, 'prepared', await receipts.issue(user.id));
+      if (body.action === 'register_device') {
+        if (!receipts.issueDevice) return reply(503, 'retry_required');
+        return reply(200, 'device_registered', await receipts.issueDevice(user.id));
+      }
+      if (body.action !== 'delete') return reply(400, 'invalid_request');
       const claim = await receipts.read(body.receipt);
       if (!claim || claim.owner !== user.id) return reply(403, 'receipt_invalid');
       await backend.begin(user.id);

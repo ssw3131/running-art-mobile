@@ -20,6 +20,7 @@ export async function billingIntegration(t) {
     const email=`qa-billing-${randomUUID()}@example.invalid`, password=randomUUID()+'Aa!9';
     const {data,error}=await admin.auth.admin.createUser({email,password,email_confirm:true});assert.equal(error,null);users.push(data.user.id);
     const client=createClient();assert.equal((await client.auth.signInWithPassword({email,password})).error,null);clients.push(client);
+    assert.equal((await admin.rpc('bind_usage_subject', { p_owner: data.user.id, p_hashes: [data.user.id.replaceAll('-', '').padEnd(64, '0')] })).error, null);
     await createMembershipRemote(client).accept({owner:data.user.id,policyId,terms:true,privacy:true,ageConfirmed:true,requestId:randomUUID()});
   }
   // Only the disposable loopback stack is permitted above. Record SQL diagnostics,
