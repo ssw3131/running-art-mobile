@@ -4,7 +4,6 @@
     "src/features/running/LiveGuidancePanel.tsx",
     "src/features/running/RunScreen.tsx",
     "src/features/running/RunsScreen.tsx",
-    "src/features/service/ArchiveScreen.tsx",
     "src/modules/running/archive.ts",
     "src/modules/running/model.ts",
     "src/modules/running/repository.ts",

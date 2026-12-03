@@ -30,14 +30,13 @@ const lastRunRecord = 'max(started_at,checkpoint_at,last_timestamp)';
 
 async function saveExpiredRuns(tx: SqlExecutor, at: number, includeRunning = false) {
   // A persisted running row can be stale only when storage is first opened.
-  return tx.getAllAsync<{ id: string; owner_id: string }>(`
+  await tx.runAsync(`
     UPDATE running_sessions
     SET status='completed', ended_at=${lastRunRecord}, break_pending=1,
         course_outcome=CASE WHEN course_id IS NULL THEN NULL ELSE 'stopped' END,
         reason=?
     WHERE status!='completed' AND (?=1 OR status!='running')
       AND ${lastRunRecord}<=?
-    RETURNING id,owner_id
   `, AUTO_SAVED_RUN_REASON, Number(includeRunning), at - resumeWindowMs);
 }
 
@@ -235,9 +234,9 @@ export function createRunRepository(db: StorageDatabase, now = Date.now, scope: 
     transition: async (id: string, status: RunStatus, reason: string | null = null) => {
       const run = await transaction(async tx => {
         const owner = scope();
-        const expired = await saveExpiredRuns(tx, now());
-        if (status === 'running' && expired.some(row => row.id === id && row.owner_id === owner)) return null;
+        await saveExpiredRuns(tx, now());
         const run = await read(tx, id, owner), at = Math.max(now(), run.checkpointAt);
+        if (status === 'running' && run.status === 'completed' && run.reason === AUTO_SAVED_RUN_REASON) return null;
         if (run.status === 'completed') { if (status === 'completed') return run; throw new RunError('이미 종료한 러닝이에요.'); }
         if (status === run.status) return run;
         if (status === 'running' && run.status !== 'paused' && run.status !== 'interrupted') throw new RunError('재개할 수 없는 상태예요.');
