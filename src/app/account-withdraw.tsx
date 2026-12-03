@@ -27,7 +27,7 @@ export default function AccountWithdrawScreen() {
       <Text testID="withdraw-retention-policy" style={[s.body, { color: colors.text }]}>탈퇴하면 계정과 서버에 보관한 개인 코스·러닝 자료를 삭제합니다. 이 기기에 있는 해당 계정의 코스, 러닝 기록, GPS 경로도 삭제합니다.</Text>
       <Text style={[s.body, { color: colors.muted }]}>다른 기기는 앱에 다시 연결해 탈퇴를 확인하면 해당 계정의 기록을 정리합니다. 원래 비로그인으로 만든 기록과 다른 계정의 기록은 유지됩니다.</Text>
       <Text style={[s.body, { color: colors.muted }]}>서버에만 있고 이 기기에 저장되지 않은 기록은 탈퇴 후 복원할 수 없어요. 진행 중인 러닝은 먼저 종료해 주세요.</Text>
-      <Text testID="withdraw-usage-retention" style={[s.body, { color: colors.muted }]}>같은 소셜 계정으로는 탈퇴 후 7일이 지나야 다시 가입할 수 있습니다. 탈퇴 후 1년 동안 비밀키로 변환한 소셜 식별값과 누적 무료 사용량을 별도로 보관하며, 이 기간 안에 다시 가입하면 기존 사용량이 적용됩니다.</Text>
+      <Text testID="withdraw-usage-retention" style={[s.body, { color: colors.muted }]}>같은 소셜 계정으로는 탈퇴 후 7일이 지나야 다시 가입할 수 있습니다. 탈퇴 후 90일 동안 비밀키로 변환한 소셜 식별값과 누적 무료 사용량을 별도로 보관하며, 이 기간 안에 다시 가입하면 기존 사용량이 적용됩니다.</Text>
     </AccountCard>
     <AccountButton id="withdraw-policy" title="데이터 삭제 · 보관 안내" colors={colors} secondary onPress={() => router.push({ pathname: '/service-policy', params: { kind: 'privacy' } })} />
     <AccountCard colors={colors}>
