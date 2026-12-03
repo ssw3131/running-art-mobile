@@ -30,10 +30,6 @@
       "reason": "격리 기기 데이터, 연결 끊김과 재시도, 오래된 기기, 외부 경로 거부를 검증한다."
     },
     {
-      "path": "supabase/tests/personal_records.sql",
-      "reason": "오래된 기록 버전의 소유자 삭제와 재시도, 다른 계정의 접근 차단을 확인한다."
-    },
-    {
       "path": "scripts/qa/test_location_consent_server.mjs",
       "reason": "격리 PostgreSQL에서 삭제 우선, 이전 버전 재업로드 차단, 소유자 격리와 파일 목록을 확인한다."
     }
