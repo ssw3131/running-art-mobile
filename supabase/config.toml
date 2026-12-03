@@ -49,3 +49,6 @@ enable_signup = true
 
 [analytics]
 enabled = false
+
+[functions.record-erasure]
+verify_jwt = false

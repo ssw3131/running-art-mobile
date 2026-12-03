@@ -8,6 +8,7 @@ import { createLocationConsentController } from './controller';
 import { createLocationConsentRemote } from './remote';
 import { LocationConsentError, permitted, type LocationScope } from './model';
 import { locationInterruption } from './interruption';
+import type { EvidencePurpose } from './evidence';
 import { promptLocationUse } from './prompt';
 const owner=()=>authentication.getSnapshot().account?.id??'';
 async function remoteFor(expected:string){
@@ -64,10 +65,33 @@ export const locationConsent={...core,
   return continuing?true:checking;
  },
 };
+export async function recordDeviceLocationUse(expected:string,purpose:EvidencePurpose,at:number){
+ const scope=purpose==='lookup'?'current':'running';
+ if(owner()!==expected||locationInterruption.blocked(scope))throw new LocationConsentError('위치 동의 상태가 변경됐어요.');
+ const repo=(await getStorage()).locationConsent;
+ if(owner()!==expected||locationInterruption.blocked(scope))throw new LocationConsentError('위치 동의 상태가 변경됐어요.');
+ await repo.record(expected,Crypto.randomUUID().replaceAll('-',''),purpose,at);
+}
+
+async function syncEvidence(account:string){
+ const repo=(await getStorage()).locationConsent;
+ const at=Date.now();
+ await repo.purgeEvidence(at);
+ const rows=await repo.evidence(account,at);
+ if(!rows.length)return;
+ const remote=await remoteFor(account);
+ for(const row of rows){
+  if(owner()!==account)return;
+  const accepted=await remote.recordEvidence(row);
+  if(owner()!==account)return;
+  await repo.markEvidence(account,row.event_id,accepted);
+ }
+}
+
 let started=false,busy=false;
 export function startLocationConsent(){if(started)return;started=true;
  let previous=owner();
  authentication.subscribe(()=>{if(previous!==owner()){previous=owner();core.invalidate();checkedAt=0;locationInterruption.block('current');locationInterruption.block('running');void reconcile();}});
- async function reconcile(){if(!owner()||busy)return;busy=true;try{await core.refresh();}catch{/* Pending destructive requests remain blocked and are retried. */}finally{busy=false;}}
+ async function reconcile(){if(!owner()||busy)return;busy=true;try{const account=owner();await core.refresh();if(owner()===account)await syncEvidence(account);}catch{/* Pending destructive requests remain blocked and are retried. */}finally{busy=false;}}
  void reconcile();setInterval(()=>void reconcile(),30000);
 }

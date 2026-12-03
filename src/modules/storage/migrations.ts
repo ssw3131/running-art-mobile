@@ -1,9 +1,10 @@
+import { locationEvidenceMigration } from '../location-consent/evidence.ts';
 import { locationConsentMigration } from '../location-consent/repository.ts';
 import { StorageError, type StorageDatabase } from './types.ts';
 import { personalSyncMigration } from '../sync/schema.ts';
 import { runningGuidanceMigration } from '../running/guidance-schema.ts';
 import { accountMigration } from '../account/schema.ts';
-import { withdrawalMigration } from '../account/withdrawal-repository.ts';
+import { deviceWithdrawalMigration, withdrawalMigration } from '../account/withdrawal-repository.ts';
 import { repairActivityHistories } from '../running/activity-history.ts';
 
 const activityMigration = `CREATE TABLE run_activity_history (
@@ -68,6 +69,8 @@ export const migrations: readonly string[] = [
     owner_id TEXT NOT NULL,region TEXT NOT NULL CHECK(length(region) BETWEEN 1 AND 300));`,
   activityMigration,
   locationConsentMigration,
+  locationEvidenceMigration,
+  deviceWithdrawalMigration,
 ];
 
 export const SCHEMA_VERSION = migrations.length;

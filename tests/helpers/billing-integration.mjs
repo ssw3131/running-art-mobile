@@ -20,6 +20,7 @@ export async function billingIntegration(t) {
     const email=`qa-billing-${randomUUID()}@example.invalid`, password=randomUUID()+'Aa!9';
     const {data,error}=await admin.auth.admin.createUser({email,password,email_confirm:true});assert.equal(error,null);users.push(data.user.id);
     const client=createClient();assert.equal((await client.auth.signInWithPassword({email,password})).error,null);clients.push(client);
+    assert.equal((await admin.rpc('bind_usage_subject', { p_owner: data.user.id, p_hashes: [data.user.id.replaceAll('-', '').padEnd(64, '0')] })).error, null);
     await createMembershipRemote(client).accept({owner:data.user.id,policyId,terms:true,privacy:true,ageConfirmed:true,requestId:randomUUID()});
   }
   // Only the disposable loopback stack is permitted above. Record SQL diagnostics,
@@ -74,5 +75,16 @@ export async function billingIntegration(t) {
   assert.equal((await admin.from('billing_purchase_receipts').select('owner_id').eq('id',direct.purchaseId).single()).data.owner_id,null);
   await assert.rejects(backend.history(directOwner,null),{code:'membership_required'});
   await assert.rejects(backend.record(directOwner,directReceipt),{code:'membership_required'});
-  assert.deepEqual((await admin.from('usage_subjects').select('*').order('id')).data,before);
+  const retained = await admin.from('usage_subjects').select('*').order('id');
+  assert.equal(retained.error, null);
+  assert.equal(retained.data.length, before.length);
+  for (const [index, subject] of retained.data.entries()) {
+    const original = before[index];
+    assert.deepEqual(
+      { ...subject, purge_after: original.purge_after, rejoin_after: original.rejoin_after },
+      original,
+    );
+    assert.ok(Date.parse(subject.rejoin_after) > Date.now(), 'withdrawal sets a rejoin cooldown');
+    assert.ok(Date.parse(subject.purge_after) > Date.parse(subject.rejoin_after), 'usage retention outlasts the cooldown');
+  }
 }

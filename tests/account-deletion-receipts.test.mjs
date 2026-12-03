@@ -108,3 +108,21 @@ test('installed SDK accepts only explicit Auth user_not_found as completed remov
     if (expected === 'reject') await assert.rejects(lookup); else assert.equal(await lookup, expected);
   }
 });
+
+test('device status capability requires login to issue and cannot be used to delete an account', async () => {
+  const f = fixture();
+  assert.equal((await f.handle(request({ action: 'register_device' }))).status, 401);
+  assert.equal((await f.handle(request({ action: 'register_device', owner: B }, 'fixture-auth'))).status, 400);
+  const registered = await f.handle(request({ action: 'register_device' }, 'fixture-auth'));
+  const { receipt } = await registered.json();
+  assert.ok(receipt);
+  assert.equal((await f.handle(request({ action: 'status', receipt }))).status, 401);
+  assert.equal((await f.handle(request({ action: 'device_status', receipt: await f.prepare() }))).status, 401);
+  assert.equal((await f.handle(request({ action: 'delete', confirmation: 'delete-my-account', receipt }, 'fixture-auth'))).status, 403);
+  assert.equal(f.calls.includes('begin'), false);
+  const alive = await f.handle(request({ action: 'device_status', receipt }));
+  assert.deepEqual(await alive.json(), { state: 'not_deleted', owner: A });
+  await f.backend.deleteUser();
+  const deleted = await f.handle(request({ action: 'device_status', receipt }));
+  assert.deepEqual(await deleted.json(), { state: 'deleted', owner: A });
+});

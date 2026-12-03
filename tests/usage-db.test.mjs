@@ -114,3 +114,85 @@ test('isolated PostgreSQL usage: boundaries, idempotency, cancellation, deletion
   await assert.rejects(cmd('status',{},rejoined));
   await db.exec('reset role');
 });
+
+test('withdrawal retention expires orphaned identity hashes and counters, without affecting active owners', { timeout: 60000 }, async t => {
+  const db = new PGlite();
+  t.after(() => db.close());
+  await db.exec(`create role anon; create role authenticated; create role service_role bypassrls;
+    create schema auth; create table auth.users(id uuid primary key);
+    create table public.account_deletions(owner_id uuid primary key);
+    create table public.membership_policies(id text primary key, active boolean, published_at timestamptz);
+    create table public.memberships(owner_id uuid, policy_id text, completed_at timestamptz);`);
+  const migration = name => db.exec(readFileSync(`supabase/migrations/${name}.sql`, 'utf8'));
+  await migration('20261024120000_usage_allowances');
+
+  const hash = n => n.toString(16).padStart(64, '0');
+  const owner = async () => {
+    const id = randomUUID();
+    await db.query('insert into auth.users values ($1)', [id]);
+    return id;
+  };
+  const bind = async (id, ...hashes) => (await db.query(
+    'select public.bind_usage_subject($1, $2) as id', [id, hashes])).rows[0].id;
+  const withdraw = id => db.query('delete from auth.users where id = $1', [id]);
+  const subject = async id => (await db.query(
+    'select generation_used::int, save_used::int, purge_after from public.usage_subjects where id = $1', [id])).rows[0];
+  const purge = async () => (await db.query('select public.purge_withdrawn_usage_subjects() as count')).rows[0].count;
+  await db.exec('create table public.membership_consents(owner_id uuid not null)');
+  const legacyOwner = await owner();
+  const legacy = await bind(legacyOwner, hash(1));
+  await withdraw(legacyOwner);
+  await migration('20261202113000_usage_retention');
+  await migration('20261202113200_social_rejoin_cooldown');
+
+  const first = await owner();
+  const second = await owner();
+  const retained = await bind(first, hash(2), hash(3));
+  assert.equal(await bind(second, hash(2)), retained);
+  await db.query('update public.usage_subjects set generation_used = 3, save_used = 4 where id = $1', [retained]);
+  await withdraw(first);
+  assert.equal((await subject(retained)).purge_after, null, 'an active linked owner prevents the retention clock');
+  await withdraw(second);
+  const window = await db.query(`select purge_after between now() + interval '364 days'
+    and now() + interval '367 days' as expires_in_one_year from public.usage_subjects where id = $1`, [retained]);
+  assert.equal(window.rows[0].expires_in_one_year, true);
+
+  assert.equal(await purge(), 1, 'preexisting orphan with no deletion date is eligible');
+  assert.equal(await subject(legacy), undefined);
+  const returning = await owner();
+  await assert.rejects(bind(returning, hash(3)), error =>
+    error.code === 'PT409' && error.message === 'rejoin_cooldown' &&
+    Date.parse(error.detail) > Date.now() + 6 * 86400000);
+  await assert.rejects(db.query('insert into public.membership_consents values ($1)', [returning]),
+    /signup_identity_required/);
+  const independent = await owner();
+  await bind(independent, hash(5));
+  await db.query('insert into public.membership_consents values ($1)', [independent]);
+  await db.query('update public.usage_subjects set rejoin_after = now() where id = $1', [retained]);
+  assert.equal(await bind(returning, hash(3)), retained);
+  await db.query('insert into public.membership_consents values ($1)', [returning]);
+  assert.deepEqual(await subject(retained), { generation_used: 3, save_used: 4, purge_after: null });
+  await withdraw(returning);
+
+  const other = await owner();
+  const otherSubject = await bind(other, hash(4));
+  await withdraw(other);
+  await db.query("update public.usage_subjects set purge_after = now() where id in ($1, $2)", [retained, otherSubject]);
+  const newOwner = await owner();
+  const renewed = await bind(newOwner, hash(2));
+  assert.notEqual(renewed, retained, 'expired history cannot be rebound even before cron');
+  assert.deepEqual(await subject(renewed), { generation_used: 0, save_used: 0, purge_after: null });
+  assert.equal(await purge(), 1);
+  assert.equal(await purge(), 0, 'repeated purge is safe');
+  assert.equal(await subject(otherSubject), undefined);
+  assert.deepEqual((await db.query('select identity_hash from public.usage_identities order by identity_hash')).rows,
+    [{ identity_hash: hash(2) }, { identity_hash: hash(5) }]);
+
+  for (const role of ['anon', 'authenticated', 'service_role']) {
+    const rights = (await db.query(`select
+      has_function_privilege($1, 'public.purge_withdrawn_usage_subjects()', 'EXECUTE') as purge,
+      has_function_privilege($1, 'public.bind_usage_subject_unchecked_retention(uuid,text[])', 'EXECUTE') as bypass,
+      has_function_privilege($1, 'public.bind_usage_subject(uuid,text[])', 'EXECUTE') as bind`, [role])).rows[0];
+    assert.deepEqual(rights, { purge: false, bypass: false, bind: role === 'service_role' });
+  }
+});

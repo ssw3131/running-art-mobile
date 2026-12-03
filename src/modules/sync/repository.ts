@@ -49,7 +49,9 @@ export function createSyncRepository(database: StorageDatabase, scope: OwnerScop
     const collision = await tx.getFirstAsync<{ owner_id: string }>(`SELECT owner_id FROM ${tableFor(kind)} WHERE id=?`, id);
     if (collision && collision.owner_id !== owner) throw new SyncError('다른 계정의 기기 기록과 식별자가 겹쳐 복원을 중단했어요. 기존 기록은 유지됩니다.');
     if (remote.deleted) {
-      if (kind === 'run') await tx.runAsync('DELETE FROM running_points WHERE run_id=? AND EXISTS(SELECT 1 FROM running_sessions WHERE id=? AND owner_id=?)', id, id, owner);
+      if (kind === 'run') for(const table of ['running_points','run_activity_history','achievement_regions']){
+        await tx.runAsync(`DELETE FROM ${table} WHERE run_id=? AND EXISTS(SELECT 1 FROM running_sessions WHERE id=? AND owner_id=?)`,id,id,owner);
+      }
       await tx.runAsync(`DELETE FROM ${tableFor(kind)} WHERE id=? AND owner_id=?`, id, owner);
     } else {
       if (payload === null) throw new SyncError('복원할 경로 파일이 없어요.');
@@ -94,14 +96,21 @@ export function createSyncRepository(database: StorageDatabase, scope: OwnerScop
     await tx.runAsync('DELETE FROM sync_deletions WHERE owner_id=? AND kind=? AND id=?', owner,kind,id);
     await tx.runAsync('DELETE FROM sync_conflicts WHERE owner_id=? AND kind=? AND id=?', owner,kind,id);
   }
+  async function pendingDeletions(tx:SqlExecutor,owner:string):Promise<PendingRecord[]> {
+    const rows=await tx.getAllAsync<Omit<PendingRecord,'deleted'|'summary'|'payload'>>(`SELECT kind,id,remote_version AS remoteVersion,mutation_id AS mutationId FROM sync_deletions
+      WHERE owner_id=? AND (remote_version>0 OR EXISTS(SELECT 1 FROM sync_accounts WHERE owner_id=?))
+      ORDER BY kind,id LIMIT 20`,owner,owner);
+    return rows.map(row=>({...row,deleted:true,summary:null,payload:null}));
+  }
   return {
     status: async (owner: string) => transaction(owner, async tx => {
       const settings = await tx.getFirstAsync<{ enabled: number; last_success: number | null }>('SELECT enabled,last_success FROM sync_accounts WHERE owner_id=?', owner);
-      const counts = await tx.getFirstAsync<{ pending: number; guestCourses: number; guestRuns: number; active: number }>(`SELECT
+      const counts = await tx.getFirstAsync<{ pending: number; guestCourses: number; guestRuns: number; active: number; pendingDeletes:number }>(`SELECT
         (SELECT count(*) FROM saved_courses WHERE owner_id=? AND dirty=1)+(SELECT count(*) FROM running_sessions WHERE owner_id=? AND status='completed' AND dirty=1)+(SELECT count(*) FROM sync_deletions WHERE owner_id=?) AS pending,
         (SELECT count(*) FROM saved_courses WHERE owner_id='') AS guestCourses,
         (SELECT count(*) FROM running_sessions WHERE owner_id='' AND status='completed') AS guestRuns,
-        (SELECT count(*) FROM running_sessions WHERE status!='completed') AS active`, owner,owner,owner);
+        (SELECT count(*) FROM running_sessions WHERE status!='completed') AS active,
+        (SELECT count(*) FROM sync_deletions WHERE owner_id=? AND (remote_version>0 OR EXISTS(SELECT 1 FROM sync_accounts WHERE owner_id=?))) AS pendingDeletes`, owner,owner,owner,owner,owner);
       const conflicts = await tx.getAllAsync<{ kind: RecordKind; id: string; remote_json: string }>('SELECT kind,id,remote_json FROM sync_conflicts WHERE owner_id=? ORDER BY kind,id', owner);
       return { enabled: !!settings?.enabled, lastSuccess: settings?.last_success ?? null, ...counts!, conflicts: conflicts.map(c => ({ kind:c.kind,id:c.id,remote:JSON.parse(c.remote_json) as RemoteRecord })) };
     }, true),
@@ -133,26 +142,30 @@ export function createSyncRepository(database: StorageDatabase, scope: OwnerScop
           rows.push({ kind,id:item.id,remoteVersion:item.remoteVersion,mutationId:item.mutationId,deleted:false,summary,payload });
         }
       }
-      const deleted = await tx.getAllAsync<Omit<PendingRecord, 'deleted' | 'summary' | 'payload'>>(`SELECT kind,id,remote_version AS remoteVersion,mutation_id AS mutationId FROM sync_deletions
-        WHERE owner_id=? AND NOT EXISTS(SELECT 1 FROM sync_conflicts c WHERE c.owner_id=sync_deletions.owner_id AND c.kind=sync_deletions.kind AND c.id=sync_deletions.id) ORDER BY kind,id LIMIT 20`, owner);
-      return [...rows,...deleted.map(d => ({ ...d,deleted:true,summary:null,payload:null }))];
+      return [...rows,...await pendingDeletions(tx,owner)];
     }),
+    pendingDeletions: (owner:string) => transaction(owner,tx=>pendingDeletions(tx,owner)),
     acknowledge: async (owner: string, sent: PendingRecord, remote: RemoteRecord) => transaction(owner, async tx => {
       // A rename/delete during upload keeps its own mutation and receives the new base version.
       await tx.runAsync(`UPDATE ${tableFor(sent.kind)} SET remote_version=?,dirty=CASE WHEN mutation_id=? THEN 0 ELSE dirty END WHERE owner_id=? AND id=?`, remote.version,sent.mutationId,owner,sent.id);
       await tx.runAsync('UPDATE sync_deletions SET remote_version=? WHERE owner_id=? AND kind=? AND id=?', remote.version,owner,sent.kind,sent.id);
-      if (sent.deleted) await tx.runAsync('DELETE FROM sync_deletions WHERE owner_id=? AND kind=? AND id=? AND mutation_id=?',owner,sent.kind,sent.id,sent.mutationId);
+      if (sent.deleted) {
+        await tx.runAsync('DELETE FROM sync_deletions WHERE owner_id=? AND kind=? AND id=? AND mutation_id=?',owner,sent.kind,sent.id,sent.mutationId);
+        await tx.runAsync('DELETE FROM sync_conflicts WHERE owner_id=? AND kind=? AND id=?',owner,sent.kind,sent.id);
+      }
     }),
     addConflict: async (owner: string, remote: RemoteRecord) => transaction(owner, tx => conflict(tx,remote)),
     needsPull: async (owner: string, remote: RemoteRecord) => transaction(owner, async tx => {
       const row = await local(tx,owner,remote.kind,remote.record_id), removed = await deletion(tx,owner,remote.kind,remote.record_id);
+      if (remote.deleted) return !!row && !removed;
       if ((row?.remoteVersion ?? removed?.remoteVersion) === remote.version) return false;
       if (row?.dirty || removed) { await conflict(tx,remote); return false; }
       return !!row || !remote.deleted;
     }),
     restore: async (owner: string, remote: RemoteRecord, payload: string | null) => transaction(owner, async tx => {
       const row = await local(tx,owner,remote.kind,remote.record_id), removed = await deletion(tx,owner,remote.kind,remote.record_id);
-      if (row?.dirty || removed) { await conflict(tx,remote); return false; }
+      if (remote.deleted && removed) return false; // Keep the local Storage cleanup job.
+      if (!remote.deleted && (row?.dirty || removed)) { await conflict(tx,remote); return false; }
       await apply(tx,remote,payload); return true;
     }),
     resolve: async (owner: string, selected: SyncConflict, choice: 'local' | 'remote', payload: string | null) => transaction(owner, async tx => {

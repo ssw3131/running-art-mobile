@@ -1,6 +1,7 @@
 export class UsageError extends Error {
   code: string;
   status: number;
+  availableAt?: string;
   constructor(code: string, status = 503) { super(code); this.code = code; this.status = status; }
 }
 type Identity = { provider?: string; id?: string; identity_data?: { sub?: string; provider_id?: string } };
@@ -23,6 +24,12 @@ export function createUsageBackend(config: { url: string; serviceKey: string; id
     if (!response.ok) {
       const problem = await response.json().catch(() => ({}));
       const message = typeof problem.message === 'string' ? problem.message : '';
+      if (problem.code === 'PT409' && message === 'rejoin_cooldown' &&
+          typeof problem.details === 'string' && Number.isFinite(Date.parse(problem.details))) {
+        const error = new UsageError(message, 409);
+        error.availableAt = problem.details;
+        throw error;
+      }
       const known = ['membership_required', 'account_unavailable', 'operation_owner', 'operation_mismatch', 'usage_policy_unavailable'];
       throw new UsageError(known.includes(message) ? message : 'usage_unavailable', problem.code === '42501' ? 403 : 503);
     }

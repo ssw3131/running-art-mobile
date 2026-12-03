@@ -9,7 +9,7 @@ import { courseContinuation } from '../src/modules/courses/continuation.ts';
 import { encodeSnapshot } from '../src/modules/courses/model.ts';
 import { meteredGeneration } from '../src/modules/usage/generation.ts';
 import { createComputeServer } from '../server/route-compute/server.mjs';
-import { identityHashes } from '../supabase/functions/_shared/usage-backend.ts';
+import { createUsageBackend, identityHashes } from '../supabase/functions/_shared/usage-backend.ts';
 import { createUsageHandler } from '../supabase/functions/usage/handler.ts';
 import { usageFixture, usageHeaders } from './helpers/usage.mjs';
 import { request, response } from './helpers/compute-contract.mjs';
@@ -114,4 +114,52 @@ test('HMAC identity uses server-verified provider subject, never email or mutabl
   assert.deepEqual(a,b);assert.match(a[0],/^[a-f0-9]{64}$/);assert.ok(!a[0].includes('stable'));
   assert.notDeepEqual(a,await identityHashes([{provider:'kakao',identity_data:{sub:'stable'}}],key));
   await assert.rejects(identityHashes([{provider:'google',id:'internal-only'}],key));
+});
+
+test('signup identity check derives hashes from Auth and returns only the verified cooldown timestamp', async () => {
+  const availableAt = '2026-12-09T14:30:01.000000Z';
+  const identityKey = 'isolated-only-key-32-characters-long';
+  const identities = [{ provider: 'google', identity_data: { sub: 'stable' } }];
+  const expected = await identityHashes(identities, identityKey);
+  let blocked = true;
+  const backend = createUsageBackend({ url: 'https://isolated.invalid', serviceKey: 'test', identityKey },
+    async (url, options) => {
+      if (url.endsWith('/auth/v1/user')) {
+        assert.equal(options.headers.authorization, 'Bearer test-session');
+        return Response.json({ id: ownerA, identities });
+      }
+      assert.ok(url.endsWith('/rpc/bind_usage_subject'));
+      assert.deepEqual(JSON.parse(options.body), { p_owner: ownerA, p_hashes: expected });
+      return blocked
+        ? Response.json({ code: 'PT409', message: 'rejoin_cooldown', details: availableAt }, { status: 409 })
+        : Response.json(ownerB);
+    });
+  const handler = createUsageHandler(backend);
+  const send = () => handler(new Request('https://isolated.invalid/usage', {
+    method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer test-session' },
+    body: JSON.stringify({ action: 'signup_identity', owner: ownerB, hashes: ['ignored'] }),
+  }));
+  const denied = await send();
+  assert.equal(denied.status, 409);
+  assert.deepEqual(await denied.json(), { error: 'rejoin_cooldown', availableAt });
+  blocked = false;
+  assert.deepEqual(await (await send()).json(), { owner: ownerA });
+});
+
+test('generation drops an expired local recovery result without returning it or charging again', async () => {
+  const store = journal();
+  const input = { ...request, elements: [] };
+  let expired = false;
+  let commits = 0;
+  const access = { uuid: randomUUID, async command(action) {
+    if (action === 'commit') commits++;
+    return { state: 'committed', resultExpired: expired };
+  } };
+  const generate = meteredGeneration(() => async () => response(), access, store);
+  await generate(input, new AbortController().signal, false);
+  assert.ok((await store.read()).result_json);
+  expired = true;
+  await assert.rejects(generate(input, new AbortController().signal, false), /보관 기간이 지났어요/);
+  assert.equal(await store.read(), null);
+  assert.equal(commits, 1);
 });

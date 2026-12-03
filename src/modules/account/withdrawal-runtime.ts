@@ -15,7 +15,7 @@ const remote: WithdrawalRemote = config && authClient ? createWithdrawalRemote({
     if (!session || session.error || session.data.session?.user.id !== owner || authentication.getSnapshot().account?.id !== owner) throw new WithdrawalError('탈퇴를 요청한 계정으로 다시 로그인해 주세요.');
     return session.data.session.access_token;
   },
-}) : { prepare: unavailable, remove: unavailable, status: unavailable };
+}) : { registerDevice: unavailable, deviceStatus: unavailable, prepare: unavailable, remove: unavailable, status: unavailable };
 export const accountWithdrawal = createWithdrawalController({
   available: !!authClient && process.env.EXPO_PUBLIC_ACCOUNT_DELETION_ENABLED === 'true',
   storage: accountSecureStorage, remote,
@@ -26,5 +26,12 @@ export const accountWithdrawal = createWithdrawalController({
     finally { personalSync.release(); }
   },
   quiesceSync: () => personalSync.hold(),
+  async stopTracking(owner) {
+    const current = authentication.getSnapshot().account?.id;
+    if (current && current !== owner) return;
+    if (!await (await getStorage()).withdrawal.hasTracking(owner)) return;
+    const { trackingDriver } = await import('../running/native-driver');
+    if (!authentication.getSnapshot().account || authentication.getSnapshot().account?.id === owner) await trackingDriver.stop();
+  },
   clearSession: owner => authentication.clearDeletedSession(owner),
 });

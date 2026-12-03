@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "supabase/migrations/20261202113000_usage_retention.sql",
+    "supabase/migrations/20261202113100_schedule_usage_retention.sql",
+    "supabase/tests/database/policies.test.sql",
+    "tests/usage-db.test.mjs"
+  ],
+  "behavior": "changed",
+  "decision": "사용자 요청에 따라 탈퇴 후 무료 이용량 정보의 1년 자동 파기를 구현한다.",
+  "before": "Auth 탈퇴 후 해시 식별값과 무료 이용량 카운터에 만료 시각이 없었다.",
+  "after": "마지막 소유자 삭제 후 1년 만료. 예약 정리와 재가입 시 만료 차단을 적용한다.",
+  "invariants": [
+    "활성 계정과 만료 전 재가입 계정의 사용량을 보존한다.",
+    "유료 구매 원장과 기존 회원 데이터 삭제 절차를 변경하지 않는다."
+  ],
+  "tests": [
+    {
+      "path": "tests/usage-db.test.mjs",
+      "reason": "격리 PostgreSQL에서 Auth 삭제 연쇄 처리, 보존 경계, 재가입, 예약 함수 권한을 검증한다."
+    },
+    {
+      "path": "tests/play-test-grants.test.mjs",
+      "reason": "기존 무료 및 유료 이용량 우선순위와 지급 동작 회귀를 검증한다."
+    }
+  ],
+  "visual": {"status": "not-applicable", "reason": "서버 원장과 예약 정리만 변경한다."},
+  "native": "Android 화면, 사용자 권한, 네이티브 동작을 수정하지 않는다."
+}

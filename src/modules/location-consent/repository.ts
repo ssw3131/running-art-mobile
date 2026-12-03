@@ -1,6 +1,7 @@
 import { serialDatabase } from '../storage/serial-database.ts';
 import type { StorageDatabase } from '../storage/types.ts';
 import { requireOwner, type OwnerScope } from '../sync/ownership.ts';
+import { logLocationEvidence, type EvidencePurpose, type LocationEvidence } from './evidence.ts';
 import type { ConsentStatus, LocationScope } from './model.ts';
 export const locationConsentMigration=`
  CREATE TABLE location_consent_state(owner_id TEXT NOT NULL,scope TEXT NOT NULL,state TEXT NOT NULL,revision INTEGER NOT NULL,erase_before INTEGER NOT NULL DEFAULT 0,blocked INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(owner_id,scope));
@@ -14,9 +15,26 @@ export type PendingConsent={scope:LocationScope;action:'pause'|'revoke';request_
 export function createLocationConsentRepository(database:StorageDatabase,scope:OwnerScope){
  const db=serialDatabase(database);
  return {
+  record(owner:string,id:string,purpose:EvidencePurpose,at:number){return db.withExclusiveTransactionAsync(async tx=>{
+   if(scope()!==owner)throw new Error('Account changed');
+   if(!await logLocationEvidence(tx,owner,id,purpose,at))throw new Error('Location consent unavailable');
+   if(scope()!==owner)throw new Error('Account changed');
+  });},
+  async evidence(owner:string,now:number){
+   requireOwner(scope,owner);
+   return db.getAllAsync<LocationEvidence>(`SELECT event_id,scope,purpose,revision,occurred_at FROM location_use_evidence
+    WHERE owner_id=? AND sent=0 AND expires_at>? ORDER BY occurred_at LIMIT 25`,owner,now);
+  },
+  async markEvidence(owner:string,id:string,accepted:boolean){
+   requireOwner(scope,owner);
+   if(accepted)await db.runAsync('UPDATE location_use_evidence SET sent=1 WHERE owner_id=? AND event_id=?',owner,id);
+   else await db.runAsync('DELETE FROM location_use_evidence WHERE owner_id=? AND event_id=?',owner,id);
+  },
+  async purgeEvidence(now:number){await db.runAsync('DELETE FROM location_use_evidence WHERE expires_at<=?',now);},
   pending:(owner:string)=>db.getFirstAsync<PendingConsent>('SELECT scope,action,request_id,policy_id,expected_revision FROM location_consent_pending WHERE owner_id=?',owner),
   async block(owner:string,pending:PendingConsent){requireOwner(scope,owner);await db.withExclusiveTransactionAsync(async tx=>{
    requireOwner(scope,owner);
+   if(pending.action==='revoke')await tx.runAsync('DELETE FROM location_use_evidence WHERE owner_id=? AND scope=?',owner,pending.scope);
    if(pending.scope==='running'&&pending.action==='revoke'){
     await tx.runAsync('INSERT OR IGNORE INTO location_erased_runs(owner_id,id) SELECT owner_id,id FROM running_sessions WHERE owner_id=?',owner);
     await tx.runAsync('DELETE FROM running_sessions WHERE owner_id=?',owner);
@@ -32,6 +50,10 @@ export function createLocationConsentRepository(database:StorageDatabase,scope:O
    for(const s of status.scopes){
     const pending=await tx.getFirstAsync<{scope:string}>('SELECT scope FROM location_consent_pending WHERE owner_id=?',status.owner);
     await tx.runAsync('INSERT INTO location_consent_state(owner_id,scope,state,revision,erase_before,blocked) VALUES(?,?,?,?,?,?) ON CONFLICT(owner_id,scope) DO UPDATE SET state=excluded.state,revision=excluded.revision,erase_before=max(erase_before,excluded.erase_before),blocked=excluded.blocked',status.owner,s.scope,s.state,s.revision,s.erase_before,Number(s.state!=='active'||s.erasing||pending?.scope===s.scope||s.policy_id!==status.policy?.id));
+    if(s.state==='revoked'||s.audit_revoked_revision){
+     await tx.runAsync('DELETE FROM location_use_evidence WHERE owner_id=? AND scope=? AND (?=1 OR revision<=?)',
+       status.owner,s.scope,Number(s.state==='revoked'),s.audit_revoked_revision??0);
+    }
     if(s.scope==='running'&&s.erase_before>0){
      await tx.runAsync('INSERT OR IGNORE INTO location_erased_runs(owner_id,id) SELECT owner_id,id FROM running_sessions WHERE owner_id=? AND started_at<=?',status.owner,s.erase_before);
      await tx.runAsync('DELETE FROM running_sessions WHERE owner_id=? AND started_at<=?',status.owner,s.erase_before);

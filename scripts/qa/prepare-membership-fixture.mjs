@@ -81,7 +81,10 @@ export async function membershipFixture(command, role = 'service', output = '.ca
   };
   if (command === 'prepare') {
     const record = await createAccount('service');
-    const { c, remote } = await login(record);
+    const { c, session, remote } = await login(record);
+    const usage = createUsageBackend({ url: url.href, serviceKey: env.SERVICE_ROLE_KEY,
+      identityKey: 'isolated-android-usage-key-never-production' });
+    assert.equal(await usage.authenticate(session.access_token), record.owner);
     // Service/home fixture: real profile write and explicit synthetic consent RPC.
     // This is setup, not evidence that the Android signup UI passed.
     must(await c.auth.updateUser({ data: { runpen_nickname: '러너', runpen_picture: 'initials' } }), 'Save fixture profile');

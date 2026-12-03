@@ -1,7 +1,7 @@
 import type { AuthState } from '../auth/controller.ts';
 import type { StringStorage } from '../auth/secure-storage.ts';
 import { consentValid, parseMembership, type ConsentInput, type ConsentRequest, type Membership, type MembershipPolicy } from './model.ts';
-import type { MembershipRemote } from './remote.ts';
+import { RejoinCooldownError, type MembershipRemote } from './remote.ts';
 
 export type MembershipState = {
   owner: string | null; status: 'idle' | 'loading' | 'unavailable' | 'required' | 'complete' | 'error';
@@ -99,6 +99,8 @@ export function createMembershipController(deps: { auth: AuthSource; remote: Mem
       try {
         // Hold the membership gate across the Auth profile snapshot update.
         // A failed save must never issue a consent request.
+        if (!state.membership?.completedAt) await deps.remote.verifySignupIdentity?.(owner);
+        if (!current(owner, generation)) return false;
         if (saveProfile && !(await saveProfile())) return false;
         if (!current(owner, generation)) return false;
         const raw = await deps.storage.getItem(pendingKey(owner));
@@ -126,6 +128,13 @@ export function createMembershipController(deps: { auth: AuthSource; remote: Mem
         await deps.storage.removeItem(pendingKey(owner)).catch(() => undefined);
         return current(owner, generation);
       } catch (error) {
+        if (current(owner, generation) && error instanceof RejoinCooldownError) {
+          const availableAt = new Intl.DateTimeFormat('ko-KR', {
+            dateStyle: 'long', timeStyle: 'short', timeZone: 'Asia/Seoul',
+          }).format(new Date(Math.ceil(Date.parse(error.availableAt) / 60000) * 60000));
+          update({ message: `탈퇴한 소셜 계정은 ${availableAt}(한국 시간)부터 다시 가입할 수 있어요.` });
+          return false;
+        }
         if (current(owner, generation) && verifyingPolicy) {
           update({ policy: null, policyStatus: 'error', status: 'required',
             policyMessage: '동의 접수 후 최신 약관 확인에 실패했어요. 약관을 다시 확인해 주세요.', message: '' });

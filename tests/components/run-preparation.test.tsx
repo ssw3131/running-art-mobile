@@ -1,4 +1,9 @@
-jest.mock('../../src/features/map/location-use',()=>({requestLocationUse:async()=>true}));
+jest.mock('../../src/features/map/location-use',()=>({requestLocationUse:async()=>{
+  require('../../src/modules/location-consent/interruption').locationInterruption.allow('running');
+  return true;
+}}));
+const mockEvidence=jest.fn(async()=>{});
+jest.mock('../../src/modules/location-consent/runtime',()=>({recordDeviceLocationUse:()=>mockEvidence()}));
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AppState, BackHandler, Text } from 'react-native';
@@ -26,7 +31,7 @@ jest.mock('../../src/features/guidance/GuidanceMap', () => ({ __esModule: true, 
 jest.mock('../../src/modules/running/navigation', () => ({ planApproach: (...args:any[])=>mockPlan(...args) }));
 const savedCourse=(id:string)=>({id,name:'시험 코스',snapshot:{schemaVersion:1,engineVersion:'0.2',source:'osm',shape:'heart',origin:{lat:37,lng:127},targetKm:1,lengthKm:0.8,score:80,route:[[127,37],[127.002,37],[127.002,37.002],[127,37.002],[127,37]],target:[[127,37],[127.002,37],[127.002,37.002],[127,37.002],[127,37]]}});
 
-beforeEach(() => { jest.useFakeTimers(); AppState.currentState='active';mockPlan.mockReset();mockRemove.mockClear();mockSetParams.mockReset();mockPermission.mockReset().mockResolvedValue({granted:true,android:{accuracy:'fine'}});mockCourse.mockReset().mockImplementation(async(id:string)=>savedCourse(id)); });
+beforeEach(() => { mockEvidence.mockClear(); jest.useFakeTimers(); AppState.currentState='active';mockPlan.mockReset();mockRemove.mockClear();mockSetParams.mockReset();mockPermission.mockReset().mockResolvedValue({granted:true,android:{accuracy:'fine'}});mockCourse.mockReset().mockImplementation(async(id:string)=>savedCourse(id)); });
 afterEach(() => jest.useRealTimers());
 
 test('start stays visible and actionable as GPS expires; confirmation reads the latest preview', async () => {
@@ -43,6 +48,7 @@ test('start stays visible and actionable as GPS expires; confirmation reads the 
   const timestamp=Date.now();
   await act(async () => { mockPosition({timestamp,coords:{latitude:37,longitude:127.001,accuracy:6}}); });
   expect(preparation.read().fix).toMatchObject({timestamp,longitude:127.001,accuracy:6});
+  expect(mockEvidence).toHaveBeenCalledTimes(1);
 });
 
 test('busy preparation keeps the same start control disabled and releases preview watch on unmount', async () => {

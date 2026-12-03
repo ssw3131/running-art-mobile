@@ -8,7 +8,33 @@ export interface SyncRemote {
   commit(item: PendingRecord, path: string | null, hash: string | null): Promise<{ outcome: 'applied' | 'conflict'; record: unknown }>;
   page(kind: RecordKind, after: string): Promise<unknown[]>;
   remove(path: string): Promise<void>;
+  erase?(kind: RecordKind,id: string): Promise<void>;
+  findDeleted?(kind: RecordKind,id: string): Promise<unknown>;
 }
+type SyncWork = { owner: string; repository: SyncRepository; remote: SyncRemote; check: () => void };
+async function commitDeletion({owner,repository,remote,check}:SyncWork,item:PendingRecord) {
+  const result=await remote.commit(item,null,null);
+  check();
+  const record=validateRemote(result.record,owner);
+  if(record.kind!==item.kind||record.record_id!==item.id||!record.deleted)throw new SyncError('서버 삭제를 확인하지 못했어요. 다시 시도해 주세요.');
+  if(remote.erase)await remote.erase(item.kind,item.id);
+  else if(record.payload_path)await remote.remove(record.payload_path);
+  check();
+  await repository.acknowledge(owner,item,record);
+}
+
+export async function flushRecordDeletions(deps:SyncWork) {
+  const {owner,repository,check}=deps;
+  let removed=0;
+  for(let batch=0;batch<500;batch++){
+    check();
+    const pending=await repository.pendingDeletions(owner);
+    if(!pending.length)return removed;
+    for(const item of pending){check();await commitDeletion(deps,item);removed++;}
+  }
+  throw new SyncError('남은 서버 삭제 요청을 다시 처리해 주세요.');
+}
+
 export async function synchronize(deps: { owner: string; repository: SyncRepository; remote: SyncRemote; check: () => void; now?: () => number }) {
   const { owner,repository,remote,check } = deps;
   const stats = { uploaded:0,restored:0,conflicts:0 };
@@ -21,6 +47,7 @@ export async function synchronize(deps: { owner: string; repository: SyncReposit
     if (!pending.length) break;
     for (const item of pending) {
       check();
+      if(item.deleted){await commitDeletion(deps,item);stats.uploaded++;continue;}
       const hash = item.payload === null ? null : digest(item.payload);
       const path = hash ? `${owner}/${item.kind}/${item.id}/${hash}.json` : null;
       if (path && item.payload !== null) {
@@ -29,17 +56,26 @@ export async function synchronize(deps: { owner: string; repository: SyncReposit
           deleted:false,summary:item.summary,payload_path:path,payload_hash:hash },owner),item.payload);
         if(item.kind==='run')await remote.authorizeRun?.(item);
         check();
-        await remote.upload(path,item.payload);
+        try { await remote.upload(path,item.payload); }
+        catch(error){
+          check();
+          const deleted=await remote.findDeleted?.(item.kind,item.id);
+          check();
+          if(!deleted)throw error;
+          const tombstone=validateRemote(deleted,owner);
+          if(!tombstone.deleted||tombstone.kind!==item.kind||tombstone.record_id!==item.id)throw error;
+          if(await repository.restore(owner,tombstone,null))stats.restored++;
+          continue;
+        }
       }
       check();
       const result = await remote.commit(item,path,hash);
       check();
       const record = validateRemote(result.record,owner);
       if (record.kind !== item.kind || record.record_id !== item.id) throw new SyncError('서버 응답의 기록이 요청과 달라요.');
+      if(record.deleted){if(await repository.restore(owner,record,null))stats.restored++;continue;}
       if (result.outcome === 'conflict') { await repository.addConflict(owner,record); stats.conflicts++; continue; }
       if (result.outcome !== 'applied' || record.mutation_id !== item.mutationId || record.deleted !== item.deleted) throw new SyncError('서버 저장 결과를 확인하지 못했어요.');
-      // Tombstones retain the former private object path until deletion can be retried.
-      if (item.deleted && record.payload_path) await remote.remove(record.payload_path);
       check();
       await repository.acknowledge(owner,item,record); stats.uploaded++;
     }

@@ -15,19 +15,19 @@ export default function AccountWithdrawScreen() {
   const colors = useAccountColors(data.preferences.theme);
   const [acknowledged, setAcknowledged] = useState(false);
   const confirm = () => Alert.alert('RunPen에서 탈퇴할까요?',
-    '계정과 서버에 보관한 개인 자료가 삭제되며 복구할 수 없어요. 이 기기의 코스와 러닝 기록은 비로그인 기록으로 남습니다. 서버에만 있는 기록은 남지 않습니다.',
-    [{ text: '취소', style: 'cancel' }, { text: '탈퇴하고 기기 기록 보관', style: 'destructive', onPress: () => { void accountWithdrawal.begin(); } }]);
+    '계정과 서버에 보관한 개인 자료, 이 기기에 저장된 해당 계정의 기록이 삭제되며 복구할 수 없어요.',
+    [{ text: '취소', style: 'cancel' }, { text: '탈퇴하고 계정 기록 삭제', style: 'destructive', onPress: () => { void accountWithdrawal.begin(); } }]);
   return <AccountPage title="회원 탈퇴" colors={colors}>
     <View style={{ alignItems: 'center', gap: 20, paddingVertical: 12 }}>
       <Image source={require('../../assets/support/withdraw-warning.svg')} style={{ width: 64, height: 64 }} accessible={false} />
       <Text style={[s.title, { color: colors.text }]}>탈퇴 전 확인해주세요</Text>
     </View>
     <AccountCard colors={colors}>
-      <Text style={[s.heading, { color: colors.text }]}>기기의 기록은 남겨둘게요</Text>
-      <Text testID="withdraw-retention-policy" style={[s.body, { color: colors.text }]}>탈퇴하면 계정과 서버에 보관한 개인 코스·러닝 자료를 삭제합니다. 이 기기에 저장된 코스, 러닝 기록, GPS 경로는 삭제하지 않고 비로그인 기록으로 보관합니다.</Text>
-      <Text style={[s.body, { color: colors.muted }]}>보관한 기록은 이 기기에서 계속 열 수 있어요. 나중에 다른 계정으로 로그인하더라도 기기 기록 연결을 직접 선택하기 전에는 그 계정에 업로드하지 않습니다.</Text>
+      <Text style={[s.heading, { color: colors.text }]}>계정에 연결된 기록을 삭제해요</Text>
+      <Text testID="withdraw-retention-policy" style={[s.body, { color: colors.text }]}>탈퇴하면 계정과 서버에 보관한 개인 코스·러닝 자료를 삭제합니다. 이 기기에 있는 해당 계정의 코스, 러닝 기록, GPS 경로도 삭제합니다.</Text>
+      <Text style={[s.body, { color: colors.muted }]}>다른 기기는 앱에 다시 연결해 탈퇴를 확인하면 해당 계정의 기록을 정리합니다. 원래 비로그인으로 만든 기록과 다른 계정의 기록은 유지됩니다.</Text>
       <Text style={[s.body, { color: colors.muted }]}>서버에만 있고 이 기기에 저장되지 않은 기록은 탈퇴 후 복원할 수 없어요. 진행 중인 러닝은 먼저 종료해 주세요.</Text>
-      <Text testID="withdraw-usage-retention" style={[s.body, { color: colors.muted }]}>같은 소셜 계정으로 재가입해도 생성·저장 사용 횟수는 유지됩니다. 무료 혜택 정책 운영 기간 동안 원본 이메일·소셜 ID 대신 비밀키로 변환한 식별값과 누적 사용량을 별도로 보관합니다. 총량 변경으로 보관 기간이 끝나지는 않습니다.</Text>
+      <Text testID="withdraw-usage-retention" style={[s.body, { color: colors.muted }]}>같은 소셜 계정으로는 탈퇴 후 7일이 지나야 다시 가입할 수 있습니다. 탈퇴 후 1년 동안 비밀키로 변환한 소셜 식별값과 누적 무료 사용량을 별도로 보관하며, 이 기간 안에 다시 가입하면 기존 사용량이 적용됩니다.</Text>
     </AccountCard>
     <AccountButton id="withdraw-policy" title="데이터 삭제 · 보관 안내" colors={colors} secondary onPress={() => router.push({ pathname: '/service-policy', params: { kind: 'privacy' } })} />
     <AccountCard colors={colors}>
@@ -42,7 +42,7 @@ export default function AccountWithdrawScreen() {
           {!auth.account && <Text style={[s.body, { color: colors.muted }]}>탈퇴할 계정으로 먼저 로그인해 주세요.</Text>}
           <Checkbox testID="withdraw-acknowledge" label="탈퇴 안내사항을 확인했어요." checked={acknowledged} onChange={setAcknowledged} disabled={state.busy || auth.busy} />
           <AccountButton id="withdraw-back" title="돌아가기" colors={colors} disabled={state.busy || auth.busy} onPress={() => router.back()} />
-          <AccountButton id="withdraw-confirm" title="탈퇴하고 기기 기록 보관" colors={colors} secondary disabled={!acknowledged || !state.available || !auth.account || state.busy || auth.busy} onPress={confirm} />
+          <AccountButton id="withdraw-confirm" title="탈퇴하고 계정 기록 삭제" colors={colors} secondary disabled={!acknowledged || !state.available || !auth.account || state.busy || auth.busy} onPress={confirm} />
         </>}
     </AccountCard>
   </AccountPage>;

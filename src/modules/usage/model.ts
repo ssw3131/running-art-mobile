@@ -1,6 +1,6 @@
 export type UsageKind = 'generation' | 'save';
 export type UsageSummary = { version: number; generation: { used: number; total: number }; save: { used: number; total: number } };
-export type UsageOperation = { id?: string; state: 'reserved' | 'ready' | 'committed' | 'cancelled' | 'existing' | 'exhausted' | 'deleted'; result?: unknown; courseId?: string };
+export type UsageOperation = { id?: string; state: 'reserved' | 'ready' | 'committed' | 'cancelled' | 'existing' | 'exhausted' | 'deleted'; result?: unknown; resultExpired?: boolean; courseId?: string };
 export type UsageCommand = (action: string, args?: { id?: string; kind?: UsageKind; fingerprint?: string; courseId?: string }) => Promise<UsageOperation | null>;
 export type UsageAccess = { command: UsageCommand; uuid(): string };
 export class AllowanceError extends Error { constructor(message: string) { super(message); this.name = 'AllowanceError'; } }

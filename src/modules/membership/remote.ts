@@ -1,7 +1,16 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import { FunctionsHttpError, type SupabaseClient } from '@supabase/supabase-js';
 import { parseMembership, parsePolicy, type ConsentRequest } from './model.ts';
 
-export function createMembershipRemote(client: Pick<SupabaseClient, 'rpc'>) {
+export class RejoinCooldownError extends Error {
+  readonly availableAt: string;
+  constructor(availableAt: string) {
+    super('rejoin_cooldown');
+    this.availableAt = availableAt;
+  }
+}
+
+export function createMembershipRemote(client: Pick<SupabaseClient, 'rpc'>,
+  functions?: SupabaseClient['functions']) {
   return {
     async policy() {
       const { data, error } = await client.rpc('get_membership_policy');
@@ -15,6 +24,18 @@ export function createMembershipRemote(client: Pick<SupabaseClient, 'rpc'>) {
       if (error) throw error;
       return parseMembership(data, owner);
     },
+    async verifySignupIdentity(owner: string) {
+      if (!functions) throw new Error('Signup identity check unavailable');
+      const { data, error } = await functions.invoke('usage', { body: { action: 'signup_identity' }, timeout: 15000 });
+      if (error instanceof FunctionsHttpError && error.context.status === 409) {
+        const body = await error.context.json();
+        if (body.error === 'rejoin_cooldown' && typeof body.availableAt === 'string' && Number.isFinite(Date.parse(body.availableAt))) {
+          throw new RejoinCooldownError(body.availableAt);
+        }
+      }
+      if (error) throw error;
+      if (data?.owner !== owner) throw new Error('Signup identity mismatch');
+    },
     async accept(request: ConsentRequest) {
       const { data, error } = await client.rpc('accept_membership', {
         p_owner: request.owner, p_policy_id: request.policyId, p_terms: request.terms,
@@ -27,4 +48,5 @@ export function createMembershipRemote(client: Pick<SupabaseClient, 'rpc'>) {
     },
   };
 }
-export type MembershipRemote = ReturnType<typeof createMembershipRemote>;
+type Remote = ReturnType<typeof createMembershipRemote>;
+export type MembershipRemote = Omit<Remote, 'verifySignupIdentity'> & Partial<Pick<Remote, 'verifySignupIdentity'>>;

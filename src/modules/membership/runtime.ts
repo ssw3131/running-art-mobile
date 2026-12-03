@@ -4,6 +4,6 @@ import { createMembershipController } from './controller';
 import { createMembershipRemote } from './remote';
 
 export const membership = createMembershipController({
-  auth: authentication, remote: authClient ? createMembershipRemote(authClient) : null,
+  auth: authentication, remote: authClient ? createMembershipRemote(authClient, authClient.functions) : null,
   storage: accountSecureStorage, uuid: Crypto.randomUUID,
 });

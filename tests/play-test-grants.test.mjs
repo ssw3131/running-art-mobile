@@ -60,6 +60,7 @@ before(async () => {
   legacyOp = operation('generation');
   assert.equal((await usage(legacy.owner, 'reserve', legacyOp)).state, 'reserved');
   await migrate('20261128151549_play_test_grants.sql');
+  await migrate('20261202113300_generation_result_expiry.sql');
 });
 after(() => db.close());
 
@@ -196,4 +197,48 @@ test('a store cancellation discovered by the consume worker invalidates reserved
   assert.equal((await deliver(owner, original)).state, 'cancelled', 'stale store response cannot restore rights');
   assert.equal((await usage(owner, 'reserve', operation('save'))).state, 'exhausted');
   assert.deepEqual(await query('select * from billing_claim_consumption($1)', [paid.purchaseId]), []);
+});
+
+test('generation result expires before cleanup while paid usage, retry receipts and saved courses survive', async () => {
+  const { owner, subject } = await member();
+  const purchase = await deliver(owner, order());
+  const initialUsage = (await usage(owner, 'status')).generation.used;
+  await query('update usage_subjects set generation_used=5 where id=$1', [subject]);
+  assert.equal(initialUsage, 0);
+  const { owner: other } = await member();
+  const expired = await spend(owner, 'generation');
+  const fresh = await spend(owner, 'generation');
+  const saved = await spend(owner, 'save');
+  const foreign = await spend(other, 'generation');
+  const savedBefore = await usage(owner, 'read', saved);
+  assert.ok((await usage(owner, 'read', expired)).result);
+  assert.ok(await value(`select expires_at between now() + interval '23 hours 59 minutes'
+    and now() + interval '24 hours' as value from usage_operations where id=$1`, [expired.id]));
+
+  await query('update usage_operations set expires_at=now() where id in ($1,$2)', [expired.id, saved.id]);
+  assert.ok(await value('select result is not null as value from usage_operations where id=$1', [expired.id]));
+  for (const action of ['read', 'reserve', 'ready', 'commit', 'cancel']) {
+    const op = await usage(owner, action, expired);
+    assert.equal(op.state, 'committed');
+    assert.equal(op.result, null);
+    assert.equal(op.resultExpired, true);
+  }
+  await assert.rejects(usage(other, 'read', expired), /operation_owner/);
+  assert.equal(await value('select purge_expired_generation_results() as value'), 1);
+  assert.equal(await value('select purge_expired_generation_results() as value'), 0);
+  assert.equal(await value('select result as value from usage_operations where id=$1', [expired.id]), null);
+  assert.ok((await usage(owner, 'read', fresh)).result);
+  assert.ok((await usage(other, 'read', foreign)).result);
+  assert.equal((await usage(owner, 'read', saved)).courseId, savedBefore.courseId);
+  assert.equal((await usage(owner, 'status')).generation.used, 7);
+  assert.equal((await usage(owner, 'status')).save.used, 1);
+  assert.equal((await proof(owner, purchase.purchaseId)).grant.remainingGeneration, 8);
+  assert.equal((await usage(owner, 'reserve', expired)).resultExpired, true);
+
+  for (const role of ['anon', 'authenticated', 'service_role']) {
+    assert.equal(await value(`select has_function_privilege($1,
+      'public.purge_expired_generation_results()', 'EXECUTE') as value`, [role]), false);
+    assert.equal(await value(`select has_function_privilege($1,
+      'public.usage_command_unchecked_result_expiry(uuid,text,uuid,text,text,jsonb,text)', 'EXECUTE') as value`, [role]), false);
+  }
 });
