@@ -31,7 +31,7 @@ test('native start failure preserves a recoverable interrupted session and allow
 });
 test('cold UI launch stops stale native registration and truncates unknown downtime', async t => {
   const { controller, repo, time, driver } = await fixture(t); await controller.start();
-  time(1005000); await controller.monitor(); time(9999000);
+  time(1005000); await controller.monitor(); time(1005000 + 29 * 60 * 1000);
   const cold = createRunController(async () => repo, driver); await cold.recover();
   const restored = await repo.active(); assert.equal(restored.status, 'interrupted'); assert.equal(restored.activeMs, 5000);
   await cold.recover(); assert.equal((await repo.active()).activeMs, 5000);

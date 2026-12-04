@@ -5,7 +5,7 @@ import { ActivityIndicator, Platform, RefreshControl, ScrollView, Pressable, Vie
 import { AppText, Button, Icon } from '@/components/ui';
 import { useAuth } from '@/features/auth/use-auth';
 import { getStorage } from '@/modules/storage/database';
-import { runErrorMessage } from '@/modules/running/model';
+import { AUTO_SAVED_RUN_REASON, runErrorMessage } from '@/modules/running/model';
 import type { FinishedRun } from '@/modules/running/repository';
 import { RegionText } from '@/features/achievements/RegionText';
 import { estimatedRunningMinutes } from '@/features/course-generation/recommendation-metrics';
@@ -27,7 +27,7 @@ export default function RunsScreen({embedded=false}:{embedded?:boolean}) {
     if(loading.current||owner===null)return;const request=++generation.current;loading.current=true;setBusy(true);
     if(!offset)setState(old=>old.owner===owner?{...old,error:''}:{owner,rows:[],error:'',ready:false,more:false});
     try{const db=await getStorage(),take=offset?30:loaded.current,items:FinishedRun[]=[];
-      for(let start=0;start<take+1;start+=100)items.push(...await db.runs.finished(Math.min(100,take+1-start),offset+start));
+      for(let start=0;start<take+1;start+=100)items.push(...await db.runs.finished(Math.min(100,take+1-start),offset+start,true));
       if(request===generation.current){loaded.current=offset+Math.min(items.length,take);setState(old=>({owner,rows:offset?[...old.rows,...items.slice(0,take)]:items.slice(0,take),error:'',ready:true,more:items.length>take}));}}
     catch(e){if(request===generation.current)setState(old=>({...old,owner,error:runErrorMessage(e)}));}
     finally{if(request===generation.current){loading.current=false;setBusy(false);}}
@@ -45,7 +45,8 @@ export default function RunsScreen({embedded=false}:{embedded?:boolean}) {
         <View style={{width:1,alignSelf:'stretch',backgroundColor:c.divider,justifyContent:'center'}}><View style={{width:7,height:7,borderRadius:4,backgroundColor:c.action,marginLeft:-3}}/></View>
         <Link href={{pathname:'/runs/[id]',params:{id:run.id}}} asChild><Pressable accessibilityRole="button" testID={`run-row-${run.id}`} style={{flex:1,minHeight:100,padding:10,borderRadius:20,backgroundColor:c.surface,boxShadow:'0px 0px 5px rgba(0,0,0,0.15)',flexDirection:'row',alignItems:'center',gap:10}}>
           <View style={{width:64,height:64,borderRadius:32,borderWidth:1,borderColor:c.divider,alignItems:'center',justifyContent:'center'}}>{shape?<GenerationIcon name={shape.id} color="#FC5602"/>:shapeId==='custom'?<GenerationIcon name="draw" color="#FC5602"/>:shapeId?<LegacyShapeIcon shape={shapeId} color="#FC5602"/>:<Icon name="run"/>}</View>
-          <View style={{flex:1,gap:4}}><AppText weight="bold" numberOfLines={2}>{run.courseName??'코스'}</AppText>
+          <View style={{flex:1,gap:4}}><AppText weight="bold" numberOfLines={2}>{run.courseName??'자유 러닝'}</AppText>
+            {run.reason===AUTO_SAVED_RUN_REASON&&<AppText variant="caption">중단된 러닝</AppText>}
             <AppText variant="caption" accessibilityLabel="거리와 예상 러닝 시간">{(run.distanceM/1000).toFixed(1)}{'\u00a0'}km  |  {courseDuration(estimatedRunningMinutes(run.distanceM/1000)??0)}</AppText><RegionText lat={record?.originLat} lng={record?.originLng}/><AppText variant="caption">{recordDate(run.endedAt??run.startedAt)}</AppText></View><Image source={require('../../../assets/ui/chevron-right.svg')} tintColor={c.outline} style={{width:16,height:24,flexShrink:0}} contentFit="contain" accessible={false}/>
         </Pressable></Link>
       </View>;})}

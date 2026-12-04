@@ -94,7 +94,7 @@ export default function LiveGuidancePanel({ run, guide, points, now, busy, onOpt
       <View pointerEvents="box-none" style={{flex:1}}/>
       <View testID="run-map-instruction" onLayout={({nativeEvent:{layout}})=>setInstructionTop(layout.y)} style={{paddingHorizontal:32}}>{instruction}</View>
     </View>}
-    <ModeSwitch focus={focus} onChange={()=>onOptions({...guide.options,mode:focus?'map':'focus'})}/>{controls}
+    <ModeSwitch focus={focus} onChange={()=>onOptions({...guide.options,mode:focus?'map':'focus'})}/>{paused && !simulationState && <AppText style={{color:c.text,backgroundColor:c.surface,textAlign:'center',padding:8}}>30분 이내에 이어 달릴 수 있어요. 시간이 지나면 지금까지의 기록을 보관함에 저장해요.</AppText>}{controls}
     <Modal visible={locked} animationType="fade" onRequestClose={unlock}>
       <SafeAreaView style={{flex:1,backgroundColor:background,padding:32,justifyContent:'space-around',alignItems:'center'}}>
         <AppText weight="bold" variant="title" style={{color:'#FFFFFF'}}>터치 잠금</AppText>
