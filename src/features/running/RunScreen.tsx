@@ -117,7 +117,6 @@ export default function RunScreen() {
         {courseId && courseId !== run.courseId && <Text style={styles.body}>이미 진행 중인 러닝이 있어요. 먼저 이 기록을 재개하거나 종료해 주세요.</Text>}
         <Text style={styles.title} testID="run-status">{statusLabel[run.status]}</Text>
         {!!run.reason && <Text style={styles.error}>{run.reason}</Text>}
-        {run.status !== 'running' && <Text style={styles.body}>30분 이내에 이어 달릴 수 있어요. 시간이 지나면 지금까지의 기록을 보관함에 저장해요.</Text>}
         <RunStats run={run} now={now} />
         {run.status === 'running' && <Text testID="run-signal" style={styles.body}>{!last || now - last.timestamp > MAX_GAP_MS ? 'GPS 신호를 기다리고 있어요. 하늘이 열린 곳으로 이동해 주세요. 공백 구간은 거리에 더하지 않아요.' : `GPS 수신 중 · 마지막 정확도 ±${Math.round(last.accuracy!)}m`}</Text>}
         {!guide && <><RunPath points={points} /><Text style={styles.body}>배경 지도 없이 저장한 궤적을 표시해요. 일시정지·GPS 공백은 선을 끊어 표시합니다.</Text></>}
@@ -126,6 +125,7 @@ export default function RunScreen() {
       {ready && ((!run && !courseId) || (run && run.status !== 'running')) && <RunButton title={run?.courseOutcome === 'arrival-pending' ? '계속 달리기' : run ? '러닝 재개' : '러닝 시작'} id="run-start" disabled={busy} onPress={startOrResume} />}
       {run?.status === 'running' && <RunButton title="일시정지" id="run-pause" disabled={busy} onPress={() => void act(() => running.pause(run.id))} />}
       {run && <RunButton title={run.courseOutcome === 'arrival-pending' ? '완주 확인·저장' : '러닝 종료·저장'} id="run-finish" disabled={busy} onPress={finish} />}
+      {run && run.status !== 'running' && loadedOwner === owner && <Text style={styles.body}>30분 이내에 이어 달릴 수 있어요. 시간이 지나면 지금까지의 기록을 보관함에 저장해요.</Text>}
     </>}
     <Link href="/runs" style={styles.link}>러닝 기록 목록</Link>
   </ScrollView></SafeAreaView></>;
