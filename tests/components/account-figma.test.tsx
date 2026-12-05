@@ -2,10 +2,11 @@ jest.mock('../../src/features/map/location-use',()=>({requestLocationUse:async()
 import React from 'react';
 import { fireEvent,render,screen,waitFor } from '@testing-library/react-native';
 import AccountScreen from '../../src/features/account/AccountScreen';
+import AccountWithdrawScreen from '../../src/app/account-withdraw';
 import { defaultAccountPreferences } from '../../src/modules/account/model';
 const mockSave=jest.fn(),mockSet=jest.fn(),mockPush=jest.fn(),mockReadPermission=jest.fn(),mockRequestPermission=jest.fn(),mockSignOut=jest.fn();
 const mockWithdrawal={ready:true,pending:false},mockSync={};
-jest.mock('expo-router',()=>({router:{push:(...a:any[])=>mockPush(...a)},useFocusEffect:(fn:any)=>require('react').useEffect(fn,[fn])}));
+jest.mock('expo-router',()=>({Stack:{Screen:()=>null},router:{push:(...a:any[])=>mockPush(...a)},useFocusEffect:(fn:any)=>require('react').useEffect(fn,[fn])}));
 jest.mock('expo-location',()=>({getForegroundPermissionsAsync:(...a:any[])=>mockReadPermission(...a),requestForegroundPermissionsAsync:(...a:any[])=>mockRequestPermission(...a)}));
 jest.mock('../../src/features/auth/use-auth',()=>({useAuth:()=>({ready:true,busy:false,configured:true,account:{id:'owner',name:'러너',providers:['google']},providers:['google']})}));
 jest.mock('../../src/modules/auth/runtime',()=>({authentication:{getSnapshot:()=>({account:{id:'owner'}}),signOut:()=>mockSignOut()}}));
@@ -18,6 +19,14 @@ jest.mock('../../src/features/achievements/use-achievements',()=>({useAchievemen
 jest.mock('../../src/features/usage/use-usage',()=>({useUsage:()=>({data:{generation:{total:105,used:10},save:{total:15,used:6}}})}));
 jest.mock('../../src/modules/storage/database',()=>({getStorage:async()=>({account:{savePreferences:(...a:any[])=>mockSave(...a)}})}));
 beforeEach(()=>{jest.clearAllMocks();mockReadPermission.mockResolvedValue({granted:false,canAskAgain:true});mockRequestPermission.mockResolvedValue({granted:false});mockSave.mockImplementation(async value=>value);});
+test('withdrawal explains the start, cooldown and expiry of the free allowance', async () => {
+  await render(<AccountWithdrawScreen />);
+  const notice = screen.getByTestId('withdraw-usage-retention');
+  expect(notice).toBeVisible();
+  expect(notice).toHaveTextContent(/마지막 계정을 삭제하면.*7일이 지나야 다시 가입/);
+  expect(notice).toHaveTextContent(/삭제 시점부터 90일 동안.*누적 무료 사용량/);
+  expect(notice).toHaveTextContent(/기존 무료 잔여량을 이어 쓰고.*신규 무료 혜택/);
+});
 test('account shows actual remaining counts and checks permission without requesting it on entry',async()=>{
  await render(<AccountScreen/>);await waitFor(()=>expect(mockReadPermission).toHaveBeenCalled());
  expect(screen.getByText('Google 계정과 연결됨')).toBeVisible();expect(screen.getByText(/95회/)).toBeVisible();expect(screen.getByText(/9회/)).toBeVisible();
