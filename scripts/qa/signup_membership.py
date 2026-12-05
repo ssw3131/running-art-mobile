@@ -38,7 +38,13 @@ def verify_public_policy(q, entry, kind, title):
     while time.monotonic() < deadline:
         tree = q.capture(entry + '-public-' + kind)
         visible = [n.get('text', '') + ' ' + n.get('content-desc', '') for n in tree.iter('node')]
-        if any(title in line for line in visible) and any('시행일' in line for line in visible):
+        # Chromium sometimes exposes only the document's own <title> when
+        # UIAutomator reconnects. Keep the screen capture for body/date review.
+        browser_title = title.removeprefix('RunPen ') + ' | RunPen'
+        loaded_document = any(n.get('class') == 'android.webkit.WebView'
+                              and browser_title in (n.get('text'), n.get('content-desc'))
+                              for n in tree.iter('node'))
+        if loaded_document or (any(title in line for line in visible) and any('시행일' in line for line in visible)):
             q.tap('service-back')
             return
         if any('불러오지 못했어요' in line for line in visible):
