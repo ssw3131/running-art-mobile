@@ -17,6 +17,7 @@
     "tests/map-transfer-consent.test.mjs",
     ".github/workflows/verify.yml",
     "scripts/qa/course_generation_figma.py",
+    "scripts/qa/service_s56.py",
     "src/app/_layout.tsx",
     "src/app/map.tsx",
     "src/features/account/AccountScreen.tsx",
@@ -69,5 +70,5 @@
       "React Native 렌더링에서 보안 목적 국외 제공 안내와 동의·거부·철회를 조작한다. 별도 선택 이전에는 원격 스타일과 지역 조회를 전달하지 않는다."
     ]
   },
-  "native": "MapTransportTest.kt에서 MapLibre Call.Factory가 전송한 HTTP 요청을 로컬 서버에서 집계한다. 기존 렌더러 선택을 유지하고 CI에서 단위 시험과 API 29·36 회귀를 실행한다."
+  "native": "MapTransportTest.kt에서 MapLibre Call.Factory가 전송한 HTTP 요청을 로컬 서버에서 집계한다. 격리 에뮬레이터의 마이페이지에서 거부·승인·재시작 후 복원·철회 화면을 실제 조작하고 API 29·36 회귀를 실행한다."
 }
