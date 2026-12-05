@@ -1,3 +1,5 @@
+import { useMapTransfer } from '@/modules/map/use-map-transfer';
+import { MapTransferControl } from '@/features/map/MapTransferControl';
 import { useState } from 'react';
 import { ActivityIndicator, Image, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -21,6 +23,7 @@ function locationMessage(state: LocationState): [string, string] {
 }
 
 export default function MapScreen() {
+  const allowed = useMapTransfer().choice === 'granted';
   const { state, locate } = useCurrentLocation();
   const [settingsError, setSettingsError] = useState(false);
   const [title, description] = locationMessage(state);
@@ -51,7 +54,7 @@ export default function MapScreen() {
           </View>
         )}
       </View>
-      {styleUrl && (
+      {allowed && styleUrl && (
         <View style={styles.attribution}>
           <Pressable accessibilityRole="link" accessibilityLabel="MapTiler 홈페이지" onPress={() => void Linking.openURL('https://www.maptiler.com/').catch(() => {})}>
             <Image source={require('@/assets/images/maptiler-logo.png')} style={styles.maptilerLogo} resizeMode="contain" />
@@ -61,6 +64,7 @@ export default function MapScreen() {
         </View>
       )}
       <ScrollView style={styles.panel} contentContainerStyle={styles.panelContent}>
+        {allowed && <MapTransferControl />}
         <View accessibilityLiveRegion="polite" testID={`location-${state.kind}`} style={styles.message}>
           <Text style={styles.title}>{title}</Text>
           <Text style={styles.description}>{description}</Text>

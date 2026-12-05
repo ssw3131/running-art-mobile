@@ -2,6 +2,8 @@
 
 2026년 12월 5일 한국 시간 기준. [게시 검토용 수정 문구](../product/privacy-review-20261205.md)와 함께 읽는다. 앱 main `f4c2e07`, 90일 변경 `385530e`, 운영 Supabase·Google Cloud·Cloudflare 설정, 로그인한 MapTiler 계정의 플랜을 대조했다.
 
+Android 앱에 MapTiler 보안 목적 국외 제공 선택을 추가했다. 미선택·거부·철회 상태의 차단과 재동의는 [구현 및 검증 기록](../history/executed-plans/2026-12-05-1549-maptiler-transfer-consent.md)을 따른다. 아래 공급자 계약과 출시 서명 설치본 대조는 별도 게시 전 점검 항목이다.
+
 ## 1. 무료 이용량의 보유 기간
 
 | 질문 | 확인 결과 |

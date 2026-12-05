@@ -19,8 +19,8 @@ export function LocationUseHost() {
     </View>}>
     {policy?<AppText selectable style={{lineHeight:26}}>{request.policy.body}</AppText>:<View style={{gap:10,alignSelf:'stretch'}}>
       <AppText weight="bold" style={{fontSize:13,lineHeight:19,color:c.subtle}}>{request.purpose==='running'?'현재 위치를 확인하고 GPS 경로를 이 기기에 기록해요. 화면이 잠겨도 러닝 중에는 위치를 사용하며 일시정지·종료하면 수집을 멈춰요.':'현재 위치를 확인해 코스 출발지로 설정해요.'}</AppText>
-      <AppText weight="bold" style={{fontSize:13,lineHeight:19,color:c.subtle}}>이 출발지 주변의 장소를 검색하면 검색어와 출발지 좌표가 MapTiler로 전송돼요.</AppText>
-      <AppText weight="bold" style={{fontSize:13,lineHeight:19,color:c.subtle}}>취소해도 지도에서 출발지를 직접 선택하거나 장소를 검색할 수 있어요.{request.purpose==='running'?' GPS 러닝은 시작되지 않아요.':''}</AppText>
+      <AppText weight="bold" style={{fontSize:13,lineHeight:19,color:c.subtle}}>온라인 지도와 장소 검색은 MapTiler 국외 제공에 별도로 동의한 경우에만 이용할 수 있어요.</AppText>
+      <AppText weight="bold" style={{fontSize:13,lineHeight:19,color:c.subtle}}>현재 위치 사용을 취소해도 출발지를 직접 선택할 수 있어요.{request.purpose==='running'?' GPS 러닝은 시작되지 않아요.':''}</AppText>
       <Pressable testID="location-use-policy" accessibilityRole="link" onPress={()=>setPolicyFor(request.id)} style={{minHeight:48,flexDirection:'row',gap:8,alignItems:'center',justifyContent:'center',marginTop:8}}><AppText weight="bold" style={{fontSize:14,color:c.muted}}>위치정보 이용약관 보기</AppText><Icon name="chevronRight" color={c.muted}/></Pressable>
     </View>}
   </AppModal>;

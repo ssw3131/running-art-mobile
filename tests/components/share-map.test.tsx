@@ -1,3 +1,4 @@
+import { grantTestMapTransfer } from '../helpers/map-transfer';
 import React from 'react';
 import { Text } from 'react-native';
 import { act, render, screen, waitFor } from '@testing-library/react-native';
@@ -7,6 +8,7 @@ jest.mock('@maplibre/maplibre-react-native',()=>({StaticMapImageManager:{createI
 const data:any={run:{id:'record',distanceM:100},points:[{segment:0,longitude:127,latitude:37},{segment:0,longitude:127.001,latitude:37.001}],course:null};
 function Probe({owner}:{owner:string}){const map=useShareMap(data,owner,true,false);return <Text testID="map-state">{JSON.stringify(map)}</Text>;}
 const savedFetch=global.fetch,savedKey=process.env.EXPO_PUBLIC_MAPTILER_API_KEY;
+beforeEach(grantTestMapTransfer);
 beforeEach(()=>{process.env.EXPO_PUBLIC_MAPTILER_API_KEY='test-map-key';mockImage.mockReset();global.fetch=jest.fn().mockResolvedValue({ok:true,json:async()=>({sources:{},layers:[]})});});
 afterEach(()=>{global.fetch=savedFetch;if(savedKey===undefined)delete process.env.EXPO_PUBLIC_MAPTILER_API_KEY;else process.env.EXPO_PUBLIC_MAPTILER_API_KEY=savedKey;});
 test('a failed static map finishes preparation so the record outline can still be shared',async()=>{

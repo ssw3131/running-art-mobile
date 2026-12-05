@@ -1,3 +1,5 @@
+import { useMapTransfer } from '@/modules/map/use-map-transfer';
+import { MapTransferControl } from '@/features/map/MapTransferControl';
 import { Image as AssetImage } from 'expo-image';
 import { Camera, GeoJSONSource, Layer, Map, type CameraRef, type MapRef } from '@maplibre/maplibre-react-native';
 import { useEffect, useRef, useState } from 'react';
@@ -13,11 +15,13 @@ const basicStyle = { version: 8 as const, sources: {}, layers: [{ id: 'backgroun
 const baseStyleUrl = mapStyleUrl(process.env.EXPO_PUBLIC_MAPTILER_API_KEY);
 const line = (coordinates: Coordinate[]) => ({ type: 'Feature' as const, properties: {}, geometry: { type: 'LineString' as const, coordinates } });
 export default function GuidanceMap({ route, state, positionLabel = '가상 위치로 지도 이동', showPosition = true, recenterAtBottom = false, recenterBottom = 240, onRecenter, heading, navigationMode=false, gesturesEnabled=true, compassTop }: { route: Coordinate[]; state: GuidanceState; positionLabel?: string; showPosition?: boolean; recenterAtBottom?: boolean; recenterBottom?:number; onRecenter?():void; heading?:number; navigationMode?:boolean; gesturesEnabled?:boolean; compassTop?:number }) {
-  const c = useThemeColors(), styleUrl = baseStyleUrl ? themedMapStyle(baseStyleUrl, c.background === '#121212') : null;
+  const allowed = useMapTransfer().choice === 'granted';
+  const c = useThemeColors(), styleUrl = allowed && baseStyleUrl ? themedMapStyle(baseStyleUrl, c.background === '#121212') : null;
   const camera = useRef<CameraRef>(null);
   const map = useRef<MapRef>(null);
   const buildingUpdate = useRef<Promise<boolean>>(Promise.resolve(true));
-  const [follow, setFollow] = useState(true), [online, setOnline] = useState(!!styleUrl), [ready, setReady] = useState(false);
+  const [follow, setFollow] = useState(true), [background, setOnline] = useState(!!baseStyleUrl), [ready, setReady] = useState(false);
+  const online = background && !!styleUrl;
   useEffect(() => {
     if (!ready || !follow) return;
     if(navigationMode)camera.current?.jumpTo({center:state.position,...(heading===undefined?{}:{bearing:heading}),zoom:16.5});else camera.current?.easeTo({center:state.position,...(heading===undefined?{}:{bearing:heading}),zoom:16.5,duration:200});
@@ -56,7 +60,7 @@ export default function GuidanceMap({ route, state, positionLabel = '가상 위�
     <View style={styles.credits}>
       <Text style={styles.credit}>{online ? '© OpenStreetMap contributors' : '배경 지도 없이 경로 표시'}</Text>
       {online && <Pressable accessibilityRole="link" onPress={() => void Linking.openURL('https://www.maptiler.com/copyright/')}><Image source={require('@/assets/images/maptiler-logo.png')} style={{ width: 60, height: 16 }} resizeMode="contain" /></Pressable>}
-      <Pressable testID="guidance-background" accessibilityRole="button" onPress={() => { setReady(false); setOnline(value => !value && !!styleUrl); }}><Text style={styles.credit}>{online ? '배경 끄기' : '배경 켜기'}</Text></Pressable>
+      {!allowed && baseStyleUrl ? <MapTransferControl /> : <Pressable testID="guidance-background" accessibilityRole="button" onPress={() => { setReady(false); setOnline(value => !value && !!styleUrl); }}><Text style={styles.credit}>{online ? '배경 끄기' : '배경 켜기'}</Text></Pressable>}
     </View>
   </View>;
 }

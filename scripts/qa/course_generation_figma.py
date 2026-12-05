@@ -49,6 +49,9 @@ def real_course(q):
     q.seek('sample-busan-cityhall'); q.tap('sample-busan-cityhall')
     q.seek('place-search-input'); text(q,'place-search-input','부산시청')
     q.shell('input','keyevent','4'); q.tap('place-search-submit')
+    if q.find(q.capture('figma-search-consent'), '장소 검색에 필요한 지도 국외 제공 동의를 확인해 주세요.') is not None:
+        q.seek('map-transfer-settings'); q.tap('map-transfer-settings')
+        q.tap('map-transfer-grant'); q.tap('place-search-submit')
     for _ in range(12):
         tree=q.capture('figma-place-search')
         if q.find(tree,'place-result-0') is not None: break

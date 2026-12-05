@@ -1,3 +1,4 @@
+import { useMapTransfer } from '@/modules/map/use-map-transfer';
 import { Camera, GeoJSONSource, Layer, Map, type CameraRef } from '@maplibre/maplibre-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
@@ -11,7 +12,8 @@ import { COURSE_GUIDE_COLOR,RECORDED_TRAIL_COLOR } from '@/modules/running/route
 const offlineStyle = { version: 8 as const, sources: {}, layers: [{ id: 'background', type: 'background' as const, paint: { 'background-color': '#E8EDE7' } }] };
 const padding = { top: 30, bottom: 30, left: 30, right: 30 };
 export default function RunPath({ points, background = false,course }: { points: RunPoint[]; background?: boolean;course?:CourseSnapshot }) {
-  const styleUrl = background ? mapStyleUrl(process.env.EXPO_PUBLIC_MAPTILER_API_KEY) : null;
+  const allowed = useMapTransfer().choice === 'granted';
+  const styleUrl = allowed && background ? mapStyleUrl(process.env.EXPO_PUBLIC_MAPTILER_API_KEY) : null;
   const [failed,setFailed]=useState(false),[loaded,setLoaded]=useState(false);
   useEffect(()=>{
     if(!styleUrl||failed||loaded)return;
@@ -38,7 +40,7 @@ export default function RunPath({ points, background = false,course }: { points:
   const last = points[points.length - 1];
   if (!last&&!course) return <View style={{ height: 180, backgroundColor: '#E8EDE7', padding: 24, justifyContent: 'center' }}><Text>GPS 위치를 받으면 이곳에 궤적을 표시해요.</Text></View>;
   return <View style={{ height: background ? course?416:360 : 260, borderRadius: background ? 0 : 16, overflow: 'hidden' }}>
-    <Map key={failed?'offline':'background'} style={{ flex: 1 }} mapStyle={!failed&&styleUrl || offlineStyle} attribution={false} logo={false}
+    <Map key={!styleUrl || failed?'offline':'background'} style={{ flex: 1 }} mapStyle={!failed&&styleUrl || offlineStyle} attribution={false} logo={false}
       onDidFailLoadingMap={()=>setFailed(true)}
       onDidFinishLoadingMap={() => {setLoaded(true);camera.current?.fitBounds(drawing.bounds, { padding, duration: 0 });}}>
       <Camera ref={camera} initialViewState={{ center: last?[last.longitude,last.latitude]:course!.route[0], zoom: 16 }} />
