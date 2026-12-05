@@ -18,3 +18,7 @@
 - 백업 검증은 PGlite에서 실제 무료 이용량 마이그레이션 세트(최종 `20261203100000`)를 적용해 수행했다. 합성 계정 연결 후 `dumpDataDir()`로 스냅숏을 만들고 원본에서 Auth 계정을 삭제했다. 새 DB에 `loadDataDir`로 복원해 계정·원장 연결을 집계하고 정리 함수 호출 및 삭제 재반영 결과를 원본과 대조했다.
 
 2026-12-05T11:36:00+09:00 기준으로 최종 AAB는 미생성이고, Cloudflare 운영 로그 내보내기, MapTiler 출시 계약, Supabase 백업 목록·운영 복원 절차는 추가 확인 대상이다. 제품·운영 변경은 수행하지 않았다. 문서 병합 및 최종 게이트 결과는 이 변경의 PR에서 확인한다.
+
+## 2026-12-05T11:41:12+09:00 운영 대시보드 후속 확인
+
+[문서 PR #108](https://github.com/ssw3131/running-art-mobile/pull/108)과 [main 문서 검사](https://github.com/ssw3131/running-art-mobile/actions/runs/47468746757)가 통과했다. 이어 사용자가 최종 AAB 미생성을 확인하고 기존 서비스 설정 대조를 요청했다. Supabase 대시보드에서 현재 Free 프로젝트의 예약 백업 미제공과 PITR의 Pro 추가 기능 조건을, MapTiler 계정에서 Free 플랜을 직접 확인했다. [조회 결과](../../quality/privacy-evidence-20261205.md)에 반영했다. 출시 키와 MapTiler 계정의 동일성·별도 DPA·수동 백업은 미확인이다. Cloudflare 대시보드는 로그인 화면으로 연결됐다.
