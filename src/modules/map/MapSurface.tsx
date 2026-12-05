@@ -176,7 +176,7 @@ function MapAttempt({ styleUrl, position, simulationPosition, routeOverlay, terr
 
 export default function MapSurface(props: Props) {
   const c = useThemeColors();
-  const allowed = useMapTransfer().choice === 'granted';
+  const allowed = useMapTransfer().allowed;
   const [attempt, setAttempt] = useState(0);
   const [failedStyle, setFailedStyle] = useState('');
   const styleUrl = allowed ? themedMapStyle(props.styleUrl, c.background === '#121212') : '';

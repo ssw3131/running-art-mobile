@@ -1,5 +1,9 @@
 # 현재 상태와 인수인계
 
+## 2026-12-05 위치 이용약관과 첫 지도 요청
+
+온라인 지도·검색·주소·고도 요청은 ‘현재 위치 조회’와 MapTiler 국외 제공에 모두 동의한 뒤에 시작한다. 현재 위치 조회를 거부하면 이전에 국외 제공을 허용한 회원도 지도 요청이 차단된다. GPS 러닝과 OS 위치 권한은 별도로 관리한다. [구현·검증 기록](../history/executed-plans/2026-12-05-1927-location-denial-map-requests.md)
+
 ## 2026-12-05 Android 지도 국외 제공 동의
 
 MapTiler 온라인 지도와 검색·주소 조회는 별도 선택 후 시작하며 거부·철회 시 차단한다. [실행·검증 기록](../history/executed-plans/2026-12-05-1549-maptiler-transfer-consent.md) · [게시 전 검토 문구](../product/privacy-review-20261205.md).

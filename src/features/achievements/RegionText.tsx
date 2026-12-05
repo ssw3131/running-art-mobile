@@ -6,7 +6,7 @@ import { AppText } from '@/components/ui';
 import { loadRegionLabel } from '@/modules/map/region-label';
 export function RegionText({lat,lng,style}:{lat:number|null|undefined;lng:number|null|undefined;style?:StyleProp<TextStyle>}){
  const key=`${lat},${lng}`,[state,setState]=useState({key:'',label:''});
- const allowed=useMapTransfer().choice==='granted';
+ const allowed=useMapTransfer().allowed;
  const valid=typeof lat==='number'&&typeof lng==='number'&&Number.isFinite(lat)&&Number.isFinite(lng);
  useFocusEffect(useCallback(()=>{
   if(!valid||!allowed)return;const controller=new AbortController();

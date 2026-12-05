@@ -5,7 +5,7 @@ import { searchPlaces } from '../../src/modules/map/place-search';
 
 test('viewing or dismissing the disclosure never enables requests; only the optional grant does', async () => {
   const driver = {read: () => null, write: jest.fn(), native: jest.fn()};
-  mapTransfer.bind('member', driver);
+  mapTransfer.bind('member', driver, true);
   const original = global.fetch, send = jest.fn(async () => ({ok:true,json:async()=>({features:[]})} as Response));
   global.fetch = send as typeof fetch;
   const search = () => searchPlaces('공원',{lat:37,lng:127},'test',new AbortController().signal);

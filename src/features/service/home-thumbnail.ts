@@ -8,7 +8,7 @@ let queue:Promise<unknown>=Promise.resolve();
 /** One offscreen snapshot at a time: scrolling never mounts an interactive map. */
 export function homeThumbnail(paths:HomePath[],styleUrl:string):Promise<string>{
   const permission=mapTransfer.snapshot();
-  if(permission.choice!=='granted')return Promise.reject(new Error(consentRequired));
+  if(!permission.allowed)return Promise.reject(new Error(consentRequired));
   const key=JSON.stringify([permission.generation,styleUrl,paths]);const existing=images.get(key);if(existing)return existing;
   const work=async(signal:AbortSignal)=>{
     if(signal.aborted)throw new Error(consentRequired);

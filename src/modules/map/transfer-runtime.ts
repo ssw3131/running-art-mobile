@@ -2,6 +2,7 @@ import { requireOptionalNativeModule } from 'expo-modules-core';
 import * as SecureStore from 'expo-secure-store';
 import { authentication } from '../auth/runtime';
 import { guestAccess } from '../auth/guest-access';
+import { currentLocationAccess } from '../location-consent/current-access';
 import { mapTransfer } from './transfer-consent';
 
 const key = 'runpen.map-transfer.receipt';
@@ -18,9 +19,11 @@ export function startMapTransfer() {
   function reconcile() {
     const auth = authentication.getSnapshot();
     if (!auth.ready) { mapTransfer.suspend(); return; }
-    mapTransfer.bind(auth.account?.id ?? (guestAccess.getSnapshot() ? 'guest' : null), driver);
+    const subject = auth.account?.id ?? guestAccess.session();
+    mapTransfer.bind(typeof subject === 'symbol' ? 'guest' : subject, driver, currentLocationAccess.permits(subject));
   }
   const auth = authentication.subscribe(reconcile), guest = guestAccess.subscribe(reconcile);
+  const location = currentLocationAccess.subscribe(reconcile);
   reconcile();
-  return () => { auth(); guest(); mapTransfer.suspend(); };
+  return () => { auth(); guest(); location(); mapTransfer.suspend(); };
 }

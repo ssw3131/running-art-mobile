@@ -11,7 +11,7 @@ const baseStyle=mapStyleUrl(process.env.EXPO_PUBLIC_MAPTILER_API_KEY);
 export const HomePreview=memo(function HomePreview({paths,active,label,unavailable=false,synthetic=false}:{paths:HomePath[];active:boolean;label:string;unavailable?:boolean;synthetic?:boolean}){
   const c=useThemeColors(),signature=JSON.stringify(paths),stable=useMemo(()=>JSON.parse(signature) as HomePath[],[signature]);
   const drawing=useMemo(()=>homePathSvg(stable,c.selected),[stable,c.selected]);
-  const allowed=useMapTransfer().choice==='granted';
+  const allowed=useMapTransfer().allowed;
   const style=allowed && baseStyle?themedMapStyle(baseStyle,c.background!=='#FFFFFF'):null,key=JSON.stringify([signature,style]);
   const [snapshot,setSnapshot]=useState({key:'',uri:''});
   useEffect(()=>{if(!active||!drawing||!style||synthetic)return;let live=true;void homeThumbnail(stable,style).then(uri=>{if(live)setSnapshot({key,uri});},()=>{});return()=>{live=false;};},[active,drawing,style,synthetic,stable,key]);

@@ -13,7 +13,7 @@ export function useShareMap(data:RunResult|null,owner:string,enabled:boolean,por
  const [state,setState]=useState<{key:string;uri?:string;pending:boolean}>({key:'',pending:false});
  useEffect(()=>{
   const styleUrl=mapStyleUrl(process.env.EXPO_PUBLIC_MAPTILER_API_KEY);
-  if(consent.choice!=='granted'||!enabled||!data||!styleUrl)return;
+  if(!consent.allowed||!enabled||!data||!styleUrl)return;
   let active=true;const controller=new AbortController();
   const timer=setTimeout(()=>{controller.abort();if(active)setState({key,pending:false});},12000);
   void mapTransfer.run(controller.signal,async signal=>{
@@ -31,6 +31,6 @@ export function useShareMap(data:RunResult|null,owner:string,enabled:boolean,por
    if(active&&!signal.aborted)setState({key,uri,pending:false});
   }).catch(()=>{if(active)setState({key,pending:false});}).finally(()=>clearTimeout(timer));
   return()=>{active=false;controller.abort();clearTimeout(timer);};
- },[key,enabled,data,portrait,consent.choice]);
- return state.key===key?state:{key,pending:consent.choice==='granted'&&!!enabled&&!!mapStyleUrl(process.env.EXPO_PUBLIC_MAPTILER_API_KEY)};
+ },[key,enabled,data,portrait,consent.allowed]);
+ return state.key===key?state:{key,pending:consent.allowed&&!!enabled&&!!mapStyleUrl(process.env.EXPO_PUBLIC_MAPTILER_API_KEY)};
 }

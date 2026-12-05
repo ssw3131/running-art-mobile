@@ -6,7 +6,7 @@ import type { Origin } from '@/modules/route-engine/types';
 
 /** Resolve only the settled point; stale responses must never label another point. */
 export function usePointAddress(origin: Origin | undefined, knownAddress = '') {
-  const allowed = useMapTransfer().choice === 'granted';
+  const allowed = useMapTransfer().allowed;
   const lat = origin?.lat, lng = origin?.lng, key = `${lat},${lng}`;
   const [state, setState] = useState({ key: '', address: '', failed: false });
   useFocusEffect(useCallback(() => {
