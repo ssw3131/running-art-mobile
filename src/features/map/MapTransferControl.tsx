@@ -25,8 +25,9 @@ export function MapTransferControl({ label }: { label?: string }) {
         <Button variant="outline" label={granted ? '닫기' : '동의하지 않음'} onPress={() => granted ? setOpened(null) : decide(false)} />
       </View>}>
       <AppText>RunPen은 온라인 지도를 이용할 때마다 인터넷을 통해 MapTiler AG(스위스 소재)에 기기의 IP 주소를 전송합니다. MapTiler는 서비스 보안 점검에 필요한 동안 IP 주소를 처리합니다.</AppText>
-      <AppText>지도 표시에는 화면 영역, 장소 검색에는 검색어와 검색 중심 좌표, 주소·지역 조회에는 조회 지점의 좌표도 함께 전송됩니다.</AppText>
-      <AppText>거부하거나 철회하면 온라인 지도·장소 검색·주소 조회가 중단됩니다. 저장한 코스와 러닝 기록은 계속 볼 수 있어요. 이 기기의 지도 국외 제공 설정에서 언제든 선택을 바꿀 수 있어요.</AppText>
+      <AppText>지도를 표시할 때는 화면 영역, 장소를 검색할 때는 검색어와 검색 중심 좌표를 보냅니다. 주소·지역을 조회할 때는 해당 지점의 좌표를, 고도를 조회할 때는 코스를 따라 선택한 여러 지점의 좌표를 보냅니다.</AppText>
+      <AppText>거부하거나 철회하면 온라인 지도와 장소·주소·고도 조회가 중단됩니다. 저장한 코스와 러닝 기록은 계속 볼 수 있어요. 이 기기의 지도 국외 제공 설정에서 언제든 선택을 바꿀 수 있어요.</AppText>
+      <AppText>MapTiler 개인정보 문의는 support@maptiler.com으로 보내세요.</AppText>
     </AppModal>}
   </View>;
 }
