@@ -17,6 +17,10 @@
     "tests/helpers/map-transfer.ts",
     "tests/map-transfer-consent.test.mjs",
     ".github/workflows/verify.yml",
+    "tests/visual/android-linux-api36/baseline.json",
+    "tests/visual/android-linux-api36/home.png",
+    "tests/visual/android-linux-api36/run.png",
+    "tests/visual/android-linux-api36/archive.png",
     "scripts/qa/course_generation_figma.py",
     "scripts/qa/service_s56.py",
     "src/app/_layout.tsx",
@@ -68,6 +72,7 @@
     "status": "changed",
     "reason": "온라인 지도와 마이페이지에 선택·철회 버튼을 제공하고 기존 위치 안내 및 주소 꺼짐 상태 표시를 정정한다.",
     "evidence": [
+      "PR #113 Android 36 검사 47495342891, 아티팩트 15923723282의 원본·현재·차이에서 홈 622픽셀, 러닝 1816픽셀, 보관함 1527픽셀은 꺼짐 상태 문구에만 해당했다. 마이페이지 차이는 0이었다. 세 기준 화면만 갱신했다.",
       "React Native 렌더링에서 보안 목적 국외 제공 안내와 동의·거부·철회를 조작한다. 별도 선택 이전에는 원격 스타일과 지역 조회를 전달하지 않는다."
     ]
   },
