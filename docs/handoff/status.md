@@ -8,6 +8,8 @@
 
 Cloudflare 운영 중계 Worker의 로그·추적과 공개 도로 R2 버킷의 접근 로그는 꺼져 있다. 계정에 등록된 OpenTelemetry 전송 목적지는 없고, 계정·도메인의 Logpush에는 구독 안내만 표시됐다. Observability 플랜의 7일과 미완료 업로드 정리 기한 7일의 적용 범위는 [운영 설정 증빙](../quality/privacy-evidence-20261205.md)에 정리했다.
 
+PC용 지도 키가 로그인한 MapTiler Free 계정에 등록돼 있음을 확인했다. Play 앱 서명은 사용 중이고 내부 트랙의 임시 버전은 AAB 업로드 대기다. Android용 Hermes 번들에서 90일 문구를 확인했다. 기획 회신이 필요한 부분은 만료 후 신규 혜택 지급과 기존 ‘재지급 없음’ 원칙의 차이다. [약관 제4·9·10조 검토안](../product/privacy-review-20261205.md) · [서명·계약·실기기 확인 및 Play 설문 대조표](../quality/privacy-evidence-20261205.md)
+
 ## 2026-12-02 동기화 끔 상태의 서버 기록 삭제
 
 동기화가 꺼져 있어도 삭제만 재연결 시 전송하고 비공개 파일의 제거를 확인한 뒤 완료한다. 서버에서 삭제된 기록을 이전 기기가 재전송·복원하지 못하게 한다. 격리 SQLite·PostgreSQL·서버 함수 시험에 통과했으며 운영 적용과 실제 기기 검증은 하지 않았다. [실행 기록](../history/executed-plans/2026-12-02-2122-sync-off-record-erasure.md).
