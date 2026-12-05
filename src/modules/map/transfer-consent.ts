@@ -6,7 +6,7 @@ type Driver = {
   write(receipt: Receipt | null): void;
   native(allowed: boolean): void;
 };
-export const transferVersion = 'maptiler-security-20261205';
+export const transferVersion = 'maptiler-security-20261205-v2';
 export const consentRequired = '온라인 지도와 검색을 사용하려면 현재 위치 조회와 MapTiler 국외 제공에 모두 동의해 주세요.';
 
 export function createMapTransferConsent() {

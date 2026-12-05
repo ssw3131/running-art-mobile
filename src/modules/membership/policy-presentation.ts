@@ -1,7 +1,9 @@
-/** Test policy identifiers deliberately distinguish publication from launch. */
+export const policyTitles = { terms: '이용약관', privacy: '개인정보처리방침', location: '위치정보 이용약관' };
+export type PolicyKind = keyof typeof policyTitles;
+
 export function policyPublicationLabel(id: string, timestamp: string): string {
   const date = new Date(timestamp).toLocaleDateString('ko-KR');
   return id.startsWith('runpen-test-')
-    ? `시험용 정책 · 시험 게시 ${date} · 정식 출시 시행일 미정`
+    ? `현재 가입 동의 대상 · 시험 게시 ${date}`
     : `정책 게시 ${date}`;
 }

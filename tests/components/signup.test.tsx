@@ -25,6 +25,7 @@ test('UI-SIGNUP-01: adult self-confirmation is separate, unchecked and required 
 });
 test('UI-SIGNUP-02: policy viewer shows exact version and does not opt in on close', async () => {
   await render(<ConsentForm {...props()} />);
+  for (const kind of ['terms', 'privacy', 'location']) expect(screen.getByTestId('public-policy-link-' + kind)).toBeVisible();
   await fireEvent.press(screen.getByTestId('signup-read-privacy'));
   expect(screen.getByText(policy.privacy)).toBeVisible();
   expect(screen.getByText('버전 qa-v1')).toBeVisible();

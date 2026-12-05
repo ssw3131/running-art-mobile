@@ -32,10 +32,12 @@ export function MapTransferControl({ label }: { label?: string }) {
         {granted ? <Button testID="map-transfer-withdraw" label="동의 철회" onPress={() => decide(false)} /> : <Button testID="map-transfer-grant" label="국외 제공에 동의" onPress={() => decide(true)} />}
         <Button variant="outline" label={granted ? '닫기' : '동의하지 않음'} onPress={() => granted ? setOpened(null) : decide(false)} />
       </View>}>
-      <AppText>RunPen은 온라인 지도를 이용할 때마다 인터넷을 통해 MapTiler AG(스위스 소재)에 기기의 IP 주소를 전송합니다. MapTiler는 서비스 보안 점검에 필요한 동안 IP 주소를 처리합니다. 지도 자원 요청에는 앱 식별자·버전, 지도 SDK 버전과 Android 환경 정보도 포함됩니다.</AppText>
+      <AppText>온라인 지도 요청 시 MapTiler AG(스위스 소재)에 인터넷을 통해 접속 IP와 요청 정보가 전송됩니다. MapTiler는 플랫폼 보안과 부정 이용 방지를 위해 이를 독립적으로 처리합니다. 글로벌 CDN의 보안용 IP 로그는 최대 3개월 보관됩니다.</AppText>
+      <AppText>장소 검색·주소 조회는 프랑스에서 처리됩니다. 한국에서 가장 가까운 지도 API 데이터센터는 싱가포르에 있습니다. 유럽 CDN은 요청 정보와 일부를 가린 IP 등을 3일, 서버는 요청 내용과 URL을 최대 2개월 보관합니다. 검색어와 좌표가 요청 로그에 남을 수 있습니다.</AppText>
+      <AppText>지도 자원 요청에는 앱 식별자·버전, 지도 SDK 버전과 Android 환경 정보도 포함됩니다.</AppText>
       <AppText>지도를 표시할 때는 화면 영역, 장소를 검색할 때는 검색어와 검색 중심 좌표를 보냅니다. 주소·지역을 조회할 때는 해당 지점의 좌표를, 고도를 조회할 때는 코스를 따라 선택한 여러 지점의 좌표를 보냅니다.</AppText>
       <AppText>거부하거나 철회하면 온라인 지도와 장소·주소·고도 조회가 중단됩니다. 저장한 코스와 러닝 기록은 계속 볼 수 있어요. 이 기기의 지도 국외 제공 설정에서 언제든 선택을 바꿀 수 있어요.</AppText>
-      <AppText>온라인 지도는 ‘현재 위치 조회’와 국외 제공에 모두 동의한 뒤에 연결됩니다. GPS 러닝 및 휴대폰 위치 권한은 따로 선택할 수 있어요.</AppText>
+      <AppText>온라인 지도는 ‘현재 위치 조회’와 국외 제공에 모두 동의한 뒤에 연결됩니다. 현재 위치 조회를 일시중지한 동안에도 지도 요청을 보내지 않습니다. GPS 러닝 및 휴대폰 위치 권한은 따로 선택할 수 있어요.</AppText>
       <AppText>MapTiler 개인정보 문의는 support@maptiler.com으로 보내세요.</AppText>
     </AppModal>}
   </View>;

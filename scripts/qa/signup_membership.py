@@ -30,6 +30,23 @@ def wait_signup(q, timeout=40):
         time.sleep(.25)
 
 
+def verify_public_policy(q, entry, kind, title):
+    link = 'public-policy-link-' + kind
+    q.seek(link)
+    q.tap(link)
+    deadline = time.monotonic() + 45
+    while time.monotonic() < deadline:
+        tree = q.capture(entry + '-public-' + kind)
+        visible = [n.get('text', '') + ' ' + n.get('content-desc', '') for n in tree.iter('node')]
+        if any(title in line for line in visible) and any('시행일' in line for line in visible):
+            q.tap('service-back')
+            return
+        if any('불러오지 못했어요' in line for line in visible):
+            raise AssertionError('Public policy failed to load: ' + kind)
+        time.sleep(.5)
+    raise AssertionError('Public policy body or effective date missing: ' + kind)
+
+
 def signup_membership(q, launch):
     emulator_auth.backend(q.ROOT, 'new-signup')
     emulator_auth.seed(q, 'signup')
@@ -42,6 +59,9 @@ def signup_membership(q, launch):
     assert q.find(q.capture('membership-not-consented'), 'signup-complete').get('enabled') == 'false'
     q.seek('signup-read-terms'); q.tap('signup-read-terms'); q.capture('membership-terms')
     q.tap('닫기')
+    verify_public_policy(q, 'signup', 'terms', 'RunPen 이용약관')
+    verify_public_policy(q, 'signup', 'privacy', 'RunPen 개인정보처리방침')
+    verify_public_policy(q, 'signup', 'location', 'RunPen 위치정보 이용약관')
     q.seek('로그아웃')
     assert q.find(q.capture('membership-read-is-not-consent'), 'signup-complete').get('enabled') == 'false'
     q.seek('signup-consent-terms'); q.tap('signup-consent-terms')
@@ -57,6 +77,15 @@ def signup_membership(q, launch):
     q.shell('am', 'force-stop', q.APP); launch()
     wait_home(q)
     q.capture('membership-confirmed-restart')
+    launch('account-settings')
+    verify_public_policy(q, 'settings', 'privacy', 'RunPen 개인정보처리방침')
+    launch('service-info')
+    q.seek('support-notices'); q.tap('support-notices')
+    deadline = time.monotonic() + 30
+    while q.find(q.capture('notices-online-empty'), 'notices-empty') is None:
+        if time.monotonic() >= deadline:
+            raise AssertionError('Fresh online notice list was not displayed')
+        time.sleep(.5)
 
 
 def verify_map_location_consent(q, launch):
@@ -77,6 +106,8 @@ def verify_map_location_consent(q, launch):
 
     initial_permissions = os_location_permissions()
     launch('account'); q.seek('map-transfer-settings'); q.tap('map-transfer-settings')
+    disclosure = q.capture('map-transfer-retention')
+    assert any('최대 3개월' in n.get('text', '') for n in disclosure.iter('node'))
     q.tap('map-transfer-grant')
     q.seek('map-current-location-consent'); q.tap('map-current-location-consent')
     wait_control('location-use-cancel'); q.tap('location-use-cancel')

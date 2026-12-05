@@ -18,5 +18,19 @@ test('standalone inquiry repair works with partial S6 and does not touch publish
   assert.equal((await db.query("select to_regclass('public.service_notices') as notices")).rows[0].notices,null);
   const results=await db.exec(await readFile(new URL('../supabase/tests/inquiry_board.sql',import.meta.url),'utf8'));
   assert.match(results.flatMap(r=>r.rows).find(r=>r.inquiry_board_verification).inquiry_board_verification,/^PASS:/);
+  const repair = await readFile(new URL('../supabase/migrations/20261205141256_restore_service_notices.sql', import.meta.url), 'utf8');
+  await db.exec(repair);
+  assert.deepEqual((await db.query('select public.get_service_notices() as notices')).rows[0].notices, []);
+  await db.exec(`insert into public.service_notices (id,title,body,category,published,published_at) values
+    ('draft','Draft','Body','Test',false,now()), ('live','Live','Body','Test',true,now()),
+    ('scheduled','Future','Body','Test',true,now()+interval '1 day')`);
+  await db.exec(repair);
+  for (const role of ['anon', 'authenticated']) {
+    await db.exec('set role ' + role);
+    assert.deepEqual((await db.query('select public.get_service_notices() as notices')).rows[0].notices.map(n=>n.id), ['live']);
+    await assert.rejects(db.query('select * from public.service_notices'), /permission denied/);
+    await db.exec('reset role');
+  }
+  assert.deepEqual((await db.query('select * from public.service_policies')).rows,before);
  } finally {await db.close();}
 });
