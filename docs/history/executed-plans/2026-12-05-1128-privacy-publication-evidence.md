@@ -22,3 +22,9 @@
 ## 2026-12-05T11:41:12+09:00 운영 대시보드 후속 확인
 
 [문서 PR #108](https://github.com/ssw3131/running-art-mobile/pull/108)과 [main 문서 검사](https://github.com/ssw3131/running-art-mobile/actions/runs/47468746757)가 통과했다. 이어 사용자가 최종 AAB 미생성을 확인하고 기존 서비스 설정 대조를 요청했다. Supabase 대시보드에서 현재 Free 프로젝트의 예약 백업 미제공과 PITR의 Pro 추가 기능 조건을, MapTiler 계정에서 Free 플랜을 직접 확인했다. [조회 결과](../../quality/privacy-evidence-20261205.md)에 반영했다. 출시 키와 MapTiler 계정의 동일성·별도 DPA·수동 백업은 미확인이다. Cloudflare 대시보드는 로그인 화면으로 연결됐다.
+
+## 2026-12-05T12:07:04+09:00 Cloudflare 로그인 후 운영 설정 증빙 보완
+
+사용자가 로그인을 마친 운영 대시보드에서 확인한 Workers, 도메인 HTTP 로그 내보내기와 R2 접근 로그 설정을 기존 증빙에 반영한다. 계정에서 선택한 설정, 플랜에 표시된 보유 기간, 공급자 계약으로 확인할 항목을 구분한다.
+
+2026-12-05T12:08:07+09:00 기준으로 대시보드 대조와 문서 반영을 완료했다. 중계 Worker의 로그·추적·Issues 비활성, OpenTelemetry 목적지 미등록, 계정·도메인의 Logpush 구독 안내, 공개 도로 버킷의 접근 로그 비활성을 확인했다. [운영 설정별 결과](../../quality/privacy-evidence-20261205.md)에 Observability의 보유 기간과 미완료 업로드 중단 기한을 각각 기록했다. 운영 설정은 읽기 전용으로 조회했다. 문서 변경분의 `git diff --check`를 통과했다.
