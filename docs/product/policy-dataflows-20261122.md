@@ -1,5 +1,7 @@
 # 개인정보 정책 검토용 데이터 흐름 — 2026-11-22
 
+2026-12-05 현재의 공유·지도·체중·탈퇴 처리 경로와 운영 증빙은 [게시 전 점검](../quality/privacy-evidence-20261205.md)에 있다. 아래 표는 PR95 당시의 전송 경로다.
+
 [정책 회신서](policy-decision-reply-20261122.md) D05/D08의 기술 확인 자료다. PR95의 소스에서 확인한 전송 경로이며 운영 계약·국가·보존 기간 또는 실제 배포본의 네트워크 관측 결과가 아니다. 공급자별 계약과 운영 설정을 대조한 뒤 공개 정책에 반영한다.
 
 | 기능 | 소스에서 확인한 수신처·전송 내용 | 근거 |
@@ -11,7 +13,7 @@
 | 공개 도로 조회 | 도로 공급 주소에서 지역별 목록/도로 파일을 받음. 기본 주소는 RunPen 도메인이며 이전 R2 주소도 코드에 남음. 요청 파일/지역 및 플랫폼 접근 로그의 보존은 별도 확인 | [채널](../../src/modules/road-data/channel.ts), [조회](../../src/modules/road-data/client.ts) |
 | 프로필 사진 | Supabase의 비공개 `profile-photos` 버킷과 프로필 메타데이터. 업로드 전 기기 처리 경로 존재 | [사진 처리](../../src/modules/account/photo.ts), [원격 저장](../../src/modules/account/photo-remote.ts) |
 | 개인 동기화 | Supabase의 `personal_records` 요약 및 `personal-records` 파일. 코스/종료한 러닝의 경로·GPS 자료, 계정 소유권·버전·해시 등. 동기화 흐름의 자료로서 일반 공개 자료와 구별 | [원격 저장](../../src/modules/sync/remote.ts), [자료 형식](../../src/modules/sync/model.ts) |
-| 링크 공유 | 사용자가 공유한 러닝의 제목·거리·활동 시간·GPS 경로와 계획 경로/도형을 Supabase RPC로 전달. 링크 보유자에게 공개하는 사본에는 계정 ID/이메일 및 각 GPS 지점의 시각·정확도를 넣지 않음 | [공유 형식](../../src/modules/run-sharing/model.ts), [원격 요청](../../src/modules/run-sharing/remote.ts) |
+| 링크 공유 (2026-11-29 종료) | 당시 사용자가 공유한 러닝의 제목·거리·활동 시간·GPS 경로와 계획 경로/도형을 Supabase RPC로 전달했다. 운영에서 공개 사본과 발급·열람 경로를 제거했다. | [종료 및 검증 기록](../history/executed-plans/2026-11-29-2047-retire-public-run-links.md) |
 | 문의·회원·사용량·탈퇴 | Supabase API/RPC/Edge Functions를 사용. 계정·동의/접수/사용량·삭제 처리를 기능별로 관리. 현재 문의는 탈퇴 후 환불 결과를 보내는 이메일 수집/발송 경로가 아님 | [문의](../../src/modules/support/remote.ts), [회원](../../src/modules/membership/remote.ts), [사용량](../../src/modules/usage/runtime.ts), [탈퇴](../../src/modules/account/withdrawal-remote.ts) |
 | 신규 결제 검증 기반 | 서버에서 Google Android Publisher에 구매 토큰을 전달하는 검증기를 준비. Supabase 원장은 토큰 해시·계정 HMAC·상품/구매 상태를 저장하도록 작성. **미배포·앱 미연결**이며 실제 결제/전송 관측 결과가 아님 | [Google 조회](../../supabase/functions/_shared/billing-google.ts), [원장](../../supabase/migrations/20261122070123_billing_receipt_foundation.sql) |
 | 고도 | PR95에서 앱 화면과 자동 조회 연결을 제거. 과거 순수 분석/클라이언트 유틸리티 파일은 남지만 현재 앱 진입점에서 사용하지 않음. 실제 설치본 적용 여부는 별도 | [반영 현황](policy-implementation-20261122.md) |
