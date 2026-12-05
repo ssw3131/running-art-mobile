@@ -6,6 +6,8 @@
 
 같은 날 대시보드 조회에서 Supabase Free 프로젝트의 관리형 예약 백업 미제공·PITR 비활성과 MapTiler 로그인 계정의 Free 플랜을 확인했다. MapTiler 출시 키의 계약과 운영자 수동 사본은 추가 확인 대상이다.
 
+Cloudflare 운영 중계 Worker의 로그·추적과 공개 도로 R2 버킷의 접근 로그는 꺼져 있다. 계정에 등록된 OpenTelemetry 전송 목적지는 없고, 계정·도메인의 Logpush에는 구독 안내만 표시됐다. Observability 플랜의 7일과 미완료 업로드 정리 기한 7일의 적용 범위는 [운영 설정 증빙](../quality/privacy-evidence-20261205.md)에 정리했다.
+
 ## 2026-12-02 동기화 끔 상태의 서버 기록 삭제
 
 동기화가 꺼져 있어도 삭제만 재연결 시 전송하고 비공개 파일의 제거를 확인한 뒤 완료한다. 서버에서 삭제된 기록을 이전 기기가 재전송·복원하지 못하게 한다. 격리 SQLite·PostgreSQL·서버 함수 시험에 통과했으며 운영 적용과 실제 기기 검증은 하지 않았다. [실행 기록](../history/executed-plans/2026-12-02-2122-sync-off-record-erasure.md).
