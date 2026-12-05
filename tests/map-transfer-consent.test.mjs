@@ -13,23 +13,23 @@ function memory() {
 test('only a current separate choice opens transfers, isolated by version, subject and session', async () => {
   const gate = createMapTransferConsent(), driver = memory();
   driver.write({subject:'alice', choice:'granted', version:'prior', at:1});
-  gate.bind('alice',driver);
+  gate.bind('alice',driver, true);
   assert.equal(gate.snapshot().choice,'unset');
   const prompt = gate.snapshot();
   gate.decide(prompt,true);
   assert.equal(driver.read().version,transferVersion);
-  const restarted=createMapTransferConsent();restarted.bind('alice',driver);
+  const restarted=createMapTransferConsent();restarted.bind('alice',driver, true);
   assert.equal(restarted.snapshot().choice,'granted');
   restarted.decide(restarted.snapshot(),false);
-  gate.suspend();gate.bind('alice',driver);
+  gate.suspend();gate.bind('alice',driver, true);
   assert.equal(gate.snapshot().choice,'denied');
-  gate.bind('bob',driver);
+  gate.bind('bob',driver, true);
   assert.throws(()=>gate.decide(prompt,true));
   assert.equal(driver.enabled(),false);
-  gate.bind('guest',driver);gate.decide(gate.snapshot(),true);gate.bind(null,driver);gate.bind('guest',driver);
+  gate.bind('guest',driver, true);gate.decide(gate.snapshot(),true);gate.bind(null,driver, true);gate.bind('guest',driver, true);
   assert.equal(gate.snapshot().choice,'unset');
   const broken={...driver,read:()=>{throw Error('disk');},write:()=>{throw Error('disk');}};
-  gate.bind('bob',broken);
+  gate.bind('bob',broken, true);
   assert.throws(()=>gate.decide(gate.snapshot(),true));assert.equal(driver.enabled(),false);
 });
 
@@ -38,20 +38,25 @@ test('all shipping HTTP entry points block before consent, after refusal and aft
   const network=t.mock.method(globalThis,'fetch',async ()=>Response.json({features:[]}));
   const actions=()=>Promise.allSettled([searchPlaces('test',point,'qa',signal),reverseGeocode(point,'qa',signal),
     loadRegionLabel(point,'qa',signal),resolveAchievementRegion(point,'qa',signal),loadTerrain([[127,37],[127.01,37.01]],'qa',signal)]);
-  mapTransfer.bind('member',driver);
+  mapTransfer.bind('member',driver, false);
   await actions();assert.equal(network.mock.callCount(),0);
   mapTransfer.decide(mapTransfer.snapshot(),false);await actions();assert.equal(network.mock.callCount(),0);
   mapTransfer.decide(mapTransfer.snapshot(),true);
+  await actions();assert.equal(network.mock.callCount(),0);assert.equal(driver.enabled(),false);
+  mapTransfer.suspend();mapTransfer.bind('member',driver, false);
+  assert.equal(mapTransfer.snapshot().choice,'granted');
+  await actions();assert.equal(network.mock.callCount(),0);assert.equal(driver.enabled(),false);
+  mapTransfer.bind('member',driver, true);
   await searchPlaces('allowed',point,'qa',signal);assert.equal(network.mock.callCount(),1);
   let started,finish,seen;
   const inFlight=new Promise(resolve=>{started=resolve;});
   network.mock.mockImplementation((_url,init)=>{seen=init.signal;started();return new Promise(resolve=>{finish=()=>resolve(Response.json({features:[]}));});});
   const active=loadRegionLabel(point,'qa',signal);await inFlight;
   const queued=loadRegionLabel(point,'qa',signal);
-  mapTransfer.decide(mapTransfer.snapshot(),false);
+  mapTransfer.bind('member', driver, false);
   assert.equal(seen.aborted,true);
   const blocked=actions();
-  mapTransfer.decide(mapTransfer.snapshot(),true);finish();
+  mapTransfer.bind('member', driver, true);finish();
   await Promise.allSettled([active,queued,blocked]);
   assert.equal(network.mock.callCount(),2);
   mapTransfer.decide(mapTransfer.snapshot(),false);await actions();assert.equal(network.mock.callCount(),2);

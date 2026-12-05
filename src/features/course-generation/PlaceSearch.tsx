@@ -1,4 +1,4 @@
-import { mapTransfer } from '@/modules/map/transfer-consent';
+import { consentRequired, mapTransfer } from '@/modules/map/transfer-consent';
 import { useMapTransfer } from '@/modules/map/use-map-transfer';
 import { MapTransferControl } from '@/features/map/MapTransferControl';
 import { useFocusEffect } from 'expo-router';
@@ -16,16 +16,17 @@ export function PlaceSearch({ center, onChoose, compact = false, variant = 'defa
   const consent = useMapTransfer();
   const [query, setQuery] = useState(''), [results, setResults] = useState<PlaceResult[]>([]);
   const [message, setMessage] = useState(''), [loading, setLoading] = useState(false);
+  const [showConsent, setShowConsent] = useState(false);
   const request = useRef<AbortController | null>(null);
   const cancel = useCallback(() => { request.current?.abort(); request.current = null; setLoading(false); }, []);
-  useEffect(() => mapTransfer.subscribe(() => { cancel(); setMessage(''); setResults([]); }), [cancel]);
+  useEffect(() => mapTransfer.subscribe(() => { cancel(); setMessage(''); setResults([]); if (mapTransfer.snapshot().allowed) setShowConsent(false); }), [cancel]);
   useFocusEffect(useCallback(() => {
     const subscription = AppState.addEventListener('change', state => { if (state !== 'active') cancel(); });
     return () => { subscription.remove(); cancel(); };
   }, [cancel]));
   const search = async () => {
     cancel(); setMessage(''); setResults([]);
-    if (consent.choice !== 'granted') { setMessage('장소 검색에 필요한 지도 국외 제공 동의를 확인해 주세요.'); return; }
+    if (!consent.allowed) { setShowConsent(true); return; }
     if (!query.trim()) { setMessage('검색할 장소나 주소를 입력해 주세요.'); return; }
     const active = new AbortController(); request.current = active; setLoading(true);
     try {
@@ -56,8 +57,8 @@ export function PlaceSearch({ center, onChoose, compact = false, variant = 'defa
       <Button compact variant="outline" label={loading ? '검색 중…' : '장소 검색'} testID="place-search-submit" disabled={loading} onPress={() => void search()} />
     </>}
     {!!message && <AppText variant="caption" accessibilityLiveRegion="polite">{message}</AppText>}
-    {!!message && consent.choice !== 'granted' && <MapTransferControl />}
-    {consent.choice === 'granted' && results.map((place, index) => <Pressable key={`${place.id}-${index}`} testID={`place-result-${index}`} accessibilityRole="button"
+    {showConsent && !consent.allowed && <><AppText variant="caption" accessibilityLiveRegion="polite">{consentRequired}</AppText><MapTransferControl /></>}
+    {consent.allowed && results.map((place, index) => <Pressable key={`${place.id}-${index}`} testID={`place-result-${index}`} accessibilityRole="button"
       accessibilityLabel={`${place.name}, ${place.address}`} onPress={() => choose(place)}
       style={{ padding: 12, gap: 4, borderWidth: 1, borderRadius: 10, borderColor: c.border, backgroundColor: c.surface }}>
       <AppText weight="bold">{place.name}</AppText><AppText variant="caption" style={{ color: c.subtle }}>{place.address}</AppText>

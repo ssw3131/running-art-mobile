@@ -28,7 +28,7 @@ from visual_readiness import capture_settled
 from system_bar_readiness import DemoMobileSubscription, wait_system_bar
 from home_visual import home_visual
 import emulator_auth
-from signup_membership import signup_membership, wait_home
+from signup_membership import signup_membership, verify_map_location_consent, wait_home
 from diagnostic_setup import DIAGNOSTIC_MODES, prepare_diagnostic
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -456,6 +456,8 @@ try:
         if args.signup_only or not (args.home_only or args.home_states_only or args.accessibility_only or args.generation_only or args.service_only or args.achievements_only or args.packs_only or args.visual_only):
             signup_membership(q, launch)
             result['steps'].append({'id': 'S1-membership-explicit-consent', 'status': 'passed'})
+            verify_map_location_consent(q, launch)
+            result['steps'].append({'id': 'Map-location-and-transfer-consent', 'status': 'passed'})
         if args.signup_only:
             result['status'] = 'passed'
             result['finishedAt'] = datetime.now(timezone.utc).isoformat()

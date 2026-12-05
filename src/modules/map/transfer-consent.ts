@@ -7,11 +7,11 @@ type Driver = {
   native(allowed: boolean): void;
 };
 export const transferVersion = 'maptiler-security-20261205';
-export const consentRequired = '온라인 지도와 검색을 사용하려면 MapTiler 국외 제공 동의를 확인해 주세요.';
+export const consentRequired = '온라인 지도와 검색을 사용하려면 현재 위치 조회와 MapTiler 국외 제공에 모두 동의해 주세요.';
 
 export function createMapTransferConsent() {
   let driver: Driver | undefined;
-  let state = { subject: null as string | null, choice: 'unset' as Choice, generation: 0 };
+  let state = { subject: null as string | null, choice: 'unset' as Choice, locationAllowed: false, allowed: false, generation: 0 };
   let permit: AbortController | null = null;
   const listeners = new Set<() => void>();
   function block() {
@@ -19,8 +19,8 @@ export function createMapTransferConsent() {
     permit = null;
     try { driver?.native(false); } finally { previous?.abort(); }
   }
-  function publish(subject: string | null, choice: Choice) {
-    state = { subject, choice, generation: state.generation + 1 };
+  function publish(subject: string | null, choice: Choice, locationAllowed: boolean) {
+    state = { subject, choice, locationAllowed, allowed: !!permit, generation: state.generation + 1 };
     for (const notify of listeners) notify();
   }
   function enable() {
@@ -33,21 +33,33 @@ export function createMapTransferConsent() {
     subscribe(notify: () => void) { listeners.add(notify); return () => { listeners.delete(notify); }; },
     suspend() {
       if (state.subject === null && !permit) return;
-      try { block(); } finally { driver = undefined; publish(null, 'unset'); }
+      try { block(); } finally { driver = undefined; publish(null, 'unset', false); }
     },
-    bind(subject: string | null, next: Driver) {
-      if (driver === next && state.subject === subject) return;
+    bind(subject: string | null, next: Driver, locationAllowed: boolean) {
+      locationAllowed = !!subject && locationAllowed;
+      if (driver === next && state.subject === subject) {
+        if (locationAllowed === state.locationAllowed) return;
+        try {
+          if (locationAllowed && state.choice === 'granted') enable();
+          else block();
+        } catch { /* A failed native transition keeps the transport closed. */ }
+        finally { publish(subject, state.choice, locationAllowed); }
+        return;
+      }
       driver = next;
       let choice: Choice = 'unset';
       try {
         block();
         const saved = next.read();
         if (saved && subject && subject !== 'guest' && saved.version === transferVersion && saved.subject === subject) {
-          if (saved.choice === 'granted' && Number.isFinite(saved.at)) { enable(); choice = 'granted'; }
+          if (saved.choice === 'granted' && Number.isFinite(saved.at)) {
+            if (locationAllowed) enable();
+            choice = 'granted';
+          }
           else if (saved.choice === 'denied') choice = 'denied';
         } else if (saved) next.write(null);
       } catch { choice = 'unset'; }
-      publish(subject, choice);
+      publish(subject, choice, locationAllowed);
     },
     decide(expected: typeof state, allow: boolean) {
       if (expected !== state || !state.subject || !driver) throw new Error('계정이 바뀌었어요. 다시 확인해 주세요.');
@@ -55,13 +67,13 @@ export function createMapTransferConsent() {
       try {
         block();
         if (subject !== 'guest') driver.write({ version: transferVersion, subject, choice, at: Date.now() });
-        if (allow) enable();
+        if (allow && state.locationAllowed) enable();
       } catch {
         try { driver.write(null); } catch { /* Remain blocked in this process. */ }
-        publish(subject, 'denied');
+        publish(subject, 'denied', state.locationAllowed);
         throw new Error('설정을 저장하지 못했어요. 지도 전송은 중단됐어요. 다시 시도해 주세요.');
       }
-      publish(subject, choice);
+      publish(subject, choice, state.locationAllowed);
     },
     async run<T>(caller: AbortSignal | undefined, work: (signal: AbortSignal) => Promise<T>): Promise<T> {
       const authorization = permit?.signal;

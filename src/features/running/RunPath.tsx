@@ -12,7 +12,7 @@ import { COURSE_GUIDE_COLOR,RECORDED_TRAIL_COLOR } from '@/modules/running/route
 const offlineStyle = { version: 8 as const, sources: {}, layers: [{ id: 'background', type: 'background' as const, paint: { 'background-color': '#E8EDE7' } }] };
 const padding = { top: 30, bottom: 30, left: 30, right: 30 };
 export default function RunPath({ points, background = false,course }: { points: RunPoint[]; background?: boolean;course?:CourseSnapshot }) {
-  const allowed = useMapTransfer().choice === 'granted';
+  const allowed = useMapTransfer().allowed;
   const styleUrl = allowed && background ? mapStyleUrl(process.env.EXPO_PUBLIC_MAPTILER_API_KEY) : null;
   const [failed,setFailed]=useState(false),[loaded,setLoaded]=useState(false);
   useEffect(()=>{

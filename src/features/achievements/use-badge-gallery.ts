@@ -11,7 +11,7 @@ export type BadgeGalleryData=Awaited<ReturnType<AchievementsRepository['gallery'
 export function useBadgeGallery(){
  const auth=useAuth(),owner=auth.ready?auth.account?.id??'':null;
  const [state,setState]=useState<{owner:string|null;data:BadgeGalleryData|null;error:string}>({owner:null,data:null,error:''}),[attempt,setAttempt]=useState(0);
- const allowed=useMapTransfer().choice==='granted';
+ const allowed=useMapTransfer().allowed;
   useFocusEffect(useCallback(()=>{
   void attempt;
   if(owner===null)return;let live=true,busy=false;const controller=new AbortController();

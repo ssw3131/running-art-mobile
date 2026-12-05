@@ -14,7 +14,7 @@ export function useAchievements() {
   const auth = useAuth(), owner = auth.ready ? auth.account?.id ?? '' : null;
   const [state, setState] = useState<{ owner: string | null; data: Achievements | null; error: string }>({ owner: null, data: null, error: '' });
   const [attempt, setAttempt] = useState(0);
-  const allowed=useMapTransfer().choice==='granted';
+  const allowed=useMapTransfer().allowed;
   useFocusEffect(useCallback(() => {
     if (owner === null) return;
     let current = true, busy = false;

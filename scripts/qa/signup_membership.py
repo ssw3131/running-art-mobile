@@ -1,5 +1,6 @@
 """Pending-user UI acceptance, separate from the pre-completed service fixture."""
 import time
+import re
 import emulator_auth
 
 
@@ -56,4 +57,35 @@ def signup_membership(q, launch):
     q.shell('am', 'force-stop', q.APP); launch()
     wait_home(q)
     q.capture('membership-confirmed-restart')
+
+
+def verify_map_location_consent(q, launch):
+    # A newly signed-up fixture has no current-location or running grant.
+    def wait_control(key, expected_text=None):
+        deadline = time.monotonic() + 35
+        while time.monotonic() < deadline:
+            node = q.find(q.capture('map-consent-wait'), key)
+            if node is not None and (expected_text is None or node.get('text') == expected_text):
+                return
+        raise AssertionError('Map consent state did not appear: ' + key)
+
+    def os_location_permissions():
+        package = q.shell('dumpsys', 'package', q.APP).decode()
+        grants = re.findall(r'android\.permission\.(ACCESS_(?:FINE|COARSE)_LOCATION): granted=(true|false)', package)
+        assert grants, 'Missing OS permission evidence'
+        return sorted(grants)
+
+    initial_permissions = os_location_permissions()
+    launch('account'); q.seek('map-transfer-settings'); q.tap('map-transfer-settings')
+    q.tap('map-transfer-grant')
+    q.seek('map-current-location-consent'); q.tap('map-current-location-consent')
+    wait_control('location-use-cancel'); q.tap('location-use-cancel')
+    q.seek('map-transfer-access-state'); wait_control('map-transfer-access-state', '온라인 지도 요청 차단 중')
+    q.capture('map-location-declined')
+    q.shell('am', 'force-stop', q.APP); launch('account')
+    q.seek('map-current-location-consent'); q.tap('map-current-location-consent')
+    wait_control('location-use-accept'); q.tap('location-use-accept')
+    q.seek('map-transfer-access-state'); wait_control('map-transfer-access-state', '온라인 지도 요청 허용')
+    q.capture('map-both-consents')
+    assert os_location_permissions() == initial_permissions, 'Map terms changed OS GPS permissions'
 

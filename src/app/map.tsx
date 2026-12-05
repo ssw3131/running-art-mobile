@@ -23,7 +23,7 @@ function locationMessage(state: LocationState): [string, string] {
 }
 
 export default function MapScreen() {
-  const allowed = useMapTransfer().choice === 'granted';
+  const allowed = useMapTransfer().allowed;
   const { state, locate } = useCurrentLocation();
   const [settingsError, setSettingsError] = useState(false);
   const [title, description] = locationMessage(state);

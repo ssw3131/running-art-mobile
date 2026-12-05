@@ -1,5 +1,7 @@
 # 실제 실행한 계획 모음
 
+- [2026-12-05 위치 이용 거부 후 첫 MapTiler 요청 차단](2026-12-05-1927-location-denial-map-requests.md) · 구현 및 검증 기록
+
 - [2026-12-05 MapTiler 보안 목적 국외 제공 동의](2026-12-05-1549-maptiler-transfer-consent.md) · 구현 및 검증 기록
 
 - [2026-12-05 개인정보처리방침 게시 전 증빙](2026-12-05-1128-privacy-publication-evidence.md) — 90일 변경 통합, 운영 로그·격리 탈퇴·복원 검증, MapTiler 키·Play 임시 버전 확인과 약관 검토안.

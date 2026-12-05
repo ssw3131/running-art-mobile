@@ -11,13 +11,17 @@ jest.mock('@maplibre/maplibre-react-native', () => {
 const driver = {read: () => null, write() {}, native() {}};
 const url = 'https://api.maptiler.com/maps/streets-v2/style.json?key=test';
 test('native map gets a local source-less style before opt-in and immediately after withdrawal', async () => {
-  mapTransfer.bind('tester', driver);
+  mapTransfer.bind('tester', driver, false);
   await render(<MapSurface styleUrl={url} position={null}/>);
   expect(screen.getByTestId('native-map').props.mapStyle.sources).toEqual({});
   await act(() => mapTransfer.decide(mapTransfer.snapshot(), false));
   expect(screen.getByTestId('native-map').props.mapStyle.sources).toEqual({});
   await act(() => mapTransfer.decide(mapTransfer.snapshot(), true));
+  expect(screen.getByTestId('native-map').props.mapStyle.sources).toEqual({});
+  await act(() => mapTransfer.bind('tester', driver, true));
   expect(screen.getByTestId('native-map').props.mapStyle).toContain('api.maptiler.com');
+  await act(() => mapTransfer.bind('tester', driver, false));
+  expect(screen.getByTestId('native-map').props.mapStyle.sources).toEqual({});
   await act(() => mapTransfer.decide(mapTransfer.snapshot(), false));
   expect(screen.getByTestId('native-map').props.mapStyle.sources).toEqual({});
 });
@@ -28,7 +32,7 @@ test('withdrawing during a thumbnail style lookup cancels its queued native snap
   const send=jest.fn(() => new Promise<Response>(resolve=>{finish=resolve;}));
   global.fetch=send;
   try {
-    mapTransfer.bind('thumbnail', driver);
+    mapTransfer.bind('thumbnail', driver, true);
     await expect(homeThumbnail(paths,url)).rejects.toThrow();
     expect(send).toHaveBeenCalledTimes(0);
     mapTransfer.decide(mapTransfer.snapshot(),true);
