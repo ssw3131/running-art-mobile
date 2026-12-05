@@ -38,3 +38,5 @@
 **운영·기획 결과.** 지도 키 원문을 저장하지 않고 기존 PC 설정과 MapTiler Free 계정의 키가 일치하는지 대조했다. Play Console에서는 앱 서명 사용 중, 내부 트랙 비활성, 임시 버전의 AAB 업로드 대기, 데이터 보안 설문 변경 미제출을 확인했다. 운영 Google Cloud Storage는 버킷·객체 이름만 조회했다. 기획에는 11월의 무료 혜택 미재지급 원칙과 실제 90일 만료 동작의 차이, 약관 제4·9·10조 검토안, 처리 근거·계약·백업·출시 빌드 과제를 정리했다. [문안](../../product/privacy-review-20261205.md) · [검증과 회신 항목](../../quality/privacy-evidence-20261205.md)
 
 **원격 검사.** [제품 PR #111](https://github.com/ssw3131/running-art-mobile/pull/111)의 첫 전체 검사에서 빠른 검사·서버 API·Android 29가 통과했다. Android 36은 Maven Central의 HTTP 429로 Kotlin 의존성을 받지 못했다. 2026-12-05T12:53:46+09:00에 같은 커밋의 실패 작업 재실행을 확인했다. [첫 전체 검사](https://github.com/ssw3131/running-art-mobile/actions/runs/47472762470/attempts/1)
+
+2026-12-05T13:42:15+09:00 기준 제품 코드 통합·검증 완료. Android 36 재실행과 필수 게이트가 통과했고, 병합 커밋 `391aa57`에서 main 검사 성공을 확인했다. 제출용 AAB·두 실기기 시험, 상용 지도 계약, 보유 근거 및 게시 결정은 남았다. 사용자는 이 채팅에서 최종 문안을 받아 직접 전달하기로 했다. [PR 최종 검사](https://github.com/ssw3131/running-art-mobile/actions/runs/47472762470/attempts/2) · [main 검사](https://github.com/ssw3131/running-art-mobile/actions/runs/47479986227)
