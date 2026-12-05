@@ -1,3 +1,5 @@
+import { useMapTransfer } from '@/modules/map/use-map-transfer';
+import { MapTransferControl } from '@/features/map/MapTransferControl';
 import { Camera, GeoJSONSource, Layer, Map, Marker, type CameraRef, type MapRef } from '@maplibre/maplibre-react-native';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -68,7 +70,7 @@ function MapAttempt({ styleUrl, position, simulationPosition, routeOverlay, terr
         ref={map}
         testID="native-map"
         style={styles.fill}
-        mapStyle={syntheticRoads ? syntheticStyle : styleUrl}
+        mapStyle={syntheticRoads || !styleUrl ? syntheticStyle : styleUrl}
         dragPan={interactive}
         touchZoom={interactive}
         doubleTapZoom={interactive}
@@ -99,7 +101,7 @@ function MapAttempt({ styleUrl, position, simulationPosition, routeOverlay, terr
           selection.current?.onMoveEnd(center);
         }}
         onDidFinishLoadingStyle={() => {
-          buildingUpdate.current = (syntheticRoads ? Promise.resolve() : hideMapBuildings(map.current))
+          buildingUpdate.current = (syntheticRoads || !styleUrl ? Promise.resolve() : hideMapBuildings(map.current))
             .then(() => true, () => { setStatus('error'); return false; });
         }}
         onDidFinishLoadingMap={() => {
@@ -174,14 +176,16 @@ function MapAttempt({ styleUrl, position, simulationPosition, routeOverlay, terr
 
 export default function MapSurface(props: Props) {
   const c = useThemeColors();
+  const allowed = useMapTransfer().choice === 'granted';
   const [attempt, setAttempt] = useState(0);
   const [failedStyle, setFailedStyle] = useState('');
-  const styleUrl = themedMapStyle(props.styleUrl, c.background === '#121212');
+  const styleUrl = allowed ? themedMapStyle(props.styleUrl, c.background === '#121212') : '';
   const onFailure = useCallback(() => setFailedStyle(styleUrl), [styleUrl]);
-  const offline = failedStyle === styleUrl && !!props.routeOverlay && !props.centerSelection && !props.syntheticRoads;
+  const offline = !!styleUrl && failedStyle === styleUrl && !!props.routeOverlay && !props.centerSelection && !props.syntheticRoads;
   return <View style={styles.fill}><MapAttempt key={`${styleUrl}-${attempt}-${offline}`} {...props}
     syntheticRoads={offline ? {type:'FeatureCollection',features:[]} : props.syntheticRoads}
     styleUrl={styleUrl} onFailure={onFailure} onRetry={() => {setFailedStyle('');setAttempt(value => value + 1);}} />
+    {!allowed && !!props.styleUrl && !props.syntheticRoads && <MapTransferControl />}
     {offline && <Text style={{padding:6,color:c.muted,backgroundColor:c.background,fontSize:12}}>배경 지도 연결 없이 저장된 코스 경로를 표시합니다.</Text>}
   </View>;
 }

@@ -1,3 +1,4 @@
+import { mapTransfer } from './transfer-consent.ts';
 import type { Origin } from '../route-engine/types.ts';
 export function regionLabel(value:unknown):string|null{
  const features=(value as {features?:{id?:string;text?:string;context?:{id?:string;text?:string}[]}[]})?.features;
@@ -10,7 +11,10 @@ export function regionLabel(value:unknown):string|null{
 const cache=new Map<string,string>();
 let queue:Promise<unknown>=Promise.resolve();
 export function loadRegionLabel(origin:Origin,key:string|undefined,signal:AbortSignal){
- const result=queue.catch(()=>{}).then(()=>readRegionLabel(origin,key,signal));queue=result.catch(()=>{});return result;
+ return mapTransfer.run(signal, active => {
+   const result=queue.catch(()=>{}).then(()=>readRegionLabel(origin,key,active));
+   queue=result.catch(()=>{});return result;
+ });
 }
 async function readRegionLabel(origin:Origin,key:string|undefined,signal:AbortSignal){
  if(signal.aborted)throw new Error('Cancelled');
