@@ -12,6 +12,7 @@
     "src/modules/membership/policy-presentation.ts",
     "supabase/migrations/20261205141256_restore_service_notices.sql",
     "scripts/qa/signup_membership.py",
+    "scripts/qa/inquiry_board.py",
     "tests/components/map-transfer-consent.test.tsx",
     "tests/components/signup.test.tsx",
     "tests/test-policy-preparation.test.mjs",

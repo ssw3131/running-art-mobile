@@ -194,5 +194,7 @@ def inquiry_board(q, launch):
             sql(f"delete from support_private.inquiry_requests where owner_id='{uuid.UUID(q.OWNER)}' and request_id in ({ids});")
         q.shell('wm', 'density', '420'); q.shell('settings', 'put', 'system', 'font_scale', '1.0')
         q.shell('am', 'force-stop', q.APP)
-        launch('account-settings'); q.seek('theme-light'); q.tap('theme-light')
+        launch('account-settings')
+        wait_key('theme-light')
+        q.tap('theme-light')
         launch('service-info')
