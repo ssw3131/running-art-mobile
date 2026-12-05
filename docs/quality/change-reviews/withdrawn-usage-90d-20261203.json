@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "src/app/account-withdraw.tsx",
+    "supabase/migrations/20261203100000_shorten_withdrawn_usage_retention.sql",
+    "tests/usage-db.test.mjs",
+    "tests/components/account-figma.test.tsx"
+  ],
+  "behavior": "changed",
+  "decision": "탈퇴 후 무료 이용량 보유 기간을 90일로 단축한다.",
+  "before": "탈퇴한 원장은 1년 뒤 만료됐다.",
+  "after": "새 탈퇴와 기존 탈퇴에 모두 원래 탈퇴 시각부터 90일 만료를 적용한다.",
+  "invariants": ["7일 재가입 제한과 활성 회원 원장을 유지한다."],
+  "tests": [
+    {
+      "path": "tests/usage-db.test.mjs",
+      "reason": "기존 만료 단축, 신규 탈퇴 만료, 7일 제한과 활성 원장 보호를 확인한다."
+    },
+    {
+      "path": "tests/components/account-figma.test.tsx",
+      "reason": "탈퇴 화면을 렌더링해 마지막 연결 계정 삭제 시점과 7일 재가입 제한, 90일 보유 및 만료 후 신규 혜택을 확인한다."
+    }
+  ],
+  "visual": {"status": "not-applicable", "reason": "기존 탈퇴 화면의 보유 기간 안내만 바뀐다."},
+  "native": "네이티브 변경 없음."
+}

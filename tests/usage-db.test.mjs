@@ -156,6 +156,14 @@ test('withdrawal retention expires orphaned identity hashes and counters, withou
   const window = await db.query(`select purge_after between now() + interval '364 days'
     and now() + interval '367 days' as expires_in_one_year from public.usage_subjects where id = $1`, [retained]);
   assert.equal(window.rows[0].expires_in_one_year, true);
+  await migration('20261203100000_shorten_withdrawn_usage_retention');
+  const retention = async id => (await db.query(`select
+    extract(epoch from purge_after - rejoin_after) / 86400 = 83 as expires_after_ninety_days,
+    rejoin_after > now() + interval '6 days' as cooldown_unchanged
+    from public.usage_subjects where id = $1`, [id])).rows[0];
+  assert.deepEqual(await retention(retained), {
+    expires_after_ninety_days: true, cooldown_unchanged: true,
+  }, 'existing withdrawal is shortened using the original withdrawal time');
 
   assert.equal(await purge(), 1, 'preexisting orphan with no deletion date is eligible');
   assert.equal(await subject(legacy), undefined);
@@ -177,6 +185,9 @@ test('withdrawal retention expires orphaned identity hashes and counters, withou
   const other = await owner();
   const otherSubject = await bind(other, hash(4));
   await withdraw(other);
+  assert.deepEqual(await retention(otherSubject), {
+    expires_after_ninety_days: true, cooldown_unchanged: true,
+  }, 'new withdrawals retain usage for 90 days and still block rejoining for 7 days');
   await db.query("update public.usage_subjects set purge_after = now() where id in ($1, $2)", [retained, otherSubject]);
   const newOwner = await owner();
   const renewed = await bind(newOwner, hash(2));
