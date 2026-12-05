@@ -13,6 +13,8 @@ test('viewing or dismissing the disclosure never enables requests; only the opti
     await render(<MapTransferControl />);
     await fireEvent.press(screen.getByTestId('map-transfer-settings'));
     expect(screen.getByText('MapTiler 보안 목적 국외 제공 (선택)')).toBeVisible();
+    expect(screen.getByText(/글로벌 CDN의 보안용 IP 로그는 최대 3개월/)).toBeVisible();
+    expect(screen.getByText(/프랑스.*싱가포르.*3일.*최대 2개월/)).toBeVisible();
     expect(screen.getByText(/고도를 조회할 때는 코스를 따라 선택한 여러 지점의 좌표/)).toBeVisible();
     await expect(search()).rejects.toThrow();expect(send).toHaveBeenCalledTimes(0);
     await fireEvent.press(screen.getByText('동의하지 않음'));
