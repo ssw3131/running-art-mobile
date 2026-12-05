@@ -4,6 +4,7 @@
     "modules/map-transport/android/build.gradle",
     "modules/map-transport/android/src/main/AndroidManifest.xml",
     "modules/map-transport/android/src/main/java/expo/modules/runpenmap/MapTransportModule.kt",
+    "modules/map-transport/android/src/main/java/expo/modules/runpenmap/MapTransportPackage.kt",
     "modules/map-transport/android/src/test/java/expo/modules/runpenmap/MapTransportTest.kt",
     "modules/map-transport/expo-module.config.json",
     "modules/map-transport/package.json",

@@ -6,7 +6,6 @@ import java.io.IOException
 import okhttp3.Call
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
-import org.maplibre.android.module.http.HttpRequestUtil
 
 // MapLibre fetches sprites, glyphs and tiles itself, including for off-screen snapshots.
 internal object MapTransport {
@@ -34,11 +33,11 @@ internal object MapTransport {
 class MapTransportModule : Module() {
     override fun definition() = ModuleDefinition {
         Name("RunPenMapTransport")
-        OnCreate {
-            MapTransport.setAllowed(false)
-            HttpRequestUtil.setOkHttpClient(MapTransport.calls)
+        OnCreate { MapTransport.setAllowed(false) }
+        Function("setAllowed") { allowed: Boolean ->
+            check(!allowed || MapTransportLifecycle.installed) { "Online map transport unavailable" }
+            MapTransport.setAllowed(allowed)
         }
-        Function("setAllowed") { allowed: Boolean -> MapTransport.setAllowed(allowed) }
         OnDestroy { MapTransport.setAllowed(false) }
     }
 }

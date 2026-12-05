@@ -24,7 +24,7 @@ export function MapTransferControl({ label }: { label?: string }) {
         {granted ? <Button testID="map-transfer-withdraw" label="동의 철회" onPress={() => decide(false)} /> : <Button testID="map-transfer-grant" label="국외 제공에 동의" onPress={() => decide(true)} />}
         <Button variant="outline" label={granted ? '닫기' : '동의하지 않음'} onPress={() => granted ? setOpened(null) : decide(false)} />
       </View>}>
-      <AppText>RunPen은 온라인 지도를 이용할 때마다 인터넷을 통해 MapTiler AG(스위스 소재)에 기기의 IP 주소를 전송합니다. MapTiler는 서비스 보안 점검에 필요한 동안 IP 주소를 처리합니다.</AppText>
+      <AppText>RunPen은 온라인 지도를 이용할 때마다 인터넷을 통해 MapTiler AG(스위스 소재)에 기기의 IP 주소를 전송합니다. MapTiler는 서비스 보안 점검에 필요한 동안 IP 주소를 처리합니다. 지도 자원 요청에는 앱 식별자·버전, 지도 SDK 버전과 Android 환경 정보도 포함됩니다.</AppText>
       <AppText>지도를 표시할 때는 화면 영역, 장소를 검색할 때는 검색어와 검색 중심 좌표를 보냅니다. 주소·지역을 조회할 때는 해당 지점의 좌표를, 고도를 조회할 때는 코스를 따라 선택한 여러 지점의 좌표를 보냅니다.</AppText>
       <AppText>거부하거나 철회하면 온라인 지도와 장소·주소·고도 조회가 중단됩니다. 저장한 코스와 러닝 기록은 계속 볼 수 있어요. 이 기기의 지도 국외 제공 설정에서 언제든 선택을 바꿀 수 있어요.</AppText>
       <AppText>MapTiler 개인정보 문의는 support@maptiler.com으로 보내세요.</AppText>
