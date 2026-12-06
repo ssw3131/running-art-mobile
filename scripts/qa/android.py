@@ -23,7 +23,7 @@ from course_generation_figma import inputs as figma_inputs, real_course as figma
 from service_s234 import service_s234
 from service_s56 import service_s56
 from storage_readiness import wait_for_storage
-from emulator_readiness import wait_package_service
+from emulator_readiness import prepare_emulator, wait_package_service
 from visual_readiness import capture_settled
 from system_bar_readiness import DemoMobileSubscription, wait_system_bar
 from home_visual import home_visual
@@ -145,17 +145,26 @@ def build_helper():
 build_helper()
 for script in ['course-gps-fixture.mjs', 'free-loop-fixture.mjs']:
     run(['node', 'scripts/qa/' + script])
-q.adb('root'); q.adb('wait-for-device')
-(args.output / 'package-readiness.json').write_text(json.dumps(wait_package_service(q.shell)), encoding='utf8')
-q.adb('install', '-r', '--no-streaming', str(args.apk), timeout=180)
-q.adb('install', '-r', '--no-streaming', str(emulator_auth.build(ROOT, sdk)))
-q.adb('push', str(ROOT / '.cache/running-qa/ui-dump.jar'), '/data/local/tmp/running-ui-dump.jar')
-q.shell('wm', 'size', '1080x2340'); q.shell('wm', 'density', '420')
-for namespace, key, value in [('system', 'font_scale', '1.0'), ('system', 'screen_off_timeout', '1800000'),
-                              ('global', 'window_animation_scale', '0'), ('global', 'transition_animation_scale', '0'), ('global', 'animator_duration_scale', '0')]:
-    q.shell('settings', 'put', namespace, key, value)
-q.shell('setprop', 'persist.sys.timezone', 'UTC')
-q.shell('input', 'keyevent', '82')
+auth_apk = emulator_auth.build(ROOT, sdk)
+
+def setup_avd():
+    q.adb('root')
+    q.adb('wait-for-device')
+    readiness = wait_package_service(q.shell)
+    q.adb('install', '-r', '--no-streaming', str(args.apk), timeout=180)
+    q.adb('install', '-r', '--no-streaming', str(auth_apk))
+    q.adb('push', str(ROOT / '.cache/running-qa/ui-dump.jar'), '/data/local/tmp/running-ui-dump.jar')
+    q.shell('wm', 'size', '1080x2340')
+    q.shell('wm', 'density', '420')
+    for namespace, key, value in [('system', 'font_scale', '1.0'), ('system', 'screen_off_timeout', '1800000'),
+                                  ('global', 'window_animation_scale', '0'), ('global', 'transition_animation_scale', '0'), ('global', 'animator_duration_scale', '0')]:
+        q.shell('settings', 'put', namespace, key, value)
+    q.shell('setprop', 'persist.sys.timezone', 'UTC')
+    q.shell('input', 'keyevent', '82')
+    return readiness
+
+readiness = prepare_emulator(setup_avd, lambda: wait_package_service(q.shell))
+(args.output / 'package-readiness.json').write_text(json.dumps(readiness), encoding='utf8')
 environment = {'host': platform.system(), 'api': q.shell('getprop', 'ro.build.version.sdk').decode().strip(),
                'fingerprint': q.shell('getprop', 'ro.build.fingerprint').decode().strip(), 'size': '1080x2340', 'density': 420,
                'fontScale': 1, 'locale': q.shell('getprop', 'persist.sys.locale').decode().strip()}

@@ -1,8 +1,30 @@
 import unittest
-from emulator_readiness import wait_package_service
+from unittest.mock import Mock
+from emulator_readiness import prepare_emulator, wait_package_service
 
 
 class PackageReadinessTest(unittest.TestCase):
+    def test_setup_retries_only_transient_service_failures(self):
+        for message in ('adb: unable to connect for root: closed', 'cmd: Failure calling service package: Broken pipe (32)',
+                        'java.lang.RuntimeException: android.os.DeadSystemException'):
+            with self.subTest(message=message):
+                setup = Mock(side_effect=[RuntimeError(message), {'consecutiveHealthyReads': 2}])
+                wait_ready = Mock()
+                report = prepare_emulator(setup, wait_ready)
+                self.assertEqual(report['setupAttempts'], 2)
+                self.assertEqual(report['setupFailures'], [message])
+                wait_ready.assert_called_once()
+
+    def test_install_rejection_and_persistent_outage_still_fail(self):
+        for error, attempts in [('INSTALL_FAILED_INVALID_APK', 1), ('device offline', 3)]:
+            with self.subTest(error=error):
+                setup = Mock(side_effect=RuntimeError(error))
+                wait_ready = Mock()
+                with self.assertRaisesRegex(RuntimeError, error):
+                    prepare_emulator(setup, wait_ready)
+                self.assertEqual(setup.call_count, attempts)
+                self.assertEqual(wait_ready.call_count, attempts - 1)
+
     def harness(self, states):
         ticks = [0]
         calls = []
