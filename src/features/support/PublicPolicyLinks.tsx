@@ -1,14 +1,14 @@
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { AppText } from '@/components/ui';
-import { policyTitles } from '@/modules/membership/policy-presentation';
+import { policyTitles, type PolicyKind } from '@/modules/membership/policy-presentation';
 import { useThemeColors } from '@/theme/ThemeProvider';
 
 export function PublicPolicyLinks() {
   const colors = useThemeColors();
   return <View>
-    <AppText variant="heading" weight="bold">공개 약관 열람</AppText>
-    {(['terms', 'privacy', 'location'] as const).map(kind =>
+    <AppText variant="heading" weight="bold">공개 문서 열람</AppText>
+    {(Object.keys(policyTitles) as PolicyKind[]).map(kind =>
       <Pressable key={kind} testID={`public-policy-link-${kind}`} accessibilityRole="link"
         accessibilityLabel={policyTitles[kind] + ' 공개본 보기'}
         onPress={() => router.push({ pathname: '/service-policy', params: { kind } })}

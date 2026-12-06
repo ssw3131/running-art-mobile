@@ -43,3 +43,21 @@ test('completion month follows finish date when a session crosses midnight',()=>
  const groups=groupRunsByMonth([{id:'crossing',startedAt,endedAt}]);
  assert.equal(groups[0].key,'2026-12');
 });
+
+test('auto-saved course run appears in the archive without a finish and a fresh run starts from zero', async t => {
+ const f=await fixture(t),run=await f.runs.start(f.course.id,f.fix());
+ f.time(10000);
+ await f.runs.append([f.fix()]);
+ await f.runs.transition(run.id,'paused');
+ f.time(10000+30*60*1000);
+ const [saved]=await f.runs.finished(30,0,true);
+ assert.equal(saved.id,run.id);
+ assert.equal(runOutcomeLabel(saved),'중단된 러닝');
+ assert.equal(saved.courseOutcome,'stopped');
+ assert.equal(saved.activeMs,10000);
+ assert.equal((await f.runs.points(run.id)).length,1);
+ assert.deepEqual(await f.runs.finished(),[]);
+ const next=await f.runs.start(f.course.id,f.fix());
+ assert.equal(next.activeMs,0);
+ assert.equal(next.pointCount,0);
+});

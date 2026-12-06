@@ -1,7 +1,8 @@
-import type { Run } from './model.ts';
+import { AUTO_SAVED_RUN_REASON, type Run } from './model.ts';
 export function isFinishedCourseRun(run: Pick<Run,'status'|'courseId'|'courseOutcome'>) { return run.status==='completed' && !!run.courseId && run.courseOutcome==='finished'; }
-export function runOutcomeLabel(run: Pick<Run, 'status' | 'courseId' | 'courseOutcome'>) {
+export function runOutcomeLabel(run: Pick<Run, 'status' | 'courseId' | 'courseOutcome' | 'reason'>) {
   if (run.status !== 'completed') return run.status === 'running' ? '진행 중' : '이어달리기';
+  if (run.reason === AUTO_SAVED_RUN_REASON) return '중단된 러닝';
   if (!run.courseId) return '자유 러닝';
   return run.courseOutcome === 'finished' ? '코스 완주' : '중도 종료';
 }

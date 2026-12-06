@@ -27,7 +27,7 @@ export function createStorageClient(open: () => Promise<StorageDatabase>, scope:
       const locationConsent = createLocationConsentRepository(db,scope);
       await locationConsent.purgeEvidence(Date.now());
       const runs = createRunRepository(db, Date.now, scope);
-      await runs.purgeAbandonedOnOpen();
+      await runs.saveExpiredOnOpen();
       const rawCourses = createCourseRepository(db,Date.now,scope);
       const courses = usage ? meteredCourses(db, rawCourses, scope, usage) : rawCourses;
       return { ...createTestNoteRepository(db), locationConsent, courses, runs, sync: createSyncRepository(db,scope), account: createAccountRepository(db,scope), withdrawal: createWithdrawalRepository(db,scope), home: createHomeRepository(db,scope), achievements: createAchievementsRepository(db,scope), usageJobs: {

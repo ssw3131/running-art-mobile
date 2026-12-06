@@ -1,3 +1,4 @@
+export const AUTO_SAVED_RUN_REASON = '재개 시간이 지나 자동 저장된 러닝';
 export type RunStatus = 'running' | 'paused' | 'interrupted' | 'completed';
 export type Run = {
   id: string; status: RunStatus; startedAt: number; endedAt: number | null;

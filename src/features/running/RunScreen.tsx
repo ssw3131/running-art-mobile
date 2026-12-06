@@ -125,6 +125,7 @@ export default function RunScreen() {
       {ready && ((!run && !courseId) || (run && run.status !== 'running')) && <RunButton title={run?.courseOutcome === 'arrival-pending' ? '계속 달리기' : run ? '러닝 재개' : '러닝 시작'} id="run-start" disabled={busy} onPress={startOrResume} />}
       {run?.status === 'running' && <RunButton title="일시정지" id="run-pause" disabled={busy} onPress={() => void act(() => running.pause(run.id))} />}
       {run && <RunButton title={run.courseOutcome === 'arrival-pending' ? '완주 확인·저장' : '러닝 종료·저장'} id="run-finish" disabled={busy} onPress={finish} />}
+      {run && run.status !== 'running' && loadedOwner === owner && <Text style={styles.body}>30분 이내에 이어 달릴 수 있어요. 시간이 지나면 지금까지의 기록을 보관함에 저장해요.</Text>}
     </>}
     <Link href="/runs" style={styles.link}>러닝 기록 목록</Link>
   </ScrollView></SafeAreaView></>;

@@ -16,6 +16,7 @@ const policies = [
   { id: 'terms', title: '이용약관', icon: require('../../assets/support/terms.svg') },
   { id: 'privacy', title: '개인정보 처리방침', icon: require('../../assets/support/privacy.svg') },
   { id: 'location', title: '위치기반 서비스 이용약관', icon: require('../../assets/support/location.svg') },
+  { id: 'delete-account', title: '회원탈퇴 신청 및 결과 조회', icon: require('../../assets/support/withdraw-warning.svg') },
 ];
 export default function ServiceInfoScreen() {
   const c = useThemeColors();

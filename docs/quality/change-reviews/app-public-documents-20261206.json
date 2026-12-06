@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "src/app/service-info.tsx",
+    "src/app/service-policy.tsx",
+    "src/features/support/PublicPolicyLinks.tsx",
+    "src/modules/membership/policy-presentation.ts",
+    "tests/components/service-policy.test.tsx",
+    "tests/components/signup.test.tsx"
+  ],
+  "behavior": "changed",
+  "decision": "앱의 문서 목록에 공개 회원탈퇴 신청 및 결과 조회 문서를 추가한다.",
+  "before": "가입·계정 설정·서비스 안내에서 공개 약관 세 종류를 열 수 있었다.",
+  "after": "앱에서 탈퇴 안내를 열고 기본 브라우저에서 공개 페이지로 이동한다. 제출할 수 없는 양식을 앱 안에 표시하지 않으며 브라우저 열기 실패 시 재시도할 수 있다.",
+  "invariants": [
+    "기존 약관 주소와 가입 동의 버전·수락 저장 경로를 보존한다.",
+    "문서를 열거나 브라우저를 여는 동작으로 탈퇴 또는 약관 동의를 제출하지 않는다."
+  ],
+  "tests": [
+    {"path": "tests/components/service-policy.test.tsx", "reason": "공개 문서 네 종류의 주소와 탈퇴 문서의 기본 브라우저 연결을 검사한다."},
+    {"path": "tests/components/signup.test.tsx", "reason": "가입 화면 공개 문서 목록과 보기 전후의 동의 상태를 검사한다."}
+  ],
+  "visual": {
+    "status": "changed",
+    "reason": "공개 문서 목록에 항목 하나와 탈퇴 안내 뷰어에 브라우저 열기 버튼을 추가한다.",
+    "evidence": ["공개 목록 및 탈퇴 문서의 접근 가능한 버튼을 컴포넌트 검사로 확인한다."]
+  },
+  "native": "변경 범위는 기존 WebView의 주소와 문서 진입점이다. 실제 기기 검증과 운영 웹·DB 게시를 이 변경 범위에 포함하지 않는다."
+}
