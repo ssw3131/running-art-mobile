@@ -1,5 +1,6 @@
 import { cp, mkdir, writeFile } from 'node:fs/promises';
 import { resolve,join } from 'node:path';
+import { oauthRequest, signInProviderLabels } from '../src/modules/auth/providers.ts';
 const [target] = process.argv.slice(2);
 if (!target) throw Error('Pass a staging directory for the policy website');
 const url = new URL(process.env.EXPO_PUBLIC_SUPABASE_URL || '');
@@ -14,5 +15,7 @@ await mkdir(assets,{recursive:true});
 await cp(new URL('../web/withdrawal/delete-account.html',import.meta.url),join(output,'delete-account.html'));
 for (const file of ['page.js','style.css']) await cp(new URL('../web/withdrawal/'+file,import.meta.url),join(assets,file));
 await cp(new URL('../node_modules/@supabase/supabase-js/dist/umd/supabase.js',import.meta.url),join(assets,'supabase.js'));
-await writeFile(join(assets,'config.js'),'window.WITHDRAWAL_CONFIG = '+JSON.stringify({url:url.origin,key})+';\n');
+const queryParams = Object.fromEntries(Object.keys(signInProviderLabels).map(provider =>
+  [provider, oauthRequest(provider).options.queryParams ?? {}]));
+await writeFile(join(assets,'config.js'),'window.WITHDRAWAL_CONFIG = '+JSON.stringify({url:url.origin,key,queryParams})+';\n');
 console.log('Built delete-account.html and withdrawal-assets.');

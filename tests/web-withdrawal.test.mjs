@@ -3,11 +3,37 @@ import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
-import { digest, webWithdrawalHandler } from '../supabase/functions/web-withdrawal/handler.ts';
+import { digest, recentSocialOwner, webWithdrawalHandler } from '../supabase/functions/web-withdrawal/handler.ts';
 import { processRequest, quoteForOrders } from '../scripts/support/web-withdrawal.mjs';
 
 const token = () => randomBytes(32).toString('hex');
 const origin = 'https://policy.example.invalid';
+test('use only the Auth-validated subject and fresh, matching social login', async () => {
+  const id = randomUUID(), now = Math.floor(Date.now()/1000);
+  const google = {provider:'google',last_sign_in_at:new Date(now*1000).toISOString()};
+  const kakao = {provider:'kakao',last_sign_in_at:new Date((now-90)*1000).toISOString()};
+  let member = {id,identities:[google,kakao]};
+  let accepted = true;
+  async function check(sub,method,timestamp,provider='google') {
+    const bearer = 'fixture.'+Buffer.from(JSON.stringify({sub,amr:[{method,timestamp}]})).toString('base64url')+'.fixture';
+    const auth = {getUser:async token => {
+      assert.equal(token,bearer);
+      return accepted ? {data:{user:member},error:null} : {data:{user:null},error:{status:401}};
+    }};
+    return recentSocialOwner(auth,bearer,provider);
+  }
+  assert.equal(await check(id,'oauth',now),id);
+  assert.equal(await check(id,'oauth',now,'kakao'),null);
+  assert.equal(await check(randomUUID(),'oauth',now),null);
+  assert.equal(await check(id,'password',now),null);
+  assert.equal(await check(id,'oauth',now-901),null);
+  member = {id,identities:[google,{...kakao,last_sign_in_at:google.last_sign_in_at}]};
+  assert.equal(await check(id,'oauth',now),null);
+  member = {id,identities:[{provider:'custom:naver'}]};
+  assert.equal(await check(id,'oauth',now,'custom:naver'),id);
+  accepted=false;assert.equal(await check(id,'oauth',now,'custom:naver'),null);
+});
+
 test('email-free receipt, social ownership, operator settlement, interruption and 30-day expiry', async t => {
   const db = new PGlite();
   t.after(() => db.close());

@@ -1,3 +1,5 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+
 type Args = Record<string, unknown>;
 export interface WebWithdrawalBackend {
   rpc(name: string, args: Args): Promise<unknown>;
@@ -12,6 +14,35 @@ export async function digest(value: string) {
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))),
     n => n.toString(16).padStart(2, '0')).join('');
 }
+export async function recentSocialOwner(auth: Pick<SupabaseClient['auth'],'getUser'>, token: string, provider: string) {
+  const {data,error} = await auth.getUser(token);
+  if (error) {
+    if ([400,401,403].includes(error.status ?? 0)) return null;
+    throw error;
+  }
+  const user = data.user;
+  if (!user || user.is_anonymous) return null;
+  const identities = (user.identities ?? []).filter(i => i.provider !== 'email' && i.provider !== 'phone');
+  const matched = identities.find(i => i.provider === provider);
+  if (!matched) return null;
+
+  // Auth validated this exact bearer. Require recent social login, with an
+  // unambiguous provider timestamp when multiple social identities are linked.
+  const payload = token.split('.')[1]?.replaceAll('-','+').replaceAll('_','/');
+  if (!payload) return null;
+  const claims = JSON.parse(atob(payload)) as {sub?: string; amr?: {method: string; timestamp: number}[]};
+  if (claims.sub !== user.id) return null;
+  const now = Date.now()/1000;
+  const login = claims.amr?.find(entry => entry.method === 'oauth' && entry.timestamp >= now-900 && entry.timestamp <= now+30);
+  if (!login) return null;
+  if (identities.length > 1) {
+    const signedInAt = Date.parse(matched.last_sign_in_at ?? '')/1000;
+    if (!Number.isFinite(signedInAt) || Math.abs(signedInAt-login.timestamp) > 5 ||
+      !identities.every(i => i === matched || Date.parse(i.last_sign_in_at ?? '')/1000 < signedInAt-5)) return null;
+  }
+  return user.id;
+}
+
 async function readForm(request: Request): Promise<Args | null> {
   if (request.headers.get('content-type')?.split(';')[0] !== 'application/json' || !request.body) return null;
   const reader = request.body.getReader(), decoder = new TextDecoder('utf-8', { fatal: true });
