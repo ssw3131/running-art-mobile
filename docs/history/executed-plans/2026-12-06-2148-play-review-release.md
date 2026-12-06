@@ -1,7 +1,7 @@
 # 내부 테스트 배포 전 PR 검토와 실기기 확인
 
 - 기록 생성 2026-12-06T21:48:28+09:00
-- 상태 진행 중
+- 상태 부분 완료 · 2026-12-07T01:44:39+09:00 갱신
 - 실행 시작 시 계획 작성. 사용자가 #107, #120, #122 검토와 병합 후 최신 내부 테스트 배포와 설치 확인을 요청했다.
 
 ## 실행 전 계획
@@ -14,3 +14,11 @@
 - 세 변경을 합친 코드의 타입·린트, Node 696개와 화면 330개가 통과했다. 첫 로컬 Node 실행은 제한된 루프백·Python 접근으로 실패했고 PC에서 다시 실행했다.
 - 필수 검사 [#107](https://github.com/ssw3131/running-art-mobile/actions/runs/47651479761), [#120](https://github.com/ssw3131/running-art-mobile/actions/runs/47651896492), [#122](https://github.com/ssw3131/running-art-mobile/actions/runs/47651903561)에서 앱 실행 전 ADB root 연결 종료, Android 시스템 종료, 패키지 서비스 연결 종료를 각각 확인했다. 격리 기기의 준비 단계에서만 해당 오류를 복구하도록 수정하고 Python 검사 49개를 통과했다.
 - 사용자가 A7 기존 코스가 없어질 수 있음을 확인하고 A7 사용을 선택했다. Play 배포와 교체 설치 결과는 아직 확인 전이다.
+
+## 12월 7일 병합·게시·A7 확인
+
+- [#107](https://github.com/ssw3131/running-art-mobile/pull/107), [#120](https://github.com/ssw3131/running-art-mobile/pull/120), [#122](https://github.com/ssw3131/running-art-mobile/pull/122)를 필수 검사 후 차례로 병합했다. #120의 Android 16 화면 촬영에서 시스템 신호 아이콘 준비 시간이 한 차례 초과됐다. 같은 소스의 재실행과 최신 main을 반영한 검사가 모두 통과했다. 최종 앱 소스는 `aa03392`이며 [main 필수 검사](https://github.com/ssw3131/running-art-mobile/actions/runs/47673543764)도 통과했다.
+- 서명한 AAB의 소스 트리가 최종 main과 일치했다. 업로드 인증서와 ARM 32·64비트 지원을 검증했다. 버전 코드 `218725148`, 버전명 `0.1.0`, AAB SHA-256 `3e5359a3aa83b152ac51fef7bdd71452fe9f65b3f97ddfbe40ade3724eb2b67e`. 테스트 결제는 꺼진 상태다.
+- Play Console에서 12월 7일 01:37 KST에 ‘내부 테스터에게 제공됨’을 확인했다. 지원 제외된 휴대전화 모델은 0개였다. Console은 난독화 매핑 파일 미첨부 경고 1개를 표시했다.
+- 사용자가 승인한 A7 미리보기 앱을 삭제하고 Play 스토어에서 설치했다. Android 패키지 관리자에서 `versionCode=218725148`, `installer=com.android.vending`을 확인했다. 처음 실행 시 Google Play 다운로드 안내가 한 번 나왔다. 스토어의 ‘열기’로 실행한 뒤 기존 Google 계정 선택과 앱 복귀, 회원 홈과 연결된 계정 표시를 확인했다.
+- 코스 생성의 지도 미리보기와 전체 화면 ‘출발 위치 선택’을 열었다. MapTiler 국외 제공 선택 화면이 표시됐다. 개인 기록 동기화는 꺼짐, 전송 대기 0건, 서버 동기화 이력 없음이었다. 온라인 지도 타일과 실제 동기화는 선택 설정 허용 후 확인할 항목이다.
