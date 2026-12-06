@@ -11,11 +11,15 @@
 | Google Cloud | 12월 5일 운영 Cloud Run·GCS는 서울, 로그 버킷은 global, 일반 30일·필수 감사 400일. 배포 ZIP 7개와 계산 횟수 상태 파일 1개가 확인됐다. 12월 6일 공식 DPA·재처리자 자료를 대조했다. [DPA](https://cloud.google.com/terms/data-processing-addendum) · [재처리자](https://cloud.google.com/terms/subprocessors) | 계정 수락본·별첨, global 버킷의 실제 저장국 및 지원 접근 이력, 다른 버킷·다운로드 사본·ZIP 내부의 자료와 폐기 기한. |
 | Cloudflare | 12월 5일 중계 Worker 로그·추적, 도로 R2 접근 로그 꺼짐. 해당 계정의 외부 로그 목적지는 확인되지 않았다. 12월 6일 공개 웹 약관 세 응답에는 Cloudflare Insights 스크립트가 각각 한 줄 추가돼 있었다. 세 응답 모두 해당 줄을 제외한 HTML 전 행이 보관본과 같았다. 웹 페이지의 성능 수집은 별도 확인 대상이다. [DPA](https://www.cloudflare.com/cloudflare-customer-dpa/) · [재위탁 목록](https://www.cloudflare.com/gdpr/subprocessors/) · [웹 성능 측정](https://developers.cloudflare.com/web-analytics/faq/) | 계정 DPA·리전 제한 별첨, 요청별 국가·지원 접근, 도메인의 실제 보안 이벤트 및 웹 성능 자료 수집·보유 기간, 별도 사본. 공개 네트워크 거점 목록으로 요청별 국가를 확정할 수 없다. |
 
-### 미확인 자료 요청 초안
+### 계정 및 계약 근거 대조
 
 12월 6일 A7에 설치한 preview `218692648`의 Hermes 번들에서 확인한 지도 키는 콘솔에서 `running-art-mobile-dev`로 표시한 Free 계정 키와 일치했다. 기기에서 다시 가져온 APK 해시도 빌드 산출물과 같았다. 키 원문은 증빙에 저장하지 않았다. [기기용 빌드](https://github.com/ssw3131/running-art-mobile/actions/runs/47605670412)
 
 Supabase의 표준 DPA는 서비스 약관 또는 해당 고객 계약의 일부라고 명시한다. Google Cloud 표준 약관 제5.2절은 고객 데이터 처리를 DPA에 연결한다. Cloudflare 셀프서비스 약관도 명시한 범위의 개인정보 처리에 DPA를 편입한다. 어느 계정에 별도 서명계약이나 지역 제한이 적용됐는지는 실제 계정 문서로 확인해야 한다. [Supabase DPA](https://supabase.com/legal/customer-resources/data-processing-addendum) · [Google Cloud 약관](https://cloud.google.com/terms/) · [Cloudflare 약관](https://www.cloudflare.com/terms/)
+
+Supabase의 2026년 10월 12일 목록에는 미국 Supabase, Inc.의 지원, AWS의 호스팅, Cloudflare의 호스팅·CDN이 기재됐다. Google은 Cloud Logging·Monitoring 기술 지원에 미국 observIQ를 명시한다. 두 자료는 공급자가 공개한 역할과 국가를 보여주며, 해당 계정에서 실제 접근한 이력은 별도 증빙이 필요하다. [Supabase 재위탁 목록 PDF](https://supabase.com/legal/subprocessor-list/October-12-2026.pdf) · [Google Cloud 재처리자](https://cloud.google.com/terms/subprocessors)
+
+### 미확인 자료 요청 초안
 
 아래 초안은 발송하지 않았다. 공급자 답변에 이미 있는 지도 보안 목적·기간·지역을 다시 묻지 않는다.
 
@@ -35,6 +39,8 @@ Supabase의 표준 DPA는 서비스 약관 또는 해당 고객 계약의 일부
 | 거래·환불 | 공개 방침의 기간은 계약·청약철회와 결제·공급 5년, 소비자 불만·분쟁 3년, 표시·광고 6개월이다. 유료 잔여권 원장은 이행·정산 목적 달성까지다. 소스에는 시험 영수증 테이블이 있으나 12월 6일 운영 DB에서 해당 테이블은 존재하지 않았다. 실거래 자료의 분리보관·파기 적용은 결제 운영 때 별도 검증한다. [시험 스키마](../../supabase/migrations/20261122070123_billing_receipt_foundation.sql) · [방침 제4절](https://policies.alohalab.co.kr/privacy#section-4) |
 
 ## 격리 복원 시험과 운영 복구 전 조건
+
+12월 6일 운영에서 계정 삭제 시작, 위치 동의 조회·파일 파기 완료, 삭제 기록의 파일 목록 조회 함수 및 무료 원장의 파기 시각 열이 존재했다. A7 열람을 마친 뒤에도 운영 가입 동의는 6건이었다. 운영 계정과 개인 파일은 시험 대상으로 사용하지 않았다.
 
 합성 계정 3개의 러닝·GPS와 별도 파일 바이트를 생성했다. 백업 후 한 계정은 탈퇴하고 다른 계정은 위치 동의를 철회했다. 과거 DB와 파일을 그대로 복원하면 계정·파일이 돌아오고 원장은 기한 미설정 상태였다. 삭제 절차만 재실행하면 파기 기한이 달라지는 것도 재현했다.
 
