@@ -47,10 +47,18 @@ test('effective boundary, visible documents, existing receipts, stale submission
   await db.exec('rollback');
   assert.deepEqual(await current(), oldPolicy);
   await db.exec("set fixture.time='2027-01-01T00:00:00+09:00'");
+  // Force a collision on the last insert after the active membership row switches.
+  await db.query("insert into service_policies values ($1,'location','unpublished fixture',now(),false)", [version + '-location']);
+  await assert.rejects(db.exec(sql), /duplicate key/);
+  await db.exec('rollback');
+  assert.deepEqual(await current(), oldPolicy);
+  assert.equal(await receipts(), 1);
+  await db.query('delete from service_policies where id=$1', [version + '-location']);
   await db.exec(sql);
   const shown = await current();
   assert.equal(shown.id, version);
   assert.match(shown.terms, /공고일 2026년 12월 25일 · 시행일 2027년 1월 1일/);
+  assert.match(shown.terms, /^2\. 일반 변경은 시행 최소 7일 전/m);
   assert.match(shown.privacy, /가입에 필요한 개인정보/);
   for (const kind of ['terms','privacy','location']) {
     const document = await scalar('select get_service_policy($1) as v', [kind]);

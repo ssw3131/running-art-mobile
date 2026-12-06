@@ -6,7 +6,9 @@
 
 이용약관, 전체 개인정보처리방침, 위치정보 이용약관은 12월 5일 게시 HTML의 본문 순서대로 동결했다. 탐색용 목차·공통 배너·하단 메뉴는 제외하고 표는 행 단위로 옮겼다. 공고일·시행일은 실제 발행 시 채운다. 가입 전용 수집·이용 안내는 공개 개인정보처리방침 제2~4절과 이용약관 제3~4조의 필수 가입 범위를 발췌·정리했다. 방침 전체의 열람과 위치·지도 선택은 별개다. [이용약관](https://policies.alohalab.co.kr/terms) · [개인정보처리방침](https://policies.alohalab.co.kr/privacy) · [위치정보 이용약관](https://policies.alohalab.co.kr/location)
 
-| 게시 HTML | SHA-256 |
+12월 6일 공개 서버 응답에는 Cloudflare 웹 성능 측정 스크립트가 한 줄씩 추가돼 있었다. 이를 제외한 세 HTML의 모든 행이 아래 보관본과 일치했다. 본문의 조별 항 번호도 보존했다.
+
+| 게시 원본 HTML | SHA-256 |
 |---|---|
 | terms | cd417cf3dd15f8d8b62600e2cbc71c3577a6f96b8d2db26518ff8c08084d5158 |
 | privacy | df16a0b7b6fba356b60136724f4c75d09dd3a503cb213a504a498bfb2e90aad1 |

@@ -13,6 +13,10 @@
 
 ### 미확인 자료 요청 초안
 
+12월 6일 A7에 설치한 preview `218692648`의 Hermes 번들에서 확인한 지도 키는 콘솔에서 `running-art-mobile-dev`로 표시한 Free 계정 키와 일치했다. 기기에서 다시 가져온 APK 해시도 빌드 산출물과 같았다. 키 원문은 증빙에 저장하지 않았다. [기기용 빌드](https://github.com/ssw3131/running-art-mobile/actions/runs/47605670412)
+
+Supabase의 표준 DPA는 서비스 약관 또는 해당 고객 계약의 일부라고 명시한다. Google Cloud 표준 약관 제5.2절은 고객 데이터 처리를 DPA에 연결한다. Cloudflare 셀프서비스 약관도 명시한 범위의 개인정보 처리에 DPA를 편입한다. 어느 계정에 별도 서명계약이나 지역 제한이 적용됐는지는 실제 계정 문서로 확인해야 한다. [Supabase DPA](https://supabase.com/legal/customer-resources/data-processing-addendum) · [Google Cloud 약관](https://cloud.google.com/terms/) · [Cloudflare 약관](https://www.cloudflare.com/terms/)
+
 아래 초안은 발송하지 않았다. 공급자 답변에 이미 있는 지도 보안 목적·기간·지역을 다시 묻지 않는다.
 
 - **MapTiler 계약 담당자** — 현재 Free 계정으로 발행한 Android 지도 키의 정식 상용 운영을 허용하는 계약·주문번호, 효력일과 적용 앱을 알려 주시기 바랍니다. 보안 처리에 적용되는 재위탁 법인과 접근 국가의 계약 별첨도 함께 부탁드립니다.
