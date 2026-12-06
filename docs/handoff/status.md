@@ -1,5 +1,9 @@
 # 현재 상태와 인수인계
 
+## 2026-12-06 앱 공개 문서 열람
+
+이미 웹 원문을 여는 세 약관에 회원탈퇴 신청 및 결과 조회 문서를 추가했다. 현재 운영 웹은 이메일 접수 안내를 제공하며, 앱은 같은 주소를 읽는다. 정식 약관용 세 원본 해시는 운영 웹과 일치했다. [변경 및 검증](../history/executed-plans/2026-12-06-1804-app-public-documents.md)
+
 ## 2026-12-06 출시 준비 1·3·6
 
 [PR #117](https://github.com/ssw3131/running-art-mobile/pull/117)이 main `7d9ce4c`에 병합됐다. [필수 검사](https://github.com/ssw3131/running-art-mobile/actions/runs/47607933203)의 Android 29·36에서 테스트 수신 앱까지 정사각형·스토리형 PNG 공유가 통과했다.

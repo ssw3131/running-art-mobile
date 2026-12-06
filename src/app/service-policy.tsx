@@ -22,12 +22,14 @@ function PublishedPolicy({ kind }: { kind: PolicyKind }) {
     void Linking.openURL(url).catch(() => setFailed(true));
   };
   return <SafeAreaView edges={['bottom']} style={{ flex: 1 }}>
+    {kind === 'delete-account' && Platform.OS !== 'web' &&
+      <Button label="브라우저에서 신청·결과 조회" variant="outline" onPress={() => openLink(uri)} />}
     {failed ? <View style={{ gap: 16, padding: 24 }}>
       <AppText accessibilityRole="alert">공개 약관을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</AppText>
       <Button label="문서 다시 확인" onPress={() => { setAttempt(attempt + 1); setFailed(false); }} />
     </View> : Platform.OS === 'web' ? <Button label={policyTitles[kind] + ' 원문 열기'} onPress={() => openLink(uri)} />
     : <WebView key={attempt} source={{ uri }} testID={'published-policy-' + kind}
-        incognito startInLoadingState renderLoading={() => <ActivityIndicator accessibilityLabel="공개 약관 불러오는 중" />}
+        incognito javaScriptEnabled={kind !== 'delete-account'} startInLoadingState renderLoading={() => <ActivityIndicator accessibilityLabel="공개 약관 불러오는 중" />}
         originWhitelist={['*']} allowFileAccess={false} mixedContentMode="never" setSupportMultipleWindows={false}
         onShouldStartLoadWithRequest={({ url }) => {
           if (url.startsWith(policyOrigin + '/')) return true;
