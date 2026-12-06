@@ -1,5 +1,7 @@
 # 실제 실행한 계획 모음
 
+- [2026-12-06 출시 준비 1·3·6](2026-12-06-1255-release-consent-privacy-handset.md)
+
 - [2026-12-05 앱 공개 약관과 공지 복구 — 완료, Android 29·36 확인](2026-12-05-2310-public-policy-notices.md)
 
 - [2026-12-05 위치 이용 거부 후 첫 MapTiler 요청 차단](2026-12-05-1927-location-denial-map-requests.md) · 구현 및 검증 기록
