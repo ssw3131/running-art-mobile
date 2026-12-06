@@ -76,34 +76,40 @@ export function createDeletionHandler(backend: DeletionBackend, receipts: Deleti
       if (body.action !== 'delete') return reply(400, 'invalid_request');
       const claim = await receipts.read(body.receipt);
       if (!claim || claim.owner !== user.id) return reply(403, 'receipt_invalid');
-      await backend.begin(user.id);
-      // Always read the first remaining batch. Offsets would skip files as removals
-      // shrink the listing. Return 202 for large accounts; a retry resumes the job.
-      for (let batch = 0; batch < 5; batch++) {
-        const paths = await backend.files(user.id);
-        if (!Array.isArray(paths) || paths.length > 100 || new Set(paths).size !== paths.length || paths.some(path =>
-          typeof path !== 'string' || !path.startsWith(`${user.id}/`) || !payload.test(path.slice(user.id.length + 1)))) {
-          throw new Error('Invalid server storage listing');
-        }
-        if (!paths.length) {
-          // Old installations have no photo bucket; updated deployments provide
-          // both operations. Never delete Auth before every owned image is gone.
-          if (backend.photos) {
-            const photos = await backend.photos(user.id);
-            if (!backend.removePhotos || !Array.isArray(photos) || photos.length > 100 || new Set(photos).size !== photos.length || photos.some(path =>
-              typeof path !== 'string' || !path.startsWith(`${user.id}/`) || !/^[a-f0-9]{64}\.jpg$/.test(path.slice(user.id.length + 1)))) throw new Error('Invalid photo listing');
-            if (photos.length) { await backend.removePhotos(photos); continue; }
-          }
-          await backend.deleteUser(user.id);
-          return reply(200, 'deleted');
-        }
-        await backend.remove(paths);
-      }
-      return reply(202, 'deleting');
+      const state = await deleteVerifiedAccountBatch(backend, user.id);
+      return reply(state === 'deleted' ? 200 : 202, state);
     } catch {
       // Includes lost responses: never report success or clear the device on an
       // unconfirmed deletion. Raw SDK errors, tokens and paths are not returned.
       return reply(503, 'retry_required');
     }
   };
+}
+
+// Trusted callers must establish the subject before entering this destructive step.
+export async function deleteVerifiedAccountBatch(backend: DeletionBackend, owner: string): Promise<'deleted' | 'deleting'> {
+  await backend.begin(owner);
+  // Always read the first remaining batch. Offsets would skip files as removals
+  // shrink the listing. Return 202 for large accounts; a retry resumes the job.
+  for (let batch = 0; batch < 5; batch++) {
+    const paths = await backend.files(owner);
+    if (!Array.isArray(paths) || paths.length > 100 || new Set(paths).size !== paths.length || paths.some(path =>
+      typeof path !== 'string' || !path.startsWith(`${owner}/`) || !payload.test(path.slice(owner.length + 1)))) {
+      throw new Error('Invalid server storage listing');
+    }
+    if (!paths.length) {
+      // Old installations have no photo bucket; updated deployments provide
+      // both operations. Never delete Auth before every owned image is gone.
+      if (backend.photos) {
+        const photos = await backend.photos(owner);
+        if (!backend.removePhotos || !Array.isArray(photos) || photos.length > 100 || new Set(photos).size !== photos.length || photos.some(path =>
+          typeof path !== 'string' || !path.startsWith(`${owner}/`) || !/^[a-f0-9]{64}\.jpg$/.test(path.slice(owner.length + 1)))) throw new Error('Invalid photo listing');
+        if (photos.length) { await backend.removePhotos(photos); continue; }
+      }
+      await backend.deleteUser(owner);
+      return 'deleted';
+    }
+    await backend.remove(paths);
+  }
+  return 'deleting';
 }

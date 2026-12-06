@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { JSDOM } from 'jsdom';
+
+const page = new URL('../web/withdrawal/',import.meta.url);
+const html = await readFile(new URL('delete-account.html',page),'utf8');
+const script = await readFile(new URL('page.js',page),'utf8');
+const root = 'https://policy.example.invalid/delete-account';
+test('request, copy, email-free OAuth return, paid choice and read-only result in a second browser', async t => {
+  let submitted,verified=false,chosen=false,redirect,copied;
+  const ticket = '6588bb93-eb6d-48e2-a36c-de02531db1da';
+  const quoteId = '31ad2776-34e8-46b2-8ebd-3fca64ff08f4';
+  async function open(url,previous) {
+    const dom = new JSDOM(html,{url,runScripts:'outside-only'});
+    t.after(() => dom.window.close());
+    const w = dom.window;
+    if (previous) for (const store of ['sessionStorage','localStorage']) {
+      for (const key of Object.keys(previous[store])) w[store].setItem(key,previous[store].getItem(key));
+    }
+    w.WITHDRAWAL_CONFIG={url:'https://project.example.invalid',key:'sb_publishable_qa'};
+    w.supabase={createClient:() => ({auth:{
+      signInWithOAuth:async options => {redirect=options;return {};},
+      exchangeCodeForSession:async () => ({data:{session:{access_token:'fixture'},user:{user_metadata:{name:'테스트 회원'}}}}),
+    }})};
+    w.navigator.clipboard={writeText:async value => {copied=value;}};
+    w.fetch=async (_url,init) => {
+      const args=JSON.parse(init.body);
+      if (args.action==='submit') { submitted=args; return Response.json({ticket}); }
+      if (args.action==='status') {
+        assert.equal(args.lookup,submitted.lookup);
+        return Response.json({ticket,state:verified?'verified':'received',provider:'custom:naver',awaitingChoice:verified&&!chosen});
+      }
+      assert.equal(args.proof,submitted.proof);
+      assert.equal(init.headers.Authorization,'Bearer fixture');
+      if (args.action==='choose') {assert.equal(args.choice,'refund');assert.equal(args.quoteId,quoteId);chosen=true;}
+      else {assert.equal(args.action,'verify');verified=true;}
+      return Response.json({quoteId,quote:{generation:1,save:0,refundKrw:123,items:[{generation:1,save:0,refundKrw:123}]},choice:null});
+    };
+    w.eval(script);
+    await new Promise(resolve=>setImmediate(resolve));
+    return w;
+  }
+  const first=await open(root), el=(w,id)=>w.document.getElementById(id);
+  el(first,'provider').value='custom:naver';el(first,'confirm').checked=true;
+  const tick=()=>new Promise(resolve=>setImmediate(resolve));
+  el(first,'application').requestSubmit(); await tick();
+  assert.equal(submitted.email,'');assert.equal(submitted.reason,'');assert.notEqual(submitted.lookup,submitted.proof);
+  assert.equal(el(first,'stage').textContent,'접수');
+  el(first,'copy-ticket').click();await tick();assert.equal(copied,ticket);
+  el(first,'copy').click();await tick();const link=copied;
+  assert.equal(link,root+'#r='+submitted.lookup);assert.ok(!link.includes(submitted.proof));
+  const viewer=await open(link);
+  assert.equal(el(viewer,'ticket').textContent,ticket);assert.equal(el(viewer,'login').hidden,true);
+  el(first,'login').click();await tick();
+  assert.equal(redirect.provider,'custom:naver');assert.equal(redirect.options.redirectTo,root);
+  const callback=await open(root+'?code=local-test',first);
+  assert.equal(callback.location.href,link);assert.equal(el(callback,'identity').hidden,false);
+  assert.equal(verified,false);
+  el(callback,'verify').click();await tick();
+  assert.equal(el(callback,'stage').textContent,'본인 확인');assert.equal(el(callback,'settlement').hidden,false);
+  assert.match(el(callback,'orders').textContent,/123원/);
+  el(callback,'settlement').querySelector('[value=refund]').checked=true;
+  el(callback,'settlement').requestSubmit();await tick();
+  assert.equal(chosen,true);
+  const after=await open(link);
+  assert.equal(el(after,'settlement').hidden,true);assert.equal(el(after,'balance').textContent,'');
+});
