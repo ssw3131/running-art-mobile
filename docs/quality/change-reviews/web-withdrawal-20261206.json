@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "supabase/config.toml",
+    "supabase/functions/delete-account/handler.ts",
+    "scripts/build-web-withdrawal.mjs",
+    "scripts/support/web-withdrawal.mjs",
+    "supabase/functions/web-withdrawal/deno.json",
+    "supabase/functions/web-withdrawal/handler.ts",
+    "supabase/functions/web-withdrawal/index.ts",
+    "supabase/migrations/20261206041000_web_withdrawal_requests.sql",
+    "tests/integration/web-withdrawal.test.mjs",
+    "tests/web-withdrawal-page.test.mjs",
+    "tests/web-withdrawal.test.mjs",
+    "web/withdrawal/delete-account.html",
+    "web/withdrawal/page.js",
+    "web/withdrawal/style.css"
+  ],
+  "behavior": "changed",
+  "decision": "웹에서 탈퇴를 접수하고 기존 가입 계정 본인 확인과 운영자 삭제를 분리한다.",
+  "before": "공개 탈퇴 페이지에 접수·결과 조회 기능이 없어 운영자에게 직접 문의해야 했다.",
+  "after": "접수번호와 비공개 조회 링크를 발급하고 기존 소셜 계정 확인, 구매 건별 안내, 운영자 삭제 및 결과 만료를 제공한다.",
+  "invariants": [
+    "메일 없이 접수·본인 확인·결과 조회가 가능하며 이메일 자동발송이 없다.",
+    "접수·조회는 계정과 기록을 보존하며 본인 확인 계정에만 기존 파일 삭제와 Auth 삭제를 적용한다.",
+    "완료 조건은 계정과 소유 파일의 부재이며 처리 중 재시도와 과거 앱 삭제 API의 응답 계약을 보존한다."
+  ],
+  "tests": [
+    {
+      "path": "tests/web-withdrawal.test.mjs",
+      "reason": "실제 마이그레이션에서 권한, 조회 만료, 본인 고정, 유료 선택, 부분 처리 및 응답 유실을 검증한다."
+    },
+    {
+      "path": "tests/web-withdrawal-page.test.mjs",
+      "reason": "신청·복사·소셜 복귀·구매별 안내와 별도 브라우저 조회를 실제 페이지 코드로 검증한다."
+    },
+    {
+      "path": "tests/integration/web-withdrawal.test.mjs",
+      "reason": "격리 서버에서 이메일 없는 합성 소셜 회원의 Storage 파일과 Auth 삭제를 운영자 명령 경로로 확인한다."
+    },
+    {
+      "path": "tests/account-deletion.test.mjs",
+      "reason": "기존 앱의 인증·분할 파일 삭제·사진·실패 반환 계약을 그대로 검증한다."
+    }
+  ],
+  "visual": {
+    "status": "changed",
+    "reason": "공개 웹 탈퇴 안내에 접수·조회·본인 확인 및 조건부 유료권 선택 화면을 추가했다.",
+    "evidence": [
+      "tests/web-withdrawal-page.test.mjs의 입력·접수·결과 상태·구매별 표시 및 두 브라우저 비교"
+    ]
+  },
+  "native": "앱 소스·패키지와 기기 설정 변경은 없으며 공유 서버 삭제 절차는 기존 앱 회귀 검사로 확인한다."
+}
