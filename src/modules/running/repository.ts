@@ -1,7 +1,7 @@
 import type { SqlExecutor, StorageDatabase } from '../storage/types.ts';
 import { serialDatabase } from '../storage/serial-database.ts';
 import { guestScope, type OwnerScope } from '../sync/ownership.ts';
-import { classifyFix, elapsedMs, RunError, validateId, type Fix, type Run, type RunPoint, type RunStatus } from './model.ts';
+import { classifyFix, elapsedMs, AUTO_SAVED_RUN_REASON, RunError, validateId, type Fix, type Run, type RunPoint, type RunStatus } from './model.ts';
 import { decodeSnapshot, encodeSnapshot,courseName as validateCourseName } from '../courses/model.ts';
 import { type GuidanceEvent, type GuidanceFix } from '../guidance/engine.ts';
 import { createRunGuidance, guidanceColumns, readRunGuidance, startReadiness, validateRunCourse, validateGuidanceOptions, type GuidanceOptions, type GuidanceRow } from './guidance.ts';
@@ -25,26 +25,19 @@ async function read(tx: SqlExecutor, id: string, owner: string) {
   if (!run) throw new RunError('러닝 기록을 찾을 수 없어요.');
   return run;
 }
-const abandonedRunAgeMs = 7 * 24 * 60 * 60 * 1000;
+const resumeWindowMs = 30 * 60 * 1000;
 const lastRunRecord = 'max(started_at,checkpoint_at,last_timestamp)';
 
-async function purgeAbandonedRuns(tx: SqlExecutor, at: number, includeRunning = false) {
-  // Only a cold storage open can treat a persisted running row as abandoned.
-  const rows = await tx.getAllAsync<{ id: string; owner_id: string }>(`
-    SELECT id,owner_id FROM running_sessions
+async function saveExpiredRuns(tx: SqlExecutor, at: number, includeRunning = false) {
+  // A persisted running row can be stale only when storage is first opened.
+  await tx.runAsync(`
+    UPDATE running_sessions
+    SET status='completed', ended_at=${lastRunRecord}, break_pending=1,
+        course_outcome=CASE WHEN course_id IS NULL THEN NULL ELSE 'stopped' END,
+        reason=?
     WHERE status!='completed' AND (?=1 OR status!='running')
       AND ${lastRunRecord}<=?
-  `, Number(includeRunning), at - abandonedRunAgeMs);
-  for (const { id, owner_id } of rows) {
-    // Expo can use a separate connection with foreign_keys disabled.
-    await tx.runAsync('DELETE FROM running_points WHERE run_id=?', id);
-    await tx.runAsync('DELETE FROM run_activity_history WHERE run_id=?', id);
-    await tx.runAsync('DELETE FROM achievement_regions WHERE run_id=?', id);
-    await tx.runAsync('DELETE FROM running_sessions WHERE id=?', id);
-    // Unfinished runs are local only. Drop the generic delete trigger's tombstone.
-    await tx.runAsync("DELETE FROM sync_deletions WHERE owner_id=? AND kind='run' AND id=?", owner_id, id);
-  }
-  return rows;
+  `, AUTO_SAVED_RUN_REASON, Number(includeRunning), at - resumeWindowMs);
 }
 
 export function createRunRepository(db: StorageDatabase, now = Date.now, scope: OwnerScope = guestScope) {
@@ -92,11 +85,16 @@ export function createRunRepository(db: StorageDatabase, now = Date.now, scope: 
       for(const point of points)await tx.runAsync('INSERT INTO running_points(run_id,sequence,segment,timestamp,latitude,longitude,accuracy) VALUES(?,?,?,?,?,?,?)',run.id,point.sequence,point.segment,point.timestamp,point.latitude,point.longitude,point.accuracy);
       check();return read(tx,run.id,expectedOwner);
     }),
-    finished: (limit=30,offset=0) => queue(() => {
+    finished: (limit=30,offset=0,includeAutoSaved=false) => queue(async () => {
       if(!Number.isSafeInteger(limit)||limit<1||limit>100||!Number.isSafeInteger(offset)||offset<0)throw new RunError('목록 범위가 올바르지 않아요.');
+      if (includeAutoSaved) {
+        await db.withExclusiveTransactionAsync(async tx => { await saveExpiredRuns(tx, now()); });
+      }
       return db.getAllAsync<FinishedRun>(`SELECT ${columns},json_extract(course_snapshot_json,'$.shape') AS shape,
         json_extract(course_snapshot_json,'$.origin.lat') AS originLat,json_extract(course_snapshot_json,'$.origin.lng') AS originLng FROM running_sessions
-        WHERE owner_id=? AND status='completed' AND course_outcome='finished' AND course_id IS NOT NULL ORDER BY COALESCE(ended_at,started_at) DESC,id DESC LIMIT ? OFFSET ?`,scope(),limit,offset);
+        WHERE owner_id=? AND status='completed'
+          AND ((course_outcome='finished' AND course_id IS NOT NULL) OR (?=1 AND reason=?))
+        ORDER BY COALESCE(ended_at,started_at) DESC,id DESC LIMIT ? OFFSET ?`,scope(),Number(includeAutoSaved),AUTO_SAVED_RUN_REASON,limit,offset);
     }),
     course: (id: string) => queue(async () => {
       const row = await db.getFirstAsync<{name:string;snapshot_json:string;snapshot_hash:string}>('SELECT name,snapshot_json,snapshot_hash FROM saved_courses WHERE id=? AND owner_id=?',validateId(id),scope());
@@ -112,11 +110,11 @@ export function createRunRepository(db: StorageDatabase, now = Date.now, scope: 
       engine.setNavigation(plan,error);
       await tx.runAsync('UPDATE running_sessions SET guidance_json=? WHERE id=?',JSON.stringify(engine.checkpoint()),id);
     }),
-    purgeAbandonedOnOpen: () => transaction(async tx => { await purgeAbandonedRuns(tx, now(), true); }),
+    saveExpiredOnOpen: () => transaction(async tx => { await saveExpiredRuns(tx, now(), true); }),
     active: () => queue(async () => {
       const at = now();
-      if (await db.getFirstAsync(`SELECT id FROM running_sessions WHERE status IN ('paused','interrupted') AND ${lastRunRecord}<=?`, at - abandonedRunAgeMs)) {
-        await db.withExclusiveTransactionAsync(async tx => { await purgeAbandonedRuns(tx, at); });
+      if (await db.getFirstAsync(`SELECT id FROM running_sessions WHERE status IN ('paused','interrupted') AND ${lastRunRecord}<=?`, at - resumeWindowMs)) {
+        await db.withExclusiveTransactionAsync(async tx => { await saveExpiredRuns(tx, at); });
       }
       return db.getFirstAsync<Run>(`SELECT ${columns} FROM running_sessions WHERE status!='completed' AND owner_id=? LIMIT 1`, scope());
     }),
@@ -142,7 +140,7 @@ export function createRunRepository(db: StorageDatabase, now = Date.now, scope: 
       return db.getAllAsync<Run>(`SELECT ${columns} FROM running_sessions WHERE owner_id=? ORDER BY started_at DESC,id DESC LIMIT ? OFFSET ?`, scope(), limit, offset);
     }),
     start: (courseId?: string, initialFix?: Fix) => transaction(async tx => {
-      await purgeAbandonedRuns(tx, now());
+      await saveExpiredRuns(tx, now());
       if (await tx.getFirstAsync("SELECT id FROM running_sessions WHERE status!='completed'")) throw new RunError('진행 중인 러닝을 먼저 재개하거나 종료해 주세요.');
       const at = now();
       const row = await tx.getFirstAsync<{ id: string }>('SELECT lower(hex(randomblob(16))) AS id');
@@ -162,7 +160,7 @@ export function createRunRepository(db: StorageDatabase, now = Date.now, scope: 
           WHERE owner_id=? AND id!=? AND (course_id=? OR course_snapshot_hash=?)
           AND (reason IS NULL OR reason NOT LIKE '[시뮬레이션]%')
           ORDER BY coalesce(ended_at,started_at) DESC,started_at DESC,id DESC LIMIT 1`,owner,row.id,courseId,course.snapshot_hash);
-        const continuation=previous?.status==='completed'&&previous.courseOutcome==='stopped'&&previous.course_snapshot_hash===course.snapshot_hash?previous:null;
+        const continuation=previous?.status==='completed'&&previous.reason!==AUTO_SAVED_RUN_REASON&&previous.courseOutcome==='stopped'&&previous.course_snapshot_hash===course.snapshot_hash?previous:null;
         const priorPoints=continuation?await tx.getAllAsync<RunPoint>(`SELECT ${pointColumns} FROM running_points WHERE run_id=? ORDER BY sequence`,continuation.id):[];
         const engine = createRunGuidance(snapshot.route, continuation ? restoreRunCheckpoint({id:courseId,name:course.name,snapshot},continuation,priorPoints,continuation.guidance_json) : undefined);
         if(continuation){
@@ -236,9 +234,9 @@ export function createRunRepository(db: StorageDatabase, now = Date.now, scope: 
     transition: async (id: string, status: RunStatus, reason: string | null = null) => {
       const run = await transaction(async tx => {
         const owner = scope();
-        const expired = await purgeAbandonedRuns(tx, now());
-        if (expired.some(row => row.id === id && row.owner_id === owner)) return null;
+        await saveExpiredRuns(tx, now());
         const run = await read(tx, id, owner), at = Math.max(now(), run.checkpointAt);
+        if (status === 'running' && run.status === 'completed' && run.reason === AUTO_SAVED_RUN_REASON) return null;
         if (run.status === 'completed') { if (status === 'completed') return run; throw new RunError('이미 종료한 러닝이에요.'); }
         if (status === run.status) return run;
         if (status === 'running' && run.status !== 'paused' && run.status !== 'interrupted') throw new RunError('재개할 수 없는 상태예요.');
@@ -258,7 +256,7 @@ export function createRunRepository(db: StorageDatabase, now = Date.now, scope: 
         status === 'running' ? at : run.resumedAt, status === 'completed' ? at : null, reason, run.id);
         return read(tx, id, scope());
       });
-      if (!run) throw new RunError('미완료 러닝의 보관 기간이 지나 삭제됐어요.');
+      if (!run) throw new RunError('재개 시간이 지나 지금까지의 러닝 기록을 보관함에 저장했어요.');
       return run;
     },
     remove: (id: string) => transaction(async tx => {

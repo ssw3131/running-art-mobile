@@ -1,6 +1,22 @@
-"""Read-only package-service readiness after an isolated AVD/adbd restart."""
+"""Readiness and recovery during isolated emulator setup, before any app scenario."""
 import subprocess
 import time
+
+
+def prepare_emulator(setup, wait_ready):
+    # Only repeat the idempotent pre-test setup for known ADB/Binder restarts.
+    transient = ('unable to connect for root: closed', 'device offline',
+                 'failure calling service package: broken pipe', 'android.os.deadsystemexception')
+    failures = []
+    for attempt in range(1, 4):
+        try:
+            return {**setup(), 'setupAttempts': attempt, 'setupFailures': failures}
+        except RuntimeError as error:
+            if not any(message in str(error).lower() for message in transient) or attempt == 3:
+                raise
+            print(f'Emulator setup attempt {attempt} interrupted: {error}', flush=True)
+            failures.append(str(error))
+            wait_ready()
 
 
 def wait_package_service(shell, timeout=45, clock=time.monotonic, sleep=time.sleep):
