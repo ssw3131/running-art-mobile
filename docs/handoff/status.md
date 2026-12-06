@@ -2,6 +2,8 @@
 
 ## 2026-12-06 출시 준비 1·3·6
 
+[PR #117](https://github.com/ssw3131/running-art-mobile/pull/117)이 main `7d9ce4c`에 병합됐다. [필수 검사](https://github.com/ssw3131/running-art-mobile/actions/runs/47607933203)의 Android 29·36에서 테스트 수신 앱까지 정사각형·스토리형 PNG 공유가 통과했다.
+
 A7에 preview `218692648`을 자료 유지 업데이트했다. 동일 로그인과 코스 3개·러닝 0건을 대조하고, 설정의 세 공개 약관·MapTiler 선택지·운영 공지와 GPX 저장·공유 창을 확인했다. 앱 지도 키는 Free 콘솔 키와 같다. 정식 가입 약관은 공고 근거·시행일 조건을 검사하는 형태로 준비했다. 운영 공지 0건이며 가입에는 기존 시험 버전을 사용한다. 격리 복원 시험에서 탈퇴·철회를 재반영하고 원래 파기 기한을 보존했다. 계정별 상용 계약·사본 재고, 신형폰과 야외 러닝은 후속이다. [실행 결과](../history/executed-plans/2026-12-06-1255-release-consent-privacy-handset.md) · [외부 근거와 문의 초안](../quality/privacy-release-20261206.md)
 
 ## 2026-12-05 앱 공개 약관·공지 조회
