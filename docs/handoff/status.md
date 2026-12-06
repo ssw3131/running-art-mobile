@@ -1,5 +1,9 @@
 # 현재 상태와 인수인계
 
+## 2026-12-06 서비스 소개와 이용 방법
+
+Figma의 최종 서비스 소개와 네 STEP 이용 방법 시안을 앱의 기존 서비스 안내 경로에 반영했다. 두 화면의 하단 버튼은 코스 생성 탭을 연다. 로컬 미리보기와 컴포넌트 검증 범위는 [실행 기록](../history/executed-plans/2026-12-06-2112-service-intro-guide.md)에 정리했다.
+
 ## 2026-12-06 출시 준비 1·3·6
 
 [PR #117](https://github.com/ssw3131/running-art-mobile/pull/117)이 main `7d9ce4c`에 병합됐다. [필수 검사](https://github.com/ssw3131/running-art-mobile/actions/runs/47607933203)의 Android 29·36에서 테스트 수신 앱까지 정사각형·스토리형 PNG 공유가 통과했다.

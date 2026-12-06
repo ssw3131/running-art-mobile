@@ -23,9 +23,9 @@ export const privateScreens = [
   ['road-file-lab', '도로 파일 검증'], ['road-cache-lab', '영구 도로 캐시'], ['environment', '개발 환경'],
   ['approach-benchmark', '합류 경로 반복 측정'],
   ['ui-preview', 'UI 미리보기'], ['service-notices', '공지사항'], ['service-notice', '공지사항'],
-  ['service-inquiry', '문의'], ['service-guide', '사용법'], ['service-faq', '자주 묻는 질문'],
+  ['service-inquiry', '문의'], ['service-guide', '이용 방법'], ['service-faq', '자주 묻는 질문'],
   ['service-inquiry-write', '문의 및 의견 보내기'], ['service-inquiry-detail', '문의 상세'],
-  ['service-about', 'RunPen 소개'], ['run-simulation', '러닝 시뮬레이션'], ['run-settings', '러닝 설정'], ['run-result', '러닝 결과'], ['run-card', '공유하기'],
+  ['service-about', '서비스 소개'], ['run-simulation', '러닝 시뮬레이션'], ['run-settings', '러닝 설정'], ['run-result', '러닝 결과'], ['run-card', '공유하기'],
   ['+not-found', ''],
 ] as const;
 
@@ -85,7 +85,7 @@ export function ServiceStack() {
         // the two native surfaces; retain the stack and ordinary back action.
         ...(Platform.OS === 'android' && name === 'course-candidate' ? { animation: 'none' as const } : {}),
         headerShown: name !== '(tabs)' && name !== 'guidance' && name !== 'run-simulation' && name !== 'course-location-picker' && name !== 'course-map',
-        ...(name === 'service-info' || name === 'course-candidate' || name === 'run-settings' || name === 'run-card' ? { header: () => <ServiceHeader title={title} back menu={false} /> } : {}),
+        ...(name === 'service-info' || name === 'service-about' || name === 'service-guide' || name === 'course-candidate' || name === 'run-settings' || name === 'run-card' ? { header: () => <ServiceHeader title={title} back menu={false} /> } : {}),
       }} /></Stack.Protected>)}
     </Stack.Protected>
     <Stack.Protected guard={access === 'signup'}>

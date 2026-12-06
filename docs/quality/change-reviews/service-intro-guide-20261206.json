@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "assets/support/service-overview/guide-guidance.png",
+    "assets/support/service-overview/guide-pin.svg",
+    "assets/support/service-overview/guide-route.png",
+    "assets/support/service-overview/guide-send.svg",
+    "assets/support/service-overview/intro-badge.svg",
+    "assets/support/service-overview/intro-guidance.svg",
+    "assets/support/service-overview/intro-route.svg",
+    "assets/support/service-overview/intro-share.svg",
+    "assets/support/service-overview/next.svg",
+    "src/app/service-about.tsx",
+    "src/app/service-guide.tsx",
+    "src/features/auth/ServiceStack.tsx",
+    "src/features/course-generation/MapCredits.tsx",
+    "src/features/support/ServiceGuideArt.tsx",
+    "src/features/support/ServiceOverview.tsx",
+    "src/features/support/SupportArt.tsx",
+    "src/features/support/SupportPage.tsx",
+    "tests/components/service-overview.test.tsx"
+  ],
+  "behavior": "changed",
+  "decision": "확정된 Figma 서비스 소개·이용 방법 화면을 기존 앱 경로에 반영한다.",
+  "before": "소개는 기능 요약 네 칸을 표시했고 이용 방법에는 별도의 예시 이미지와 다섯 설명이 있었다.",
+  "after": "소개는 러닝아트 가치와 네 벡터 삽화를 표시한다. 이용 방법은 화면 예시, 메뉴 경로, 안내를 네 STEP으로 나누고 코스 생성 버튼을 제공한다.",
+  "invariants": [
+    "기존 서비스 안내에서 각 화면으로 이동하고 뒤로 가는 경로를 유지한다.",
+    "두 코스 생성 버튼은 기존 코스 생성 탭 전환을 호출한다.",
+    "예시 지도는 번들 이미지로만 표시하며 지도 네트워크 요청이나 위치 권한을 시작하지 않는다."
+  ],
+  "tests": [
+    {
+      "path": "tests/components/service-overview.test.tsx",
+      "reason": "소개 삽화 네 개, 안내 단계와 메뉴명, 예시 지도 출처와 두 버튼의 코스 생성 연결을 검증한다."
+    }
+  ],
+  "visual": {
+    "status": "changed",
+    "reason": "소개는 단순 삽화, 이용 방법은 단계별 앱 화면 예시를 사용하도록 바꿨다.",
+    "evidence": [
+      "Figma 951:2796 및 957:2815와 412px 로컬 React Native Web 분리 미리보기 대조"
+    ]
+  },
+  "native": "로컬에서 두 화면의 컴포넌트와 연결을 확인했다. 전체 앱 웹 실행은 기존 Expo SQLite 워커에서 막혔고 Android 실기기 화면 검증은 수행하지 않았다."
+}
