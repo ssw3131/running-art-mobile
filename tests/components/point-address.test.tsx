@@ -1,8 +1,10 @@
+import { grantTestMapTransfer } from '../helpers/map-transfer';
 import { act, renderHook } from '@testing-library/react-native';
 import { usePointAddress } from '../../src/features/course-generation/use-point-address';
 import { reverseGeocode } from '../../src/modules/map/place-search';
 jest.mock('../../src/modules/map/place-search', () => ({ reverseGeocode: jest.fn() }));
 jest.mock('expo-router', () => ({ useFocusEffect: (fn: any) => require('react').useEffect(fn, [fn]) }));
+beforeEach(grantTestMapTransfer);
 beforeEach(() => { jest.useFakeTimers(); jest.mocked(reverseGeocode).mockReset(); });
 afterEach(() => jest.useRealTimers());
 test('a late old address cannot overwrite a newer point', async () => {

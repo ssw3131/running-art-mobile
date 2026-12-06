@@ -1,3 +1,4 @@
+import { MapTransferControl } from '@/features/map/MapTransferControl';
 import { requestLocationUse } from '@/features/map/location-use';
 import { AppAlert as Alert } from '@/components/ui/app-alert';
 import { useCallback,useRef,useState,useSyncExternalStore } from 'react';
@@ -114,6 +115,7 @@ export default function AccountScreen(){
   <View style={{...card,padding:30,gap:28}}>
    <AccountToggleRow id="setting-voice" title="음성 피드백" description="거리, 페이스, 방향 등을 음성으로 안내합니다." icon="voice" value={data.preferences.guidance.voice} ready={ready} colors={c} onPress={()=>void save({...data.preferences,guidance:{...data.preferences.guidance,voice:!data.preferences.guidance.voice}})}/>
    <AccountToggleRow id="setting-location" title="위치 권한" description="코스 탐색과 러닝 기록에 필요한 위치 권한을 확인해요." icon="location" value={permission===true} ready={ready} colors={c} onPress={()=>void changeLocation()}/>
+   <MapTransferControl label="지도 국외 제공 동의 관리" />
    {row('account-location-management','위치정보 관리','location',()=>router.push('/account-location'))}
    <View style={{gap:12}}><View style={{flexDirection:'row',gap:18}}><AccountIcon name="theme" color={c.text}/><View style={{flex:1,gap:4}}><AppText weight="bold" style={{fontSize:18,lineHeight:26,color:c.text}}>화면 테마</AppText><AppText style={{fontSize:12,lineHeight:17,color:c.muted}}>내 취향에 맞게 밝은 화면과 어두운 화면을 선택해요.</AppText></View></View>
     <View style={{flexDirection:'row',justifyContent:'space-around',gap:12}}>{(['light','dark'] as const).map(theme=><Pressable key={theme} testID={`theme-${theme}`} accessibilityRole="radio" accessibilityState={{selected:effectiveTheme===theme,disabled:!ready}} disabled={!ready} onPress={()=>void save({...data.preferences,theme})} style={{minHeight:48,flexDirection:'row',alignItems:'center',gap:6}}><View style={{width:20,height:20,borderRadius:10,borderWidth:2,borderColor:effectiveTheme===theme?c.accent:c.border,alignItems:'center',justifyContent:'center'}}>{effectiveTheme===theme&&<View style={{width:10,height:10,borderRadius:5,backgroundColor:c.accent}}/>}</View><AppText weight="medium" style={{fontSize:16,color:c.text}}>{theme==='light'?'화이트 모드':'다크 모드'}</AppText></Pressable>)}</View>

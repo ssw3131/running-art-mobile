@@ -1,3 +1,4 @@
+import { useMapTransfer } from '@/modules/map/use-map-transfer';
 import { useUsage } from '@/features/usage/use-usage';
 import { resolveAchievementRegion } from '@/modules/achievements/regions';
 import { useCallback, useState } from 'react';
@@ -13,6 +14,7 @@ export function useAchievements() {
   const auth = useAuth(), owner = auth.ready ? auth.account?.id ?? '' : null;
   const [state, setState] = useState<{ owner: string | null; data: Achievements | null; error: string }>({ owner: null, data: null, error: '' });
   const [attempt, setAttempt] = useState(0);
+  const allowed=useMapTransfer().allowed;
   useFocusEffect(useCallback(() => {
     if (owner === null) return;
     let current = true, busy = false;
@@ -28,13 +30,13 @@ export function useAchievements() {
     };
     const controller=new AbortController();
     void refresh();
-    void getStorage().then(db=>db.achievements.resolveRegions((point,signal)=>resolveAchievementRegion(point,process.env.EXPO_PUBLIC_MAPTILER_API_KEY,signal),controller.signal)).then(()=>{if(current)void refresh();}).catch(()=>{});
+    if (allowed) void getStorage().then(db=>db.achievements.resolveRegions((point,signal)=>resolveAchievementRegion(point,process.env.EXPO_PUBLIC_MAPTILER_API_KEY,signal),controller.signal)).then(()=>{if(current)void refresh();}).catch(()=>{});
     const listener = AppState.addEventListener('change', value => { if (value === 'active') void refresh(); });
     const timer = setInterval(() => void refresh(), 10000);
     return () => { current = false; controller.abort(); listener.remove(); clearInterval(timer); };
     // A retry explicitly re-enters the focused read lifecycle.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [owner, attempt]));
+  }, [owner, attempt, allowed]));
   const visible=state.owner===owner&&owner!==null?state:{data:null,error:''};
   const data=visible.data;
   const awards=data?.awards??[];

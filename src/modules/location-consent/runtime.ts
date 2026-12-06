@@ -2,12 +2,14 @@ import { createClient } from '@supabase/supabase-js';
 import { fetch as expoFetch } from 'expo/fetch';
 import * as Crypto from 'expo-crypto';
 import { authentication,authClient } from '../auth/runtime';
+import { guestAccess } from '../auth/guest-access';
 import { authConfig } from '../auth/config';
 import { getStorage } from '../storage/database';
 import { createLocationConsentController } from './controller';
 import { createLocationConsentRemote } from './remote';
 import { LocationConsentError, permitted, type LocationScope } from './model';
 import { locationInterruption } from './interruption';
+import { currentLocationAccess } from './current-access';
 import type { EvidencePurpose } from './evidence';
 import { promptLocationUse } from './prompt';
 const owner=()=>authentication.getSnapshot().account?.id??'';
@@ -34,19 +36,51 @@ async function stop(scope:LocationScope){
 }
 const core=createLocationConsentController({owner,remote:remoteFor,repository:async()=>(await getStorage()).locationConsent,uuid:Crypto.randomUUID,stop,prompt:promptLocationUse});
 let checkedAt=0,checkedOwner='',checking:Promise<boolean>|null=null;
-core.subscribe(()=>{const s=core.snapshot();checkedAt=0;for(const scope of ['current','running'] as const){if(s&&s.owner===owner()&&permitted(s,scope))locationInterruption.allow(scope);else locationInterruption.block(scope);}});
+let guestRequest=0;
+let currentChanges=0;
+function publishCurrentAccess(){
+ const s=core.snapshot(),account=owner();
+ currentLocationAccess.set(currentChanges===0&&s&&s.owner===account&&permitted(s,'current')?account:null);
+}
+core.subscribe(()=>{
+ const s=core.snapshot(),account=owner();checkedAt=0;
+ publishCurrentAccess();
+ for(const scope of ['current','running'] as const){if(s&&s.owner===account&&permitted(s,scope))locationInterruption.allow(scope);else locationInterruption.block(scope);}
+});
 export const locationConsent={...core,
  async request(scope:LocationScope,signal?:AbortSignal){
   if(!owner()&&scope==='current'){
-   if(!authentication.getSnapshot().ready||signal?.aborted||!authClient)return false;
+   const session=guestAccess.session();
+   if(!session||!authentication.getSnapshot().ready||signal?.aborted||!authClient)return false;
+   const attempt=++guestRequest;
+   const current=()=>!owner()&&guestAccess.session()===session&&attempt===guestRequest&&!signal?.aborted;
+   currentLocationAccess.set(null);
    const {data,error}=await authClient.rpc('get_service_policy',{p_kind:'location'});
    if(error||!data?.id||!data?.body)throw new LocationConsentError('위치정보 이용약관을 불러오지 못했어요.');
-   if(owner()||signal?.aborted)return false;
+   if(!current())return false;
    const accepted=await promptLocationUse(scope,data,signal);
-   if(!owner()&&accepted&&!signal?.aborted){locationInterruption.allow(scope);return true;}return false;
+   if(current()&&accepted){
+    locationInterruption.allow(scope);currentLocationAccess.set(session);return true;
+   }
+   return false;
   }
   const result=await core.request(scope,signal);if(result)locationInterruption.allow(scope);return result;},
- change(scope:LocationScope,action:'pause'|'resume'|'revoke'){locationInterruption.block(scope);checkedAt=0;return core.change(scope,action);},
+ async change(scope:LocationScope,action:'pause'|'resume'|'revoke'){
+  checkedAt=0;
+  if(scope!=='current'){locationInterruption.block(scope);return core.change(scope,action);}
+  currentChanges++;currentLocationAccess.set(null);
+  let confirmed=false;
+  try {
+   locationInterruption.block(scope);
+   const result=await core.change(scope,action);
+   confirmed=true;
+   return result;
+  } finally {
+   currentChanges--;
+   // A failed pause/revocation must not restore the previous active snapshot.
+   if(confirmed&&currentChanges===0)publishCurrentAccess();
+  }
+ },
  async verifyRunning(){
   const account=owner();if(!account||locationInterruption.blocked('running'))return false;
   const repo=(await getStorage()).locationConsent;if((await repo.pending(account))?.scope==='running')return false;

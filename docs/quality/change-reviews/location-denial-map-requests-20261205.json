@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "scripts/qa/android.py",
+    "scripts/qa/course_generation_figma.py",
+    "scripts/qa/signup_membership.py",
+    "src/app/map.tsx",
+    "src/features/achievements/RegionText.tsx",
+    "src/features/achievements/use-achievements.ts",
+    "src/features/achievements/use-badge-gallery.ts",
+    "src/features/achievements/use-share-map.ts",
+    "src/features/course-generation/MapCredits.tsx",
+    "src/features/course-generation/PlaceSearch.tsx",
+    "src/features/course-generation/use-point-address.ts",
+    "src/features/guidance/GuidanceMap.tsx",
+    "src/features/map/LocationUseHost.tsx",
+    "src/features/map/MapTransferControl.tsx",
+    "src/features/running/RunPath.tsx",
+    "src/features/service/HomePreview.tsx",
+    "src/features/service/home-thumbnail.ts",
+    "src/modules/auth/guest-access.ts",
+    "src/modules/location-consent/current-access.ts",
+    "src/modules/location-consent/runtime.ts",
+    "src/modules/map/MapSurface.tsx",
+    "src/modules/map/transfer-consent.ts",
+    "src/modules/map/transfer-runtime.ts",
+    "tests/components/location-map-runtime.test.tsx",
+    "tests/components/map-transfer-consent.test.tsx",
+    "tests/components/map-transfer-surfaces.test.tsx",
+    "tests/helpers/map-transfer.ts",
+    "tests/map-transfer-consent.test.mjs"
+  ],
+  "behavior": "changed",
+  "decision": "2026-12-05 사용자가 현재 위치 조회와 MapTiler 국외 제공에 모두 동의한 뒤 지도 요청을 허용하고 GPS 러닝·휴대폰 권한은 별도로 유지하도록 확인했다.",
+  "before": "기기에 저장한 국외 제공 동의를 복원하면 현재 위치 조회의 거부·미확인 상태에서도 온라인 요청을 허용했다.",
+  "after": "회원은 본인 최신 현재 위치 조회 동의를 확인하고 비회원은 해당 둘러보기 세션에서 동의해야 한다. 두 선택이 모두 유효해질 때 JS와 Android 네이티브 전송을 허용한다. 중지·철회 시 대기 중인 조회도 취소한다.",
+  "invariants": [
+    "GPS 러닝 동의와 휴대폰 권한을 별도로 유지한다. 지도 설정만으로 GPS를 조회하지 않는다.",
+    "저장한 코스·러닝을 그대로 열고 약관 거부 시 좌표·검색어를 지도 서비스에 보내지 않는다."
+  ],
+  "tests": [
+    {
+      "path": "tests/components/location-map-runtime.test.tsx",
+      "reason": "실제 비회원 동의 버튼·거부와 계정의 최신 조회 동의 수신 전후를 앱의 첫 검색 호출 및 네이티브 차단기에서 검증한다."
+    },
+    {
+      "path": "tests/map-transfer-consent.test.mjs",
+      "reason": "기존 국외 제공 동의 복원, 두 선택에 따른 검색·주소·지역·고도 호출 수, 대기 요청의 취소를 검증한다."
+    },
+    {
+      "path": "tests/components/map-transfer-surfaces.test.tsx",
+      "reason": "최초 현재 위치 거부 시 온라인 지도 스타일을 전달하지 않으며 철회 즉시 로컬 스타일을 사용한다."
+    }
+  ],
+  "visual": {
+    "status": "changed",
+    "reason": "국외 제공만 선택한 사용자에게 현재 위치 조회 동의 버튼과 온라인 지도 허용 여부를 표시한다.",
+    "evidence": [
+      "Android 전용 합성 신규 회원의 map-location-declined 및 map-both-consents 캡처를 검토한다. 기존 네 화면의 기준과 비교한다."
+    ]
+  },
+  "native": "API 29·36 합성 신규 회원에서 거부→재시작→별도 동의를 조작하고 OS 위치 권한의 전후 일치를 검사한다. 네이티브 HTTP 서버 수신 및 전체 필수 게이트를 실행한다."
+}

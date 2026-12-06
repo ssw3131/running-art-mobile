@@ -1,0 +1,22 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+group = 'expo.modules.runpenmap'
+version = '1.0.0'
+android {
+  namespace 'expo.modules.runpenmap'
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+dependencies {
+  testImplementation 'junit:junit:4.13.2'
+  testImplementation 'com.squareup.okhttp3:mockwebserver:4.12.0'
+  // MapLibre RN supplies the runtime SDK (Vulkan for emulators, OpenGL for handsets).
+  def variant = findProperty('org.maplibre.reactnative.nativeVariant') ?: 'opengl'
+  def sdkVersion = findProperty('org.maplibre.reactnative.nativeVersion') ?: '13.6.1'
+  compileOnly "org.maplibre.gl:android-sdk-${variant}:${sdkVersion}"
+  implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+}

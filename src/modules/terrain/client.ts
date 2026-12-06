@@ -1,3 +1,4 @@
+import { mapTransfer } from '../map/transfer-consent.ts';
 import { analyzeTerrain, sampleRoute, type Coordinate, type TerrainProfile } from './model.ts';
 
 type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
@@ -8,7 +9,7 @@ export class TerrainError extends Error {
   readonly code: 'key' | 'quota' | 'network' | 'response' | 'timeout';
   constructor(code: TerrainError['code'], message: string) { super(message); this.code = code; }
 }
-export function createTerrainLoader(fetcher: Fetcher = fetch, timeoutMs = 20000) {
+export function createTerrainLoader(fetcher: Fetcher, timeoutMs = 20000) {
   const cache = new Map<string, TerrainProfile>();
   return async (route: Coordinate[], key: string | undefined, signal: AbortSignal): Promise<TerrainProfile> => {
     checkAbort(signal);
@@ -57,4 +58,7 @@ export function createTerrainLoader(fetcher: Fetcher = fetch, timeoutMs = 20000)
     } finally { clearTimeout(timer); signal.removeEventListener('abort', abort); }
   };
 }
-export const loadTerrain = createTerrainLoader();
+const load = createTerrainLoader((url, init) => fetch(url, init));
+export function loadTerrain(route: Coordinate[], key: string | undefined, signal: AbortSignal) {
+  return mapTransfer.run(signal, active => load(route, key, active));
+}

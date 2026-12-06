@@ -1,3 +1,4 @@
+import { grantTestMapTransfer } from '../helpers/map-transfer';
 import React from 'react';
 import { act, render, screen } from '@testing-library/react-native';
 import { HomePreview } from '../../src/features/service/HomePreview';
@@ -5,6 +6,7 @@ import { homeThumbnail } from '../../src/features/service/home-thumbnail';
 jest.mock('../../src/modules/map/config',()=>({mapStyleUrl:()=> 'https://map.invalid/style.json',themedMapStyle:(url:string)=>url}));
 jest.mock('../../src/features/service/home-thumbnail',()=>({homeThumbnail:jest.fn()}));
 const paths:[number,number][][]=[[[127,37],[127.01,37.01]]];
+beforeEach(grantTestMapTransfer);
 beforeEach(()=>jest.mocked(homeThumbnail).mockReset());
 test('scrolling cards render images, requesting an offscreen snapshot only when visible',async()=>{
   jest.mocked(homeThumbnail).mockResolvedValue('file:///preview.png');

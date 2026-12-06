@@ -7,6 +7,7 @@ import { authentication } from '@/modules/auth/runtime';
 import { storageErrorMessage } from '@/modules/storage/types';
 import type { AccountPreferences } from '@/modules/account/model';
 import { useAccountData } from '@/features/account/use-account';
+import { PublicPolicyLinks } from '@/features/support/PublicPolicyLinks';
 import { AccountButton, AccountCard, AccountPage, accountStyles as s, useAccountColors } from '@/features/account/ui';
 
 export default function AccountSettingsScreen() {
@@ -66,6 +67,7 @@ export default function AccountSettingsScreen() {
       <AccountButton id="open-os-settings" title="기기 앱 설정 열기" disabled={Platform.OS === 'web'} colors={colors} secondary onPress={() => { void Linking.openSettings().catch(() => setMessage('기기 설정을 열지 못했어요. Android 설정에서 RunPen 앱 권한을 확인해 주세요.')); }} />
       <Text style={[s.caption, { color: colors.muted }]}>이 화면을 열기만 해서는 위치를 수집하거나 권한을 요청하지 않습니다.</Text>
     </AccountCard>
+    <AccountCard colors={colors}><PublicPolicyLinks /></AccountCard>
     <Text style={[s.caption, { color: colors.muted }]}>이 설정은 현재 기기에 계정별로 저장됩니다. 비로그인 설정과 다른 계정의 설정은 별도로 유지됩니다.</Text>
   </AccountPage>;
 }

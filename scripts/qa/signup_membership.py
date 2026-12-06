@@ -1,5 +1,6 @@
 """Pending-user UI acceptance, separate from the pre-completed service fixture."""
 import time
+import re
 import emulator_auth
 
 
@@ -29,6 +30,29 @@ def wait_signup(q, timeout=40):
         time.sleep(.25)
 
 
+def verify_public_policy(q, entry, kind, title):
+    link = 'public-policy-link-' + kind
+    q.seek(link)
+    q.tap(link)
+    deadline = time.monotonic() + 45
+    while time.monotonic() < deadline:
+        tree = q.capture(entry + '-public-' + kind)
+        visible = [n.get('text', '') + ' ' + n.get('content-desc', '') for n in tree.iter('node')]
+        # Chromium sometimes exposes only the document's own <title> when
+        # UIAutomator reconnects. Keep the screen capture for body/date review.
+        browser_title = title.removeprefix('RunPen ') + ' | RunPen'
+        loaded_document = any(n.get('class') == 'android.webkit.WebView'
+                              and browser_title in (n.get('text'), n.get('content-desc'))
+                              for n in tree.iter('node'))
+        if loaded_document or (any(title in line for line in visible) and any('시행일' in line for line in visible)):
+            q.tap('service-back')
+            return
+        if any('불러오지 못했어요' in line for line in visible):
+            raise AssertionError('Public policy failed to load: ' + kind)
+        time.sleep(.5)
+    raise AssertionError('Public policy body or effective date missing: ' + kind)
+
+
 def signup_membership(q, launch):
     emulator_auth.backend(q.ROOT, 'new-signup')
     emulator_auth.seed(q, 'signup')
@@ -41,6 +65,9 @@ def signup_membership(q, launch):
     assert q.find(q.capture('membership-not-consented'), 'signup-complete').get('enabled') == 'false'
     q.seek('signup-read-terms'); q.tap('signup-read-terms'); q.capture('membership-terms')
     q.tap('닫기')
+    verify_public_policy(q, 'signup', 'terms', 'RunPen 이용약관')
+    verify_public_policy(q, 'signup', 'privacy', 'RunPen 개인정보처리방침')
+    verify_public_policy(q, 'signup', 'location', 'RunPen 위치정보 이용약관')
     q.seek('로그아웃')
     assert q.find(q.capture('membership-read-is-not-consent'), 'signup-complete').get('enabled') == 'false'
     q.seek('signup-consent-terms'); q.tap('signup-consent-terms')
@@ -56,4 +83,46 @@ def signup_membership(q, launch):
     q.shell('am', 'force-stop', q.APP); launch()
     wait_home(q)
     q.capture('membership-confirmed-restart')
+    launch('account-settings')
+    verify_public_policy(q, 'settings', 'privacy', 'RunPen 개인정보처리방침')
+    launch('service-info')
+    q.seek('support-notices'); q.tap('support-notices')
+    deadline = time.monotonic() + 30
+    while q.find(q.capture('notices-online-empty'), 'notices-empty') is None:
+        if time.monotonic() >= deadline:
+            raise AssertionError('Fresh online notice list was not displayed')
+        time.sleep(.5)
+
+
+def verify_map_location_consent(q, launch):
+    # A newly signed-up fixture has no current-location or running grant.
+    def wait_control(key, expected_text=None):
+        deadline = time.monotonic() + 35
+        while time.monotonic() < deadline:
+            node = q.find(q.capture('map-consent-wait'), key)
+            if node is not None and (expected_text is None or node.get('text') == expected_text):
+                return
+        raise AssertionError('Map consent state did not appear: ' + key)
+
+    def os_location_permissions():
+        package = q.shell('dumpsys', 'package', q.APP).decode()
+        grants = re.findall(r'android\.permission\.(ACCESS_(?:FINE|COARSE)_LOCATION): granted=(true|false)', package)
+        assert grants, 'Missing OS permission evidence'
+        return sorted(grants)
+
+    initial_permissions = os_location_permissions()
+    launch('account'); q.seek('map-transfer-settings'); q.tap('map-transfer-settings')
+    disclosure = q.capture('map-transfer-retention')
+    assert any('최대 3개월' in n.get('text', '') for n in disclosure.iter('node'))
+    q.tap('map-transfer-grant')
+    q.seek('map-current-location-consent'); q.tap('map-current-location-consent')
+    wait_control('location-use-cancel'); q.tap('location-use-cancel')
+    q.seek('map-transfer-access-state'); wait_control('map-transfer-access-state', '온라인 지도 요청 차단 중')
+    q.capture('map-location-declined')
+    q.shell('am', 'force-stop', q.APP); launch('account')
+    q.seek('map-current-location-consent'); q.tap('map-current-location-consent')
+    wait_control('location-use-accept'); q.tap('location-use-accept')
+    q.seek('map-transfer-access-state'); wait_control('map-transfer-access-state', '온라인 지도 요청 허용')
+    q.capture('map-both-consents')
+    assert os_location_permissions() == initial_permissions, 'Map terms changed OS GPS permissions'
 

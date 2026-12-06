@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "modules/map-transport/android/build.gradle",
+    "modules/map-transport/android/src/main/AndroidManifest.xml",
+    "modules/map-transport/android/src/main/java/expo/modules/runpenmap/MapTransportModule.kt",
+    "modules/map-transport/android/src/main/java/expo/modules/runpenmap/MapTransportPackage.kt",
+    "modules/map-transport/android/src/test/java/expo/modules/runpenmap/MapTransportTest.kt",
+    "modules/map-transport/expo-module.config.json",
+    "modules/map-transport/package.json",
+    "src/features/map/MapTransferControl.tsx",
+    "src/modules/map/transfer-consent.ts",
+    "src/modules/map/transfer-runtime.ts",
+    "src/modules/map/use-map-transfer.ts",
+    "tests/components/map-transfer-consent.test.tsx",
+    "tests/components/map-transfer-surfaces.test.tsx",
+    "tests/helpers/map-transfer.ts",
+    "tests/map-transfer-consent.test.mjs",
+    ".github/workflows/verify.yml",
+    "tests/visual/android-linux-api36/baseline.json",
+    "tests/visual/android-linux-api36/home.png",
+    "tests/visual/android-linux-api36/run.png",
+    "tests/visual/android-linux-api36/archive.png",
+    "scripts/qa/course_generation_figma.py",
+    "scripts/qa/service_s56.py",
+    "src/app/_layout.tsx",
+    "src/app/map.tsx",
+    "src/features/account/AccountScreen.tsx",
+    "src/features/achievements/RegionText.tsx",
+    "src/features/achievements/use-achievements.ts",
+    "src/features/achievements/use-badge-gallery.ts",
+    "src/features/achievements/use-share-map.ts",
+    "src/features/course-generation/MapCredits.tsx",
+    "src/features/course-generation/PlaceSearch.tsx",
+    "src/features/course-generation/use-point-address.ts",
+    "src/features/guidance/GuidanceMap.tsx",
+    "src/features/map/LocationUseHost.tsx",
+    "src/features/running/RunPath.tsx",
+    "src/features/service/HomePreview.tsx",
+    "src/features/service/home-thumbnail.ts",
+    "src/modules/achievements/regions.ts",
+    "src/modules/map/MapSurface.tsx",
+    "src/modules/map/place-search.ts",
+    "src/modules/map/region-label.ts",
+    "src/modules/terrain/client.ts",
+    "tests/components/home-preview.test.tsx",
+    "tests/components/point-address.test.tsx",
+    "tests/components/share-map.test.tsx"
+  ],
+  "behavior": "changed",
+  "decision": "Android 첫 지도 요청 전에 MapTiler 보안 목적 국외 제공에 대한 독립된 선택을 받고, 거부하거나 철회하면 이후 전송을 차단한다.",
+  "before": "지도 SDK와 홈 미리보기, 검색·역주소·지역 조회가 위치 동의와 별개로 요청을 전송했다.",
+  "after": "명시적 동의로 이 기기에서만 JS 전송과 MapLibre HTTP를 허용한다. 거부·철회·계정 전환 시 진행·대기 중인 작업을 취소하고 원격 지도 대신 로컬 스타일을 사용한다.",
+  "invariants": [
+    "GPS·위치 이용 동의, 저장 경로와 기록, 결과 공유 이미지의 위치 제외, 기존 무료 이용량과 계정 정책을 유지한다."
+  ],
+  "tests": [
+    {
+      "path": "tests/map-transfer-consent.test.mjs",
+      "reason": "미선택·거부·철회·다른 계정·문안 버전과 비동기 대기열의 호출 수 검증"
+    },
+    {
+      "path": "tests/components/map-transfer-consent.test.tsx",
+      "reason": "동의 창 열기·거부·동의·철회에 따른 검색 전송 횟수"
+    },
+    {
+      "path": "tests/components/map-transfer-surfaces.test.tsx",
+      "reason": "네이티브 지도에 전달되는 스타일과 철회 후 홈 썸네일 작업 재개 차단"
+    }
+  ],
+  "visual": {
+    "status": "changed",
+    "reason": "온라인 지도와 마이페이지에 선택·철회 버튼을 제공하고 기존 위치 안내 및 주소 꺼짐 상태 표시를 정정한다.",
+    "evidence": [
+      "PR #113 Android 36 검사 47495342891, 아티팩트 15923723282의 원본·현재·차이에서 홈 622픽셀, 러닝 1816픽셀, 보관함 1527픽셀은 꺼짐 상태 문구에만 해당했다. 마이페이지 차이는 0이었다. 세 기준 화면만 갱신했다.",
+      "React Native 렌더링에서 보안 목적 국외 제공 안내와 동의·거부·철회를 조작한다. 별도 선택 이전에는 원격 스타일과 지역 조회를 전달하지 않는다."
+    ]
+  },
+  "native": "MapTransportTest.kt에서 MapLibre Call.Factory가 전송한 HTTP 요청을 로컬 서버에서 집계한다. 격리 에뮬레이터의 마이페이지에서 거부·승인·재시작 후 복원·철회 화면을 실제 조작하고 API 29·36 회귀를 실행한다."
+}

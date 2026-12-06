@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "docs/product/policies-release-20270101/terms.txt",
+    "docs/product/policies-release-20270101/signup-privacy.txt",
+    "docs/product/policies-release-20270101/privacy.txt",
+    "docs/product/policies-release-20270101/location.txt",
+    "scripts/policies/prepare-formal-release.mjs",
+    "scripts/qa/personal-policy-fixture.mjs",
+    "scripts/qa/test_location_consent_server.mjs",
+    "tests/formal-policy-release.test.mjs",
+    "tests/privacy-restore.test.mjs"
+  ],
+  "behavior": "changed",
+  "decision": "공고 근거와 시행 시각을 확인하는 정식 정책 게시 SQL을 준비하고 복구 후 원래 파기 기한과 파일 제거를 시험한다.",
+  "before": "시험 버전 게시만 준비할 수 있었고 복원 시 원래 만료일 및 파일 바이트를 재검사하는 통합 시험이 없었다.",
+  "after": "정식 버전을 한 트랜잭션으로 게시할 수 있다. 격리 복원 시험은 이전 백업, 삭제 증빙 및 실제 파일 사본을 함께 사용한다.",
+  "invariants": [
+    "공지 기한 전에는 기존 가입 버전을 유지하며 이미 제출한 동의 이력은 보존한다.",
+    "정식 문서 열람과 선택 동의는 분리되며 복구 후 다른 계정의 자료는 보존한다."
+  ],
+  "tests": [
+    {
+      "path": "tests/formal-policy-release.test.mjs",
+      "reason": "시간 경계와 구버전·재시도, 기존 동의 원문의 보존을 검사한다."
+    },
+    {
+      "path": "tests/privacy-restore.test.mjs",
+      "reason": "원래 파기 시각과 위치 철회·탈퇴 후 파일 및 재접속을 대조한다."
+    }
+  ],
+  "visual": {
+    "status": "unchanged",
+    "reason": "이번 변경은 운영자가 실행할 게시 도구와 격리 DB 시험이다."
+  },
+  "native": "동일 UI인 기존 최신 main preview APK를 A7에 자료 유지 방식으로 설치해 확인한다."
+}

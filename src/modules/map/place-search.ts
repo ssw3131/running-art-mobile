@@ -1,3 +1,4 @@
+import { mapTransfer } from './transfer-consent.ts';
 import type { Origin } from '../route-engine/types.ts';
 
 export type PlaceResult = { id: string; name: string; address: string; center: Origin };
@@ -16,7 +17,7 @@ export function parsePlaces(value: unknown): PlaceResult[] {
   }
   return results;
 }
-export function createPlaceSearch(fetcher: typeof fetch = fetch) {
+export function createPlaceSearch(fetcher: typeof fetch) {
   return async (query: string, origin: Origin, key: string | undefined, signal: AbortSignal): Promise<PlaceResult[]> => {
     const text = query.trim();
     if (!text || text.length > 120) throw new Error('검색할 장소나 주소를 120자 이내로 입력해 주세요.');
@@ -40,10 +41,13 @@ export function createPlaceSearch(fetcher: typeof fetch = fetch) {
     } finally { clearTimeout(timer); signal.removeEventListener('abort', abort); }
   };
 }
-export const searchPlaces = createPlaceSearch();
+const search = createPlaceSearch((...args) => fetch(...args));
+export function searchPlaces(query: string, origin: Origin, key: string | undefined, signal: AbortSignal) {
+  return mapTransfer.run(signal, active => search(query, origin, key, active));
+}
 
 /** Reverse lookup uses the existing map provider; never log the precise point or key. */
-export function createReverseGeocode(fetcher: typeof fetch = fetch) {
+export function createReverseGeocode(fetcher: typeof fetch) {
   return async (origin: Origin, key: string | undefined, signal: AbortSignal): Promise<string> => {
     if (!Number.isFinite(origin.lat) || !Number.isFinite(origin.lng) || origin.lat < 33 || origin.lat >= 39 || origin.lng < 124 || origin.lng >= 132 || !key?.trim()) throw new Error('주소를 확인할 수 없어요.');
     const controller = new AbortController(), abort = () => controller.abort();
@@ -61,4 +65,7 @@ export function createReverseGeocode(fetcher: typeof fetch = fetch) {
     finally { clearTimeout(timer); signal.removeEventListener('abort', abort); }
   };
 }
-export const reverseGeocode = createReverseGeocode();
+const reverse = createReverseGeocode((...args) => fetch(...args));
+export function reverseGeocode(origin: Origin, key: string | undefined, signal: AbortSignal) {
+  return mapTransfer.run(signal, active => reverse(origin, key, active));
+}

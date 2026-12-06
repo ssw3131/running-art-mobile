@@ -1,3 +1,4 @@
+import { startMapTransfer } from '@/modules/map/transfer-runtime';
 import { startLocationConsent } from '@/modules/location-consent/runtime';
 import { AlertHost } from '@/components/ui/AlertHost';
 import { LocationUseHost } from '@/features/map/LocationUseHost';
@@ -53,6 +54,7 @@ export default function RootLayout() {
     return () => { current = false; listener.remove(); };
   }, [auth.ready, auth.account]);
   useEffect(() => {
+    const stopMapTransfer = startMapTransfer();
     void authentication.start();
     membership.start();
     startLocationConsent();
@@ -68,7 +70,7 @@ export default function RootLayout() {
       // Cold start/account change and the consent RPC recheck the current policy.
       if (state === 'active' && ['idle', 'error', 'unavailable'].includes(membership.getSnapshot().status)) void membership.reload();
     });
-    return () => { links.remove(); lifecycle.remove(); authentication.setActive(false);personalSync.setActive(false); };
+    return () => { stopMapTransfer(); links.remove(); lifecycle.remove(); authentication.setActive(false);personalSync.setActive(false); };
   }, []);
   useEffect(() => {
     if (Platform.OS !== 'android' || !auth.ready) return;

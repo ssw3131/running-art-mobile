@@ -1,9 +1,10 @@
 /** Browsing consent for this app session; never a credential or membership receipt. */
-let browsing = false;
+let session: symbol | null = null;
 const listeners = new Set<() => void>();
 export const guestAccess = {
-  getSnapshot: () => browsing,
+  getSnapshot: () => session !== null,
+  session: () => session,
   subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
-  enter() { browsing = true; listeners.forEach(listener => listener()); },
-  leave() { if (!browsing) return; browsing = false; listeners.forEach(listener => listener()); },
+  enter() { if (session) return; session = Symbol('guest'); listeners.forEach(listener => listener()); },
+  leave() { if (!session) return; session = null; listeners.forEach(listener => listener()); },
 };

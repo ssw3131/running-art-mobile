@@ -52,3 +52,7 @@ enabled = false
 
 [functions.record-erasure]
 verify_jwt = false
+
+# Public submission and receipt lookup. Applicant writes verify the live Auth user.
+[functions.web-withdrawal]
+verify_jwt = false

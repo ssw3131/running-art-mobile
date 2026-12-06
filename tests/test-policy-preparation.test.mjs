@@ -17,5 +17,5 @@ test('publication requires an explicit timezone timestamp and a test-only immuta
   for (const publishedAt of [undefined, '', '2026-10-24', 'not a date']) assert.throws(() => prepareTestPolicySql({ ...input, publishedAt }));
   assert.throws(() => prepareTestPolicySql({ ...input, version: 'release-v1' }));
   assert.throws(() => prepareTestPolicySql({ ...input, terms: '' }));
-  assert.match(policyPublicationLabel('runpen-test-20261024-v1', input.publishedAt), /시험 게시.*정식 출시 시행일 미정/);
+  assert.match(policyPublicationLabel('runpen-test-20261024-v1', input.publishedAt), /현재 가입 동의 대상 · 시험 게시/);
 });

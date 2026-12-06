@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from 'react';
-import { router } from 'expo-router';
 import { Image } from 'expo-image';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { AppText, AppModal, Button, Checkbox, Icon, TextField } from '@/components/ui';
@@ -7,6 +6,7 @@ import { useThemeColors } from '@/theme/ThemeProvider';
 import type { ConsentInput, MembershipPolicy } from '@/modules/membership/model';
 import type { MembershipState } from '@/modules/membership/controller';
 import { policyPublicationLabel } from '@/modules/membership/policy-presentation';
+import { PublicPolicyLinks } from '@/features/support/PublicPolicyLinks';
 
 export function ConsentForm({ policy, policyStatus = policy ? 'ready' : 'unavailable', policyMessage = '', onRetryPolicy,
   email, nickname, onNickname, busy, message, profile, weight, onSubmit }: {
@@ -58,9 +58,7 @@ export function ConsentForm({ policy, policyStatus = policy ? 'ready' : 'unavail
         <AppText accessibilityRole="alert">{policyMessage || '가입 약관을 확인한 후 완료할 수 있어요. 입력한 프로필은 유지됩니다.'}</AppText>
         <Button testID="signup-retry-policy" label="약관 다시 확인" compact variant="outline" disabled={busy || policyStatus === 'loading'} onPress={() => onRetryPolicy?.()} />
       </View>}
-      <Pressable accessibilityRole="link" accessibilityLabel="위치정보 이용약관 보기" onPress={() => router.push('/service-policy?kind=location')} style={{ minHeight: 48, justifyContent: 'center' }}>
-        <AppText variant="label" style={{ color: c.muted, textDecorationLine: 'underline' }}>위치정보 이용약관 보기</AppText>
-      </Pressable>
+      <PublicPolicyLinks />
     </View>
     {!!message && <AppText testID="signup-message" accessibilityRole="alert">{message}</AppText>}
     <Button testID="signup-complete" label="완료" loading={busy} disabled={!available || !terms || !privacy || !ageConfirmed}
