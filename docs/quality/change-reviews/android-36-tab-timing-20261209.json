@@ -1,25 +1,26 @@
 {
   "schemaVersion": 1,
   "paths": [
-    "scripts/qa/course_generation.py"
+    "scripts/qa/course_generation.py",
+    "scripts/qa/test_generation_loading.py"
   ],
   "behavior": "changed",
-  "decision": "Android API 36 에뮬레이터에서 탭 전환 전 2초 대기를 추가해 UI 안정화 타이밍 문제를 해결한다.",
-  "before": "generation_confirm 직후 즉시 tab-home을 탭하려 하면 Android 36에서 컨트롤을 찾지 못해 테스트가 실패한다.",
-  "after": "탭 전환 전 2초 대기를 추가해 UI가 안정화된 후 탭을 탭한다.",
+  "decision": "사용자 최종 로딩창은 생성 중 탭을 가리므로, 기존 2초 대기 대신 명시적 취소와 모달 닫힘·취소 상태를 확인한 뒤 탭을 이동한다.",
+  "before": "생성 확인 직후 모달 뒤 tab-home을 누르려 해 Missing control로 실패한다. 2초 대기로 모달이 사라지는 것은 아니다.",
+  "after": "실제 취소 버튼·로딩창 닫힘·취소 상태를 검증한 뒤 홈과 코스 탭을 이동해 취소 상태 보존을 확인한다.",
   "invariants": [
-    "테스트 시나리오와 검증 로직은 변경하지 않는다.",
-    "Android 29와 다른 API 레벨의 테스트 동작은 영향받지 않는다."
+    "생성 요청·완료·보관함·원본 자료 보존 검사와 Android29/36 필수 게이트를 유지한다.",
+    "단순 대기나 숨겨진 화면 접근으로 성공을 만들지 않고 취소·닫힘 실패를 명시적으로 보고한다."
   ],
   "tests": [
     {
-      "path": "scripts/qa/test_diagnostic_setup.py",
-      "reason": "Android 36 에뮬레이터 진단 환경에서 대기 시간이 UI 안정화에 충분한지 검사한다."
+      "path": "scripts/qa/test_generation_loading.py",
+      "reason": "모달 취소·닫힘 전에 탭을 누르지 않으며 미표시·취소 실패는 통과하지 않도록 검사한다."
     }
   ],
   "visual": {
     "status": "unchanged",
     "reason": "앱 UI 변경 없이 테스트 스크립트만 수정한다."
   },
-  "native": "Android 36 에뮬레이터에서 실행하며 tab-home 컨트롤 발견 성공을 검증한다."
+  "native": "PR의 Android36 전체 시나리오와 Android29 호환 검사를 실행해 실제 모달·취소·이동을 확인한다. 이전429 다운로드 실패와 제품 시나리오 실패를 구분한다."
 }
