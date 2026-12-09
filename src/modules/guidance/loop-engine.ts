@@ -1,3 +1,4 @@
+import { straightAnnouncements } from './straight-announcements.ts';
 import { GUIDANCE_LIMITS as L, type GuidanceState, type GuidanceFix, type GuidanceEvent } from './engine.ts';
 import { prepareRoute, positionAt, project, turnsFor, distance, type Coordinate, type PreparedRoute } from './geometry.ts';
 import type { ApproachPlan } from '../running/approach.ts';
@@ -129,6 +130,7 @@ export function createLoopGuidance(coordinates:readonly Coordinate[],saved?:Loop
         if(m.separation<=L.returnMeters){s.navigationProgress=m.meters;s.offSince=null;}
         else if(m.separation>L.offMeters){s.offSince??=s.now;if(s.now-s.offSince>=L.offMs){s.navigation=null;s.navigationProgress=0;s.navigationError=null;s.episode++;s.offSince=null;}}
         if(s.navigation&&s.now>0){
+          for(const cue of straightAnnouncements(r,s.navigationProgress,new Set(s.emitted),`nav-${s.episode}-`)){if(cue.text)emit('straight',cue.id,cue.text);else s.emitted.push(cue.id);}
           const next=turnsFor(r).find(t=>t.meters>s.navigationProgress+3);
           if(next&&next.meters-s.navigationProgress<=30)emit('turn',`nav-${s.episode}-${next.id}-30`,`약 ${Math.max(5,Math.round((next.meters-s.navigationProgress)/5)*5)}미터 앞에서 ${next.label}`);
         }
@@ -167,6 +169,7 @@ export function createLoopGuidance(coordinates:readonly Coordinate[],saved?:Loop
     if(matched.separation<=L.returnMeters){s.cursor=matched.meters;s.progress=Math.max(s.progress,s.cursor);s.offSince=null;}
     else if(matched.separation>L.offMeters){s.offSince??=s.now;if(s.now-s.offSince>=L.offMs)beginReturn();}else s.offSince=null;
     if(s.phase==='lap'){
+      if(s.cursor>=s.progress-12)for(const cue of straightAnnouncements(lap,s.cursor,new Set(s.emitted))){if(cue.text)emit('straight',cue.id,cue.text);else s.emitted.push(cue.id);}
       const next=turnsFor(lap).find(t=>t.meters>s.cursor+3);
       if(next&&next.meters-s.cursor<=30)emit('turn',`${next.id}-30`,`약 ${Math.max(5,Math.round((next.meters-s.cursor)/5)*5)}미터 앞에서 ${next.label}`);
       const eligible=s.cursor>=lap.totalMeters-L.finishRemaining&&s.progress>=lap.totalMeters-L.finishRemaining&&distance(s.current,lap.points[0])<=L.finishRadius&&matched.separation<=L.returnMeters;

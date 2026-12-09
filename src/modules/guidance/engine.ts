@@ -1,8 +1,9 @@
+import { straightAnnouncements } from './straight-announcements.ts';
 import { angle, bearing, distance, positionAt, prepareRoute, project, turnsFor, type Coordinate } from './geometry.ts';
 
 export const GUIDANCE_LIMITS = { offMeters: 25, offMs: 5000, returnMeters: 12, returnMs: 3000, accuracy: 30, gapMs: 5000, finishRemaining: 10, finishRadius: 15, finishMs: 3000 } as const;
 export type GuidanceFix = { position: Coordinate; timestamp: number; accuracy: number };
-export type GuidanceEvent = { id: string; kind: 'turn' | 'off-route' | 'returned' | 'arrival'; text: string; timestamp: number; vibrate: boolean };
+export type GuidanceEvent = { id: string; kind: 'straight' | 'turn' | 'off-route' | 'returned' | 'arrival'; text: string; timestamp: number; vibrate: boolean };
 export type GuidanceState = {
   phase?: 'approach' | 'direction' | 'lap' | 'return' | 'arrived' | 'continued';
   lapStart?: Coordinate | null; navigationError?: string | null;
@@ -147,6 +148,9 @@ export function createGuidance(coordinates: readonly Coordinate[], saved?: Guida
       } else returnSince = null;
     }
     if (!off && !weak) {
+      for (const cue of straightAnnouncements(route, progress, emitted)) {
+        if (cue.text) emit('straight', cue.id, cue.text); else emitted.add(cue.id);
+      }
       const next = turns.find(t => t.meters > progress + 3);
       if (next && next.meters - progress <= 30) {
         emit('turn', `${next.id}-30`, `약 ${Math.max(5, Math.round((next.meters - progress) / 5) * 5)}미터 앞에서 ${next.label}`);

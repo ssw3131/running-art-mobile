@@ -72,7 +72,7 @@ export default function RunSimulationScreen(){
   useEffect(()=>{
     if(!state?.playing||!options.voice||!focused.current){guidanceNative?.silenceLive();return;}
     const fresh=state.events.filter(event=>!spoken.current.has(event.id));fresh.forEach(event=>spoken.current.add(event.id));
-    const event=fresh.findLast(value=>value.kind==='turn');
+    const event=fresh.findLast(value=>(value.kind==='turn'||value.kind==='straight'));
     if(!event||state.elapsedMs-event.timestamp>5000)return;
     guidanceNative?.prepareLive();guidanceNative?.feedbackLive(`${settingsId}:${event.id}:${performance.now()}`,event.text,event.vibrate);
   },[state,options.voice,settingsId]);

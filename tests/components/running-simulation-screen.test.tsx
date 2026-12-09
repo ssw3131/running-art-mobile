@@ -21,6 +21,7 @@ test('real simulation screen loads committed continuation before play and inheri
  await render(<RunSimulationScreen/>);await waitFor(()=>expect(mockPanel?.guide.options.voice).toBe(true));
  expect(mockPanel.run.status).toBe('paused');expect(mockPanel.simulationState.progressM).toBeGreaterThan(100);expect(mockPanel.simulationState.trace.flat().length).toBeGreaterThan(10);
  await act(()=>mockPanel.onPauseResume());for(let i=0;i<50;i++)await act(()=>jest.advanceTimersByTime(100));
- expect(mockFeedback).toHaveBeenCalled();expect(mockFeedback.mock.calls.every(c=>/회전|유턴/.test(c[1]))).toBe(true);
+ expect(mockFeedback).toHaveBeenCalled();expect(mockFeedback.mock.calls.every(c=>/회전|유턴|직진|이 길을 따라/.test(c[1]))).toBe(true);
+ expect(mockFeedback.mock.calls.some(c=>/직진|이 길을 따라/.test(c[1]))).toBe(true);
  const spoken=mockFeedback.mock.calls.length;await act(()=>jest.advanceTimersByTime(100));expect(mockFeedback).toHaveBeenCalledTimes(spoken);
 });

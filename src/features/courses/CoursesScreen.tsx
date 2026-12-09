@@ -39,7 +39,7 @@ export default function CoursesScreen({embedded=false}:{embedded?:boolean}) {
     if(!offset)setState(old=>old.owner===owner?{...old,error:''}:{owner,rows:[],active:null,total:0,more:false,ready:false,error:''});
     try {
       const db=await getStorage();
-      const take=offset?PAGE:loaded.current,items:CourseSummary[]=[];
+      const take=offset?PAGE:Math.max(PAGE,loaded.current),items:CourseSummary[]=[];
       for(let start=0;start<take+1;start+=100)items.push(...await db.courses.list(Math.min(100,take+1-start),offset+start));
       const active=await db.runs.active(),total=await db.courses.count();
       if(request===generation.current){loaded.current=offset+Math.min(items.length,take);setState(old=>({owner,rows:offset?[...old.rows,...items.slice(0,take)]:items.slice(0,take),active:active?.courseId??null,total,more:items.length>take,ready:true,error:''}));}

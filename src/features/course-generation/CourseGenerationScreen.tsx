@@ -1,3 +1,4 @@
+import { GenerationLoadingModal } from './GenerationLoadingModal';
 import { AppAlert as Alert } from '@/components/ui/app-alert';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -167,9 +168,7 @@ export default function CourseGenerationScreen() {
     {g.dataset.synthetic && <View style={styles.mapNote}><AppText variant="caption">가상 도로 · 실제 길 아님</AppText></View>}
   </View>;
   const status = <View testID={`calculation-${g.state.kind}`} accessibilityLiveRegion="polite" style={[styles.status, { backgroundColor: c.navigation }]}>
-    {busy && <ActivityIndicator color={c.action} />}
     <AppText variant="label" style={{ flexShrink: 1 }}>{g.state.message}</AppText>
-    {busy && <><AppText variant="caption">{g.seconds.toFixed(1)}초</AppText><Button compact variant="outline" label="취소" testID="cancel-route" onPress={() => g.cancel()} /></>}
   </View>;
   return <View style={[styles.screen, { backgroundColor: c.background }]} testID="course-generation">
     {imageOpen && <ImageShapeEditor onCancel={() => setImageOpen(false)} onApply={points => { g.changeSearch(); g.setCustomTemplate(points); g.setShape('custom'); setImageOpen(false); }} />}
@@ -214,7 +213,7 @@ export default function CourseGenerationScreen() {
         </View>
         {g.shape === 'custom' && g.customTemplate && <View testID="selected-custom-shape" style={styles.row}>
           <DrawingPreview template={g.customTemplate} /><AppText style={{ flex: 1 }} variant="label">사용자 도형을 사용해요. 직접 그리기에서 수정할 수 있어요.</AppText></View>}
-        {g.state.kind !== 'idle' && status}
+        {g.state.kind !== 'idle' && !busy && status}
         <View style={styles.generateAction}>
           <Button ref={generateButton} testID="calculate-route" label="코스 생성하기" leading={<GenerationIcon name="generate" />} disabled={(!!auth.account && g.cannotCalculate) || busy} onPress={showConfirmation} />
           <AppText testID="generation-charge-notice" variant="caption" weight="medium" style={[styles.chargeNotice, { color: c.subtle }]}>코스를 생성하면 보유한 횟수가 1회 차감됩니다.</AppText>
@@ -222,7 +221,8 @@ export default function CourseGenerationScreen() {
       </>}
     </ScrollView> : <RecommendationResults g={g} location={locationLabel(result?.origin ?? current.origin)}
       showTarget={showTarget} onTarget={setShowTarget} onEdit={() => {if(!result){g.reset();g.setTab('conditions');return;}Alert.alert('재설정 및 재생성하기','저장하지 않은 생성 코스는 삭제되고 코스 설정 페이지로 이동합니다.',[{text:'취소',style:'cancel'},{text:'확인',onPress:()=>{candidateDrafts.discardUnsaved(auth.account?.id??'guest');g.reset();g.setTab('conditions');}}]);}} onDetail={index => detail(false, index)}
-      onMap={() => detail(false, g.selected, true)} onRun={() => detail(true)} onSave={()=>selectedSave.request()} saving={selectedSave.busy} status={status} />}
+      onMap={() => detail(false, g.selected, true)} onRun={() => detail(true)} onSave={()=>selectedSave.request()} saving={selectedSave.busy} status={busy ? null : status} />}
+    <GenerationLoadingModal visible={busy} onCancel={() => g.cancel()} />
     {selectedSave.sheets}
     <GuestGenerationSheet visible={guestPrompt} onClose={()=>setGuestPrompt(false)} />
     <GenerationConfirmationSheet conditions={confirmation} location={confirmation ? locationLabel(confirmation.origin) : ''}

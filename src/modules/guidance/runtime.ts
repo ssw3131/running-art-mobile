@@ -40,8 +40,8 @@ function tick() {
     const state = session.update(clock());
     const fresh = state.events.filter(e => !events.has(e.id));
     fresh.forEach(e => events.add(e.id));
-    const latest = fresh.findLast(e => e.kind !== 'turn') ?? fresh.at(-1);
-    if (latest && (latest.kind !== 'turn' || clock() - lastFeedback >= 3500)) {
+    const latest = fresh.findLast(e => e.kind !== 'turn' && e.kind !== 'straight') ?? fresh.at(-1);
+    if (latest && ((latest.kind !== 'turn' && latest.kind !== 'straight') || clock() - lastFeedback >= 3500)) {
       native.feedback(latest.id, view.options.voice ? latest.text : '', latest.vibrate); lastFeedback = clock();
     }
     native.publish(`${state.instruction} · ${(state.distanceM / 1000).toFixed(2)}km`, `${state.status}|time=${state.elapsedMs}|distance=${state.distanceM.toFixed(1)}|progress=${state.progressM.toFixed(1)}|events=${state.events.map(e => e.id).join(',')}`);
