@@ -16,8 +16,8 @@ export function straightAnnouncements(route: PreparedRoute, progress: number, em
   const curved = headings.some(h => Math.abs(angle(h - headings[0])) > 15);
   const meters = Math.max(1, Math.round(remaining));
   const more = emitted.has(id);
-  const text = curved ? `이 길을 따라 ${meters}미터${more ? ' 더' : ''} 가세요.`
-    : `${more ? '' : '앞으로 '}${meters}미터${more ? ' 더' : ''} 직진하세요.`;
+  const text = curved ? `이 길을 따라 약 ${meters}미터${more ? ' 더' : ''} 가세요.`
+    : `${more ? '' : '앞으로 '}약 ${meters}미터${more ? ' 더' : ''} 직진하세요.`;
   if (!more) return [{ id, text }, ...(length >= 400 && remaining <= 200 ? [{ id: middle, text: '' }] : [])];
   return length >= 400 && remaining <= 200 && !emitted.has(middle) ? [{ id: middle, text }] : [];
 }

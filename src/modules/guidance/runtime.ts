@@ -1,3 +1,4 @@
+import { eligibleVoiceEvents, selectVoiceCue } from './voice-events';
 import { AppState, PermissionsAndroid, Platform } from 'react-native';
 import { getStorage } from '../storage/database';
 import { createSimulationSession, type SimulationSession, type SimulationSnapshot } from './session';
@@ -40,7 +41,8 @@ function tick() {
     const state = session.update(clock());
     const fresh = state.events.filter(e => !events.has(e.id));
     fresh.forEach(e => events.add(e.id));
-    const latest = fresh.findLast(e => e.kind !== 'turn' && e.kind !== 'straight') ?? fresh.at(-1);
+    const eligible = eligibleVoiceEvents(fresh, state);
+    const latest = eligible.findLast(e => e.kind !== 'turn' && e.kind !== 'straight') ?? selectVoiceCue(eligible);
     if (latest && ((latest.kind !== 'turn' && latest.kind !== 'straight') || clock() - lastFeedback >= 3500)) {
       native.feedback(latest.id, view.options.voice ? latest.text : '', latest.vibrate); lastFeedback = clock();
     }

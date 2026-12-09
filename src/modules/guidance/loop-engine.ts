@@ -84,11 +84,11 @@ export function createLoopGuidance(coordinates:readonly Coordinate[],saved?:Loop
       if(!s.navigation)return {direction:'unknown' as const,instruction:s.navigationError??'보행 도로 경로를 확인하고 있어요.',instructionM:0};
       if(s.navigation.distanceM<0.01)return {direction:'straight' as const,instruction:'코스 위치를 확인하고 있어요.',instructionM:0};
       const r=prepareRoute(s.navigation.path),next=turnsFor(r).find(t=>t.meters>s.navigationProgress+3);
-      return next?{direction:next.kind,instruction:next.label,instructionM:next.meters-s.navigationProgress}:{direction:'straight' as const,instruction:'마지막 진행 지점으로 돌아가세요.',instructionM:Math.max(0,r.totalMeters-s.navigationProgress)};
+      return next?{direction:next.kind,instruction:next.label,instructionId:`nav-${s.episode}-${next.id}`,instructionM:next.meters-s.navigationProgress}:{direction:'straight' as const,instruction:'마지막 진행 지점으로 돌아가세요.',instructionM:Math.max(0,r.totalMeters-s.navigationProgress)};
     }
     if(s.cursor<s.progress-12)return {direction:'uturn' as const,instruction:'처음 달리던 방향으로 코스를 이어가세요.',instructionM:s.progress-s.cursor};
     const next=lap&&turnsFor(lap).find(t=>t.meters>s.cursor+3);
-    return next?{direction:next.kind,instruction:next.label,instructionM:next.meters-s.cursor}:{direction:'straight' as const,instruction:'코스를 따라 달리세요.',instructionM:Math.max(0,original.totalMeters-s.cursor)};
+    return next?{direction:next.kind,instruction:next.label,instructionId:next.id,instructionM:next.meters-s.cursor}:{direction:'straight' as const,instruction:'코스를 따라 달리세요.',instructionM:Math.max(0,original.totalMeters-s.cursor)};
   }
   function snapshot():GuidanceState{
     const remaining=s.navigation?Math.max(0,s.navigation.distanceM-s.navigationProgress):0;

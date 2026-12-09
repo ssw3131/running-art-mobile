@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "src/modules/guidance/voice-events.ts",
+    "src/modules/running/repository.ts",
+    "tests/voice-events.test.mjs",
+    "tests/guidance-runtime.test.mjs"
+  ],
+  "behavior": "changed",
+  "decision": "사용자 2026-12-09 최종안의 1차 범위에 한해 회전 우선·지난 지점·약한 GPS 안내 생략을 보완한다.",
+  "before": "같은 배치에서 뒤의 직진이 회전을 덮을 수 있고 최신 시각의 지난 회전 음성이 전달될 수 있다.",
+  "after": "현재 다음 회전 식별자·GPS 상태·5초 유효시간을 확인하고 회전을 우선해 실제 GPS와 시뮬레이션에 전달한다.",
+  "invariants": [
+    "기존 체크포인트 안내 ID와30m 회전 예고·200m/400m 거리 기준을 유지한다.",
+    "추가 API나 도로망 조회를 도입하지 않고 자료·권한·횟수 차감을 바꾸지 않는다."
+  ],
+  "tests": [
+    {
+      "path": "tests/voice-events.test.mjs",
+      "reason": "회전 우선·GPS 불안정·지난 지점·지연·돌아가는 경로 에피소드 식별자를 검사한다."
+    },
+    {
+      "path": "tests/guidance-runtime.test.mjs",
+      "reason": "실제 엔진과 연결된 런타임의 일시정지·백그라운드·도착 검사를 유지한다."
+    }
+  ],
+  "visual": {
+    "status": "unchanged",
+    "reason": "추가 UI 변경은 없고 음성 선택과 전달 처리만 보완한다."
+  },
+  "native": "실제 Android 화면 잠금·재개·GPS 지연 발화 시점 및 청취는 미검증이다. draft PR #125에 반영하며 main 병합·폰 설치 없음."
+}

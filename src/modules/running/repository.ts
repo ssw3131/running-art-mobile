@@ -1,3 +1,4 @@
+import { eligibleVoiceEvents } from '../guidance/voice-events.ts';
 import type { SqlExecutor, StorageDatabase } from '../storage/types.ts';
 import { serialDatabase } from '../storage/serial-database.ts';
 import { guestScope, type OwnerScope } from '../sync/ownership.ts';
@@ -221,7 +222,8 @@ export function createRunRepository(db: StorageDatabase, now = Date.now, scope: 
         last_timestamp=?,segment=?,break_pending=? WHERE id=?`, elapsedMs(run, checkpointAt), Math.max(checkpointAt, run.checkpointAt), run.distanceM,
       run.pointCount, run.rejectedCount, run.lastTimestamp, run.segment, run.breakPending, run.id);
       if (engine) {
-        events.push(...engine.snapshot().events.filter(event => at - run.startedAt - event.timestamp <= 5000));
+        const guidanceState = engine.snapshot();
+        events.push(...eligibleVoiceEvents(guidanceState.events, { ...guidanceState, elapsedMs: at - run.startedAt }));
         await tx.runAsync('UPDATE running_sessions SET guidance_json=? WHERE id=?', JSON.stringify(engine.checkpoint()), run.id);
         if (arrivedAt !== null) await tx.runAsync("UPDATE running_sessions SET status='paused',course_outcome='arrival-pending',break_pending=1,reason='완주를 감지해 일시정지했어요. 종료·저장하거나 계속 달릴 수 있어요.' WHERE id=?", run.id);
       }

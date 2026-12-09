@@ -1,3 +1,4 @@
+import { selectVoiceCue } from '../guidance/voice-events';
 import { locationConsent } from '../location-consent/runtime';
 import { AppState, PermissionsAndroid, Platform } from 'react-native';
 import * as Location from 'expo-location';
@@ -69,7 +70,7 @@ export const trackingDriver: TrackingDriver = {
   feedback(events, voice) {
     // Late batched events are persisted for de-duplication but never queued as
     // obsolete speech. Keep the latest instruction; preserve an off-route buzz.
-    const latest = events.findLast(event=>(event.kind==='turn'||event.kind==='straight'))??events.findLast(event=>event.vibrate);
+    const latest = selectVoiceCue(events)??events.findLast(event=>event.vibrate);
     if (latest) guidanceNative?.feedbackLive(latest.id, voice&&(latest.kind==='turn'||latest.kind==='straight') ? latest.text : '', events.some(event => event.vibrate));
   },
   silence() { guidanceNative?.silenceLive(); },

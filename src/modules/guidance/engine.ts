@@ -9,7 +9,7 @@ export type GuidanceState = {
   lapStart?: Coordinate | null; navigationError?: string | null;
   status: 'normal' | 'off-route' | 'weak' | 'arrived'; position: Coordinate; progressM: number; totalM: number;
   distanceM: number; remainingM: number; returnM: number; returnPath: Coordinate[]; trace: Coordinate[][];
-  direction: 'straight' | 'left' | 'right' | 'uturn' | 'arrival' | 'unknown'; instruction: string; instructionM: number;
+  direction: 'straight' | 'left' | 'right' | 'uturn' | 'arrival' | 'unknown'; instruction: string; instructionM: number; instructionId?: string;
   separationM: number; elapsedMs: number; events: GuidanceEvent[];
 };
 export type GuidanceCheckpoint = {
@@ -66,7 +66,7 @@ export function createGuidance(coordinates: readonly Coordinate[], saved?: Guida
       return { direction: direction as GuidanceState['direction'], instruction: '지나온 길로 돌아가세요', instructionM: returnDistance() };
     }
     const next = turns.find(t => t.meters > progress + 3);
-    return next ? { direction: next.kind, instruction: next.label, instructionM: Math.max(0, next.meters - progress) }
+    return next ? { direction: next.kind, instruction: next.label, instructionId: next.id, instructionM: Math.max(0, next.meters - progress) }
       : { direction: 'straight' as const, instruction: '코스를 따라 달리세요', instructionM: Math.max(0, route.totalMeters - progress) };
   }
   function returnDistance() {

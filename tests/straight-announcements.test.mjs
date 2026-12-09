@@ -14,7 +14,7 @@ for (const length of [199, 200, 399, 400, 600]) {
   assert.deepEqual(straightAnnouncements(r, 1, seen), []);
   const middle = straightAnnouncements(r, end - 190, seen);
   assert.equal(middle.length, length >= 400 ? 1 : 0);
-  if (middle.length) assert.equal(middle[0].text, '190미터 더 직진하세요.');
+  if (middle.length) assert.equal(middle[0].text, '약 190미터 더 직진하세요.');
   middle.forEach(e => seen.add(e.id));
   assert.deepEqual(straightAnnouncements(r, end - 199, seen), []);
   assert.deepEqual(straightAnnouncements(r, end - 180, seen), []);
@@ -58,4 +58,9 @@ test('production loop simulation emits entrance and intermediate distance cues b
  assert.ok(cues.some(e => e.id.endsWith('-straight')));
  assert.ok(cues.some(e => e.id.endsWith('-straight-200')));
  assert.equal(new Set(cues.map(e => e.id)).size, cues.length);
+});
+
+test('final entrance wording includes approximate distance', () => {
+ assert.equal(straightAnnouncements(route(250),0,new Set())[0].text,'앞으로 약 250미터 직진하세요.');
+ assert.equal(straightAnnouncements(route(400),0,new Set())[0].text,'앞으로 약 400미터 직진하세요.');
 });
