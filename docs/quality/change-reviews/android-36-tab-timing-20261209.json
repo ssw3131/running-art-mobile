@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "scripts/qa/course_generation.py"
+  ],
+  "behavior": "changed",
+  "decision": "Android API 36 에뮬레이터에서 탭 전환 전 2초 대기를 추가해 UI 안정화 타이밍 문제를 해결한다.",
+  "before": "generation_confirm 직후 즉시 tab-home을 탭하려 하면 Android 36에서 컨트롤을 찾지 못해 테스트가 실패한다.",
+  "after": "탭 전환 전 2초 대기를 추가해 UI가 안정화된 후 탭을 탭한다.",
+  "invariants": [
+    "테스트 시나리오와 검증 로직은 변경하지 않는다.",
+    "Android 29와 다른 API 레벨의 테스트 동작은 영향받지 않는다."
+  ],
+  "tests": [
+    {
+      "path": "scripts/qa/course_generation.py",
+      "reason": "S0-04-save 시나리오의 탭 전환 타이밍을 개선한다."
+    }
+  ],
+  "visual": {
+    "status": "unchanged",
+    "reason": "앱 UI 변경 없이 테스트 스크립트만 수정한다."
+  },
+  "native": "Android 36 에뮬레이터에서 실행하며 tab-home 컨트롤 발견 성공을 검증한다."
+}
