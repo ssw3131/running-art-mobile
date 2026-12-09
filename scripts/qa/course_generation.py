@@ -53,6 +53,7 @@ def generation_flow(q):
     q.tap('generation-confirm-cancel')
     assert q.find(q.capture('s2a-confirm-cancelled'), 'calculation-running') is None
     q.seek('calculate-route'); q.tap('calculate-route'); q.tap('generation-confirm')
+    time.sleep(2)  # Wait for UI to stabilize before tapping tabs on Android 36
     q.tap('tab-home'); q.tap('tab-courses')
     assert q.find(q.capture('s2a-calculation-after-blur'), 'calculation-cancelled') is not None
     q.seek('generation-edit'); q.tap('generation-edit'); q.seek('distance-3'); q.tap('distance-3')
