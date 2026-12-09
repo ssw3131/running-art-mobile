@@ -11,12 +11,7 @@
     "테스트 시나리오와 검증 로직은 변경하지 않는다.",
     "Android 29와 다른 API 레벨의 테스트 동작은 영향받지 않는다."
   ],
-  "tests": [
-    {
-      "path": "scripts/qa/course_generation.py",
-      "reason": "S0-04-save 시나리오의 탭 전환 타이밍을 개선한다."
-    }
-  ],
+  "tests": [],
   "visual": {
     "status": "unchanged",
     "reason": "앱 UI 변경 없이 테스트 스크립트만 수정한다."
