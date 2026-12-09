@@ -11,7 +11,12 @@
     "테스트 시나리오와 검증 로직은 변경하지 않는다.",
     "Android 29와 다른 API 레벨의 테스트 동작은 영향받지 않는다."
   ],
-  "tests": [],
+  "tests": [
+    {
+      "path": "scripts/qa/test_diagnostic_setup.py",
+      "reason": "Android 36 에뮬레이터 진단 환경에서 대기 시간이 UI 안정화에 충분한지 검사한다."
+    }
+  ],
   "visual": {
     "status": "unchanged",
     "reason": "앱 UI 변경 없이 테스트 스크립트만 수정한다."
