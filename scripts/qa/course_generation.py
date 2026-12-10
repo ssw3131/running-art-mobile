@@ -25,6 +25,24 @@ def drawing(q):
     q.tap('drawing-apply'); seek_above(q, 'shape-star'); q.tap('shape-star')
 
 
+def cancel_generation_and_revisit(q, timeout=20):
+    # The loading dialog intentionally blocks tabs. Cancel through its visible
+    # action, then require dismissal and the cancelled state before navigating.
+    tree = q.capture('s2a-loading-before-cancel')
+    assert q.find(tree, 'generation-loading-modal') is not None, 'Generation loading dialog was not shown'
+    q.tap('cancel-route')
+    deadline = time.monotonic() + timeout
+    while True:
+        tree = q.capture('s2a-loading-after-cancel')
+        if q.find(tree, 'generation-loading-modal') is None and q.find(tree, 'calculation-cancelled') is not None:
+            break
+        if time.monotonic() >= deadline:
+            raise RuntimeError('Generation dialog did not close after cancellation')
+        time.sleep(.3)
+    q.tap('tab-home'); q.tap('tab-courses')
+    assert q.find(q.capture('s2a-calculation-after-blur'), 'calculation-cancelled') is not None
+
+
 def generation_flow(q):
     q.tap('tab-courses')
     # Exercise native gesture arbitration inside the real vertical ScrollView.
@@ -53,8 +71,7 @@ def generation_flow(q):
     q.tap('generation-confirm-cancel')
     assert q.find(q.capture('s2a-confirm-cancelled'), 'calculation-running') is None
     q.seek('calculate-route'); q.tap('calculate-route'); q.tap('generation-confirm')
-    q.tap('tab-home'); q.tap('tab-courses')
-    assert q.find(q.capture('s2a-calculation-after-blur'), 'calculation-cancelled') is not None
+    cancel_generation_and_revisit(q)
     q.seek('generation-edit'); q.tap('generation-edit'); q.seek('distance-3'); q.tap('distance-3')
     q.seek('calculate-route'); q.tap('calculate-route'); q.capture('s2a-confirm'); q.tap('generation-confirm')
     for _ in range(30):

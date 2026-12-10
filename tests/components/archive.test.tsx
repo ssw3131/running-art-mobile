@@ -9,6 +9,16 @@ jest.mock('../../src/modules/storage/database',()=>({getStorage:jest.fn()}));
 jest.mock('../../src/features/usage/use-usage',()=>({useUsage:()=>({data:{version:1,generation:{used:2,total:5},save:{used:5,total:15}},error:'',refresh:jest.fn()})}));
 const row=(i:number)=>({id:String(i),name:'코스 '+i,shape:'heart',lengthKm:5,createdAt:1,source:'osm'});
 beforeEach(()=>{mockOwner=null;});
+test('a previously empty archive shows newly saved courses on refresh',async()=>{
+ const list=jest.fn().mockResolvedValueOnce([]).mockResolvedValueOnce([row(1),row(2)]);
+ jest.mocked(getStorage).mockResolvedValue({courses:{recover:async()=>false,list,count:async()=>2},runs:{active:async()=>null}} as any);
+ await render(<CoursesScreen embedded/>);
+ expect(screen.getByTestId('courses-empty')).toBeVisible();
+ await act(async()=>{await screen.getByTestId('saved-courses-scroll').props.refreshControl.props.onRefresh();});
+ expect(screen.queryByTestId('courses-empty')).toBeNull();
+ expect(screen.getByTestId('course-row-1')).toBeVisible();
+ expect(screen.getByTestId('course-row-2')).toBeVisible();
+});
 test('UI-ARCHIVE-01: page size boundary loads on scroll and retains existing courses',async()=>{
  const list=jest.fn().mockResolvedValueOnce(Array.from({length:31},(_,i)=>row(i))).mockResolvedValueOnce([row(30)]);
  jest.mocked(getStorage).mockResolvedValue({courses:{recover:async()=>{},list,count:async()=>31},runs:{active:async()=>null}} as any);

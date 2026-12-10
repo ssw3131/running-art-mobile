@@ -1,3 +1,4 @@
+import { eligibleVoiceEvents, selectVoiceCue } from '../src/modules/guidance/voice-events.ts';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -24,6 +25,7 @@ function harness() {
   const imports = {
     'react-native': { AppState: appState, Platform: { OS: 'android', Version: 36 }, PermissionsAndroid: { PERMISSIONS: {}, check: async () => true } },
     '../storage/database': { getStorage: async () => ({ runs: { active: async () => null } }) },
+    './voice-events': { eligibleVoiceEvents, selectVoiceCue },
     './session': { createSimulationSession }, './simulator': { demoCourse },
     './native': { guidanceNative: native }, './activity': { guidanceActivity: { set() {} } },
   };

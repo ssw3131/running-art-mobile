@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "src/features/courses/CoursesScreen.tsx",
+    "tests/components/archive.test.tsx"
+  ],
+  "behavior": "changed",
+  "decision": "빈 보관함을 본 뒤 새 코스를 저장해도 표시 범위를0개로 유지하던 오류를 첫 페이지 최소 조회 크기 보장으로 고친다.",
+  "before": "첫 빈 조회에서 loaded.current=0이 되어 후속 fetchPage(0)의 take/slice도0개라 실제 저장 자료가 있어도 빈 목록만 표시된다.",
+  "after": "첫 페이지 조회는 최소 PAGE를 사용해 새 코스를 정상 표시하고, 이미 로드한 긴 목록 크기는 유지한다.",
+  "invariants": [
+    "코스 저장/서버 차감/로컬 자료·다른 계정 격리에는 손대지 않는다.",
+    "기존 페이지 추가·선택 강조·이전 요청 응답 차단은 유지한다."
+  ],
+  "tests": [
+    {
+      "path": "tests/components/archive.test.tsx",
+      "reason": "빈 목록 뒤 신규 코스2건의 새로 조회 표시를 수정 전 실패/수정 후 통과로 확인하며 기존 페이지 추가·계정 전환 검사도 유지한다."
+    }
+  ],
+  "visual": {
+    "status": "unchanged",
+    "reason": "화면 디자인은 그대로며 기존 저장 코스가 올바르게 목록에 나타나는 동작만 수정한다."
+  },
+  "native": "SM-A102N 기존 설치본의 빈 보관함과 홈 저장2건을 대조했다. 새 APK 설치·재시작은 미실행이며 후속으로 구분한다."
+}
