@@ -127,7 +127,7 @@ function SignupEditor() {
   return <SafeAreaView edges={['bottom']} style={{ flex: 1 }}><KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
     <ScrollView testID="signup-details" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 26, paddingTop: 36, paddingBottom: 37, gap: 30, width: '100%', maxWidth: 412, alignSelf: 'center' }}>
       <SignupBrand />{body}
-      {!!auth.account && <Button label="로그아웃" variant="outline" compact disabled={busy} onPress={() => { void authentication.signOut(); }} />}
+      {!!auth.account && <Button testID="signup-switch-account" label="다른 계정으로 로그인" variant="outline" compact disabled={busy} onPress={() => { void (async () => { await authentication.signOut(); if (!authentication.getSnapshot().account) router.replace({ pathname: '/account-entry', params: { mode: 'login' } }); })(); }} />}
     </ScrollView>
   </KeyboardAvoidingView></SafeAreaView>;
 }

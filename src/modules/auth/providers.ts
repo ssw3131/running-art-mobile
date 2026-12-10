@@ -14,16 +14,18 @@ export function isSignInProvider(value: unknown): value is SignInProvider {
 export function configuredSignInProviders(kakao?: string, naver?: string): SignInProvider[] {
   return ['google', ...(kakao === 'true' ? ['kakao' as const] : []), ...(naver === 'true' ? ['custom:naver' as const] : [])];
 }
-export function oauthRequest(provider: SignInProvider, mode: SignInMode = 'login'): SignInWithOAuthCredentials {
+export function oauthRequest(provider: SignInProvider, _mode: SignInMode = 'login'): SignInWithOAuthCredentials {
   return {
     provider,
     options: { redirectTo: AUTH_REDIRECT_URL, skipBrowserRedirect: true,
-      ...(provider === 'google' ? { queryParams: { prompt: 'select_account' } } : {}),
+      ...(provider === 'google' ? { queryParams: { prompt: 'consent select_account' } } : {}),
+      // Request fresh authentication even when the provider browser session remains.
+      ...(provider === 'custom:naver' ? { queryParams: { auth_type: 'reauthenticate' } } : {}),
       // Supabase's Kakao defaults include account_email; `scopes` only appends.
       // Replace the provider scope for our no-email app to avoid Kakao KOE205.
       ...(provider === 'kakao' ? { queryParams: {
         scope: 'profile_nickname profile_image',
-        ...(mode === 'signup' ? { prompt: 'login' } : {}),
+        prompt: 'login',
       } } : {}),
     },
   };

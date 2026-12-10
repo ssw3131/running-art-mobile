@@ -8,9 +8,9 @@ import { SignupBrand } from './SignupBrand';
 import { SocialButton } from './SocialButton';
 import { useThemeColors } from '@/theme/ThemeProvider';
 
-export function EntryLayout({signup,ready,configured,busy,providers,provider,message,hasAccount,onSignIn,onMode,onGuest,onMembership}:{
+export function EntryLayout({signup,ready,configured,busy,providers,provider,message,hasAccount,onSignIn,onMode,onGuest,onMembership,onSwitchAccount}:{
  signup:boolean;ready:boolean;configured:boolean;busy:boolean;providers:readonly SignInProvider[];provider:SignInProvider|null;message:string;hasAccount:boolean;
- onSignIn(provider:SignInProvider):void;onMode():void;onGuest():void;onMembership():void;
+ onSignIn(provider:SignInProvider):void;onMode():void;onGuest():void;onMembership():void;onSwitchAccount():void;
 }) {
  const c=useThemeColors(),window=useWindowDimensions(),insets=useSafeAreaInsets();
  const [viewport,setViewport]=useState(window.height-insets.top-insets.bottom),[content,setContent]=useState(0);
@@ -32,6 +32,7 @@ export function EntryLayout({signup,ready,configured,busy,providers,provider,mes
    </View>
    <View style={{gap:actionGap,...(horizontal?{flex:1}:{})}}>
     <View style={{gap:actionGap}}>{hasAccount?<Button label="가입 상태 확인하기" onPress={onMembership}/>:providers.map(p=><SocialButton key={p} provider={p} signup={signup} height={between(60,48)} fontSize={window.width<360?18:20} disabled={!ready||!configured||busy} busy={busy&&provider===p} onPress={()=>onSignIn(p)}/>)}</View>
+    {hasAccount&&<Button testID="entry-switch-account" label="다른 계정으로 로그인" variant="outline" disabled={!ready||busy} onPress={onSwitchAccount}/>}
     {!!message&&<AppText testID="signup-auth-message" accessibilityRole="alert">{message}</AppText>}
     {!configured&&<AppText accessibilityRole="alert">로그인 연결을 사용할 수 없어요. 앱 설정 또는 업데이트를 확인해 주세요.</AppText>}
     <View style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'center',minHeight:between(60,44)}}>

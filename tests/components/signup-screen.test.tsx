@@ -65,7 +65,7 @@ test('policy failure preserves editable profile, explicit retry and logout while
   await view.rerender(<SignupScreen />);
   expect(screen.getByTestId('signup-nickname').props.value).toBe('입력 보존');
   expect(screen.getByTestId('signup-complete')).toBeDisabled();
-  await fireEvent.press(screen.getByText('로그아웃')); expect(mockSignOut).toHaveBeenCalledTimes(1);
+  await fireEvent.press(screen.getByTestId('signup-switch-account')); expect(mockSignOut).toHaveBeenCalledTimes(1);
 });
 test('default avatar selection and nickname clear are explicit and photo cancellation preserves them', async () => {
   mockState = { ...mockState, status: 'required', policy: mockPolicy, policyStatus: 'ready' };
@@ -123,4 +123,18 @@ test('signup persists valid optional weight with the existing owned preferences 
   await render(<SignupScreen/>);await fireEvent.changeText(screen.getByTestId('signup-weight'),'65.5');
   await fireEvent.press(screen.getByTestId('signup-age-confirmation'));await fireEvent.press(screen.getByTestId('signup-consent-all'));await fireEvent.press(screen.getByTestId('signup-complete'));
   await waitFor(()=>expect(mockSavePreferences).toHaveBeenCalledWith({theme:'system',guidance:{voice:true},weightKg:65.5}));
+});
+
+test('switching accounts leaves signup only after confirmed logout',async()=>{
+ const {router}=require('expo-router');router.replace.mockClear();
+ mockSignOut.mockResolvedValue(undefined);await render(<SignupScreen/>);
+ await fireEvent.press(screen.getByTestId('signup-switch-account'));
+ await waitFor(()=>expect(mockSignOut).toHaveBeenCalled());
+ expect(router.replace).not.toHaveBeenCalled();
+ const oldAccount=mockAuth.account;
+ try {
+  mockSignOut.mockImplementation(async()=>{(mockAuth as any).account=null;});
+  await fireEvent.press(screen.getByTestId('signup-switch-account'));
+  await waitFor(()=>expect(router.replace).toHaveBeenCalledWith({pathname:'/account-entry',params:{mode:'login'}}));
+ } finally {(mockAuth as any).account=oldAccount;mockSignOut.mockReset();}
 });

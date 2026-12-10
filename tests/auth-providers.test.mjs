@@ -14,7 +14,7 @@ function memory() {
 }
 function fixture(provider, options = {}) {
   const storage = options.storage ?? memory(); const calls = [];
-  let session = options.session ?? null; let event;
+  let session = options.session ?? null; let event; let exchanges = 0;
   const auth = {
     getSession: async () => ({ data: { session }, error: null }),
     onAuthStateChange: cb => { event = cb; return { data: { subscription: { unsubscribe() {} } } }; },
@@ -22,9 +22,10 @@ function fixture(provider, options = {}) {
       calls.push(['oauth', args]); assert.equal(args.provider, provider);
       return { data: { url: `https://local.invalid/authorize?code_challenge_method=s256&provider=${provider}`, flowId: 'provider-flow' }, error: null };
     },
-    exchangeCodeForSession: async (code, options) => {
-      calls.push(['exchange', code, options]);
-      session = { access_token: 'fixture-token', user: { id: '11111111-1111-4111-8111-111111111111', user_metadata: { preferred_username: '카카오 별명' }, identities: [{ provider }] } };
+    signOut: async args => { calls.push(['logout', args]); session = null; event?.('SIGNED_OUT', null); return { error: null }; },
+    exchangeCodeForSession: async (code, exchangeOptions) => {
+      calls.push(['exchange', code, exchangeOptions]);
+      session = { access_token: 'fixture-token', user: { id: options.owners?.[exchanges++] ?? '11111111-1111-4111-8111-111111111111', user_metadata: { preferred_username: '카카오 별명' }, identities: [{ provider }] } };
       event?.('SIGNED_IN', session); return { data: { session }, error: null };
     },
   };
@@ -63,13 +64,11 @@ test('each selected provider shares the guarded PKCE flow and reports its actual
   }
 });
 
-test('Kakao signup requests fresh authentication without changing regular login or scopes', async () => {
+test('login and signup request explicit account selection or fresh authentication', async () => {
   for (const mode of ['login', 'signup']) {
     const f = fixture('kakao');
     await f.controller.signIn('kakao', mode);
-    assert.deepEqual(f.calls[0][1].options.queryParams, mode === 'signup'
-      ? { scope: 'profile_nickname profile_image', prompt: 'login' }
-      : { scope: 'profile_nickname profile_image' });
+    assert.deepEqual(f.calls[0][1].options.queryParams, { scope: 'profile_nickname profile_image', prompt: 'login' });
   }
   for (const provider of ['google', 'custom:naver']) {
     assert.deepEqual(oauthRequest(provider, 'signup'), oauthRequest(provider, 'login'));
@@ -141,9 +140,11 @@ test('installed SDK produces S256 for Google/Kakao/custom Naver and redeems the 
       assert.equal(url.searchParams.get('provider'), provider);
       assert.equal(url.searchParams.get('redirect_to'), AUTH_REDIRECT_URL);
       assert.equal(url.searchParams.get('code_challenge_method'), 's256');
-      assert.equal(url.searchParams.get('prompt'), provider === 'google' ? 'select_account' : null);
+      assert.equal(url.searchParams.get('prompt'), provider === 'google' ? 'consent select_account' : provider === 'kakao' ? 'login' : null);
       assert.equal(url.searchParams.get('scope'), provider === 'kakao' ? 'profile_nickname profile_image' : null);
       assert.equal(url.searchParams.has('scopes'), false, 'Kakao must replace the provider scope, not append to its email default');
+      assert.equal(url.searchParams.get('auth_type'), provider === 'custom:naver' ? 'reauthenticate' : null);
+      assert.equal(url.searchParams.has('login_hint'), false);
       challenge = url.searchParams.get('code_challenge'); assert.ok(challenge);
       return { type: 'success', url: callback };
     } });
@@ -153,4 +154,22 @@ test('installed SDK produces S256 for Google/Kakao/custom Naver and redeems the 
     assert.equal(await storage.getItem(AUTH_PENDING_KEY), null);
     await auth.stopAutoRefresh();
   }
+});
+
+test('all three providers can log out of owner A and authenticate owner B through signup', async () => {
+ for (const provider of providers) {
+  const f = fixture(provider, { owners: ['owner-a', 'owner-b'] });
+  await f.controller.signIn(provider, 'login');
+  assert.equal(f.controller.getSnapshot().account.id, 'owner-a');
+  await f.controller.signOut();
+  assert.equal(f.controller.getSnapshot().account, null);
+  assert.deepEqual(f.calls.find(c => c[0] === 'logout'), ['logout', { scope: 'local' }]);
+  await f.controller.signIn(provider, 'signup');
+  assert.equal(f.controller.getSnapshot().account.id, 'owner-b');
+  assert.equal(f.calls.filter(c => c[0] === 'browser').length, 2);
+  const request = f.calls.filter(c => c[0] === 'oauth').at(-1)[1];
+  assert.deepEqual(request.options.queryParams, provider === 'google' ? { prompt: 'consent select_account' }
+    : provider === 'kakao' ? { scope: 'profile_nickname profile_image', prompt: 'login' }
+    : { auth_type: 'reauthenticate' });
+ }
 });
