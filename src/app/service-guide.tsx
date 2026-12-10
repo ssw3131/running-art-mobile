@@ -41,11 +41,11 @@ export default function ServiceGuide() {
     </View>
     {steps.map(({ title, path, body, art }, index) => <View key={title} style={styles.group}>
       <View accessible accessibilityRole="header" accessibilityLabel={`${index + 1}단계, ${title}`} style={styles.stepHeading}>
-        <View style={styles.stepLabel}><AppText weight="bold" style={styles.stepLabelText}>STEP 0{index + 1}</AppText></View>
+        <View testID={`guide-step-label-${index+1}`} style={[styles.stepLabel,{backgroundColor:c.stepSurface}]}><AppText weight="bold" style={[styles.stepLabelText,{color:c.stepText}]}>STEP 0{index + 1}</AppText></View>
         <AppText weight="bold" style={[styles.heading, { color: heading }]}>{title}</AppText>
       </View>
       {art}
-      <View style={styles.path}><AppText weight="bold" style={styles.pathText}>{path}</AppText></View>
+      <View testID={`guide-path-${index+1}`} style={[styles.path,{backgroundColor:c.pathSurface}]}><AppText weight="bold" style={[styles.pathText,{color:c.pathText}]}>{path}</AppText></View>
       <AppText style={[styles.description, { color: instruction }]}>{body}</AppText>
     </View>)}
     <OverviewAction screen="guide" />
@@ -57,10 +57,10 @@ const styles = StyleSheet.create({
   group: { gap: 9 },
   title: { fontSize: 29, lineHeight: 44.95 },
   stepHeading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  stepLabel: { backgroundColor: '#FFE7D8', borderRadius: 8, paddingHorizontal: 9, paddingVertical: 3 },
-  stepLabelText: { color: '#9F320A', fontSize: 11, lineHeight: 16.5 },
+  stepLabel: { borderRadius: 8, paddingHorizontal: 9, paddingVertical: 3 },
+  stepLabelText: { fontSize: 11, lineHeight: 16.5 },
   heading: { flex: 1, fontSize: 19, lineHeight: 28.5 },
-  path: { paddingHorizontal: 18, paddingVertical: 9, backgroundColor: '#FFF0E5' },
-  pathText: { color: '#9E3208', fontSize: 13, lineHeight: 20.15 },
+  path: { paddingHorizontal: 18, paddingVertical: 9 },
+  pathText: { fontSize: 13, lineHeight: 20.15 },
   description: { paddingHorizontal: 4, fontSize: 15, lineHeight: 22.5 },
 });

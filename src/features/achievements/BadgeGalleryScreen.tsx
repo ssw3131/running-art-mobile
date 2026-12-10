@@ -22,14 +22,14 @@ export default function BadgeGalleryScreen(){
  return <AchievementPage title="뱃지 보관함" gutter={challenge && width <= 380 ? 24 : 32} paddingTop={8}>
   <View style={{gap:13}}>
    <BadgeTabs challenge={challenge} onChange={setChallenge}/>
-   {!!gallery.data&&<View style={{backgroundColor:'#FEF2EC',borderRadius:20,minHeight:102,paddingHorizontal:20,paddingVertical:16,justifyContent:'center',overflow:'hidden'}}>
+   {!!gallery.data&&<View style={{backgroundColor:c.allowanceSurface,borderRadius:20,minHeight:102,paddingHorizontal:20,paddingVertical:16,justifyContent:'center',overflow:'hidden'}}>
     <Image source={require('../../../assets/achievements/figma-20261108/badge-banner.png')} style={{position:'absolute',right:0,bottom:0,width:152,height:82}} contentFit="contain" accessible={false}/>
-    <AppText weight="bold" style={{fontSize:challenge?18:16,lineHeight:24,color:'#111'}}>{challenge?'다음 성취를 향해 달리세요':'발로 차곡 차곡 모은 나의 뱃지'}</AppText>
+    <AppText weight="bold" style={{fontSize:challenge?18:16,lineHeight:24,color:c.allowanceHeading}}>{challenge?'다음 성취를 향해 달리세요':'발로 차곡 차곡 모은 나의 뱃지'}</AppText>
     <View accessible accessibilityRole="text" accessibilityLabel={countLabel}
       style={{flexDirection:'row',alignItems:'baseline',columnGap:4,flexWrap:'wrap'}}>
-     {challenge&&<AppText weight="bold" style={{fontSize:14,lineHeight:20,color:'#111'}}>현재 도전</AppText>}
+     {challenge&&<AppText weight="bold" style={{fontSize:14,lineHeight:20,color:c.allowanceHeading}}>현재 도전</AppText>}
      <AppText testID="badge-banner-count" weight="bold" style={{fontSize:36,lineHeight:44,color:c.selected}}>{count}</AppText>
-     <AppText weight="bold" style={{fontSize:14,lineHeight:20,color:'#111'}}>{challenge?'개 진행 중':'개 획득'}</AppText>
+     <AppText weight="bold" style={{fontSize:14,lineHeight:20,color:c.allowanceHeading}}>{challenge?'개 진행 중':'개 획득'}</AppText>
     </View>
    </View>}
   </View>

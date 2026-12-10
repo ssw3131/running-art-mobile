@@ -30,8 +30,8 @@ export function GenerationLoadingModal({ visible, onCancel }: { visible: boolean
         </View>
         <AppText weight="bold" style={styles.description}>{'서버에서 주변 도로를 확인하고 코스를\n계산하고 있어요.'}</AppText>
         <View style={{ paddingVertical: 10, width: '100%', alignItems: 'center' }}>
-          <Pressable accessibilityRole="button" testID="cancel-route" onPress={onCancel} style={styles.cancel}>
-            <AppText weight="bold" style={{ color: '#757575', fontSize: 14, textAlign: 'center' }}>취소</AppText>
+          <Pressable accessibilityRole="button" testID="cancel-route" onPress={onCancel} style={[styles.cancel,{backgroundColor:c.surface,borderColor:c.outline}]}>
+            <AppText weight="bold" style={{ color: c.muted, fontSize: 14, textAlign: 'center' }}>취소</AppText>
           </Pressable>
         </View>
       </View>

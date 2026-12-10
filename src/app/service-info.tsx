@@ -21,10 +21,10 @@ const policies = [
 export default function ServiceInfoScreen() {
   const c = useThemeColors();
   return <SupportPage title="서비스 안내 및 지원">
-    <View style={{ backgroundColor: '#FFF1E6', borderRadius: 20, padding: 18, gap: 20, overflow: 'hidden' }}>
-      <AppText variant="title" weight="black" style={{ color: '#000000' }}>달리는 길이,{'\n'}나만의 작품으로</AppText>
+    <View testID="support-intro" style={{ backgroundColor: c.promotionSurface, borderRadius: 20, padding: 18, gap: 20, overflow: 'hidden' }}>
+      <AppText variant="title" weight="black" style={{ color: c.text }}>달리는 길이,{'\n'}나만의 작품으로</AppText>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <AppText variant="label" weight="bold" style={{ color: '#757575', flex: 1 }}>RunPen과 함께,{'\n'}일상의 러닝을 특별한{'\n'}기록으로 만들어보세요.</AppText>
+        <AppText variant="label" weight="bold" style={{ color: c.muted, flex: 1 }}>RunPen과 함께,{'\n'}일상의 러닝을 특별한{'\n'}기록으로 만들어보세요.</AppText>
         <View accessible={false} style={{ width: '48%', aspectRatio: 210 / 136, overflow: 'hidden' }}><Image source={require('../../assets/support/intro.png')} contentFit="fill" style={{ width: '192.74%', height: '198.28%' }} /></View>
       </View>
       <Button label="서비스 소개 바로가기" testID="support-about" compact onPress={() => router.push('/service-about')} />
