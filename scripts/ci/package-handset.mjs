@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { createHash, X509Certificate } from 'node:crypto';
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { nativeFingerprint } from '../native-fingerprint.mjs';
@@ -39,3 +39,22 @@ writeFileSync('build/handset/INSTALL-ko.txt', [
   '이 산출물은 7일 후 만료됩니다. 중요한 APK·메타데이터·해시는 별도로 보관하세요.'
 ].join('\n') + '\n');
 console.log('Packaged ' + name);
+
+// AAB is a signed upload artifact, not an APK install or a Play publication.
+if (kind === 'preview') {
+  const bundle = 'android/app/build/outputs/bundle/release/app-release.aab';
+  const verified = execFileSync('jarsigner', ['-verify', bundle], { encoding: 'utf8' });
+  if (!verified.includes('jar verified.')) throw Error('AAB JAR signature verification failed');
+  const certificates = execFileSync('keytool', ['-printcert', '-jarfile', bundle, '-rfc'], { encoding: 'utf8' });
+  const pem = certificates.match(/-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/)?.[0];
+  if (!pem || new X509Certificate(pem).fingerprint256.replaceAll(':', '').toLowerCase() !== fingerprint) throw Error('AAB signing identity mismatch');
+  const entries = execFileSync('unzip', ['-Z1', bundle], { encoding: 'utf8' }).split('\n');
+  for (const required of ['BundleConfig.pb', 'base/manifest/AndroidManifest.xml']) if (!entries.includes(required)) throw Error('AAB structure missing: ' + required);
+  for (const abi of ['arm64-v8a', 'armeabi-v7a']) if (!entries.some(entry => entry.startsWith('base/lib/' + abi + '/'))) throw Error('AAB ABI missing: ' + abi);
+  const filename = 'runpen-main-e817fe2-' + process.env.RUNPEN_VERSION_CODE + '.aab';
+  copyFileSync(bundle, 'build/handset/' + filename);
+  const digest = createHash('sha256').update(readFileSync(bundle)).digest('hex');
+  writeFileSync('build/handset/' + filename + '.sha256', digest + '  ' + filename + '\n');
+  writeFileSync('build/handset/aab-metadata.json', JSON.stringify({ applicationSourceCommit: 'e817fe2aedfb12d42beb8401539945a5014a41cc', buildSupportCommit: sha, applicationId: 'com.runningart.mobile.dev', versionCode: Number(process.env.RUNPEN_VERSION_CODE), sha256: digest, certificateSHA256: fingerprint, abis: ['arm64-v8a', 'armeabi-v7a'], buildRun: process.env.GITHUB_RUN_ID, publishedToPlay: false }, null, 2) + '\n');
+  console.log('Packaged signed AAB ' + filename);
+}

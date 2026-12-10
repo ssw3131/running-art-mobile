@@ -19,3 +19,12 @@ gradle.beforeProject { project ->
         }
     }
 }
+
+// Build the Play upload bundle alongside the handset APK in this build-only branch.
+gradle.beforeProject { project ->
+    if (project.path == ':app') {
+        project.tasks.matching { it.name == 'assembleRelease' }.configureEach {
+            dependsOn('bundleRelease')
+        }
+    }
+}
