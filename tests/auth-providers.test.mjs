@@ -4,6 +4,7 @@ import test from 'node:test';
 import { createClient } from '@supabase/supabase-js';
 import { createAuthController } from '../src/modules/auth/controller.ts';
 import { AUTH_PENDING_KEY, AUTH_REDIRECT_URL } from '../src/modules/auth/config.ts';
+import { StorageError } from '../src/modules/storage/types.ts';
 import { configuredSignInProviders, oauthRequest, signInProviderLabels } from '../src/modules/auth/providers.ts';
 
 const providers = ['google', 'kakao', 'custom:naver'];
@@ -32,6 +33,7 @@ function fixture(provider, options = {}) {
   const controller = createAuthController({ auth, storage, providers: options.providers ?? providers, now: () => 1_000_000,
     openBrowser: async () => {
       calls.push(['browser']);
+      if (options.browserError) throw options.browserError;
       assert.equal(JSON.parse(await storage.getItem(AUTH_PENDING_KEY)).provider, provider);
       return options.result ?? { type: 'success', url: callback };
     },
@@ -172,4 +174,13 @@ test('all three providers can log out of owner A and authenticate owner B throug
     : provider === 'kakao' ? { scope: 'profile_nickname profile_image', prompt: 'login' }
     : { auth_type: 'reauthenticate' });
  }
+});
+
+test('missing isolated browser gives actionable guidance and clears the pending attempt', async () => {
+ const f = fixture('google', { browserError: new StorageError('validation', 'Chrome 업데이트가 필요해요.') });
+ await f.controller.signIn('google');
+ assert.equal(f.controller.getSnapshot().message, 'Chrome 업데이트가 필요해요.');
+ assert.equal(f.controller.getSnapshot().account, null);
+ assert.equal(f.controller.getSnapshot().busy, false);
+ assert.equal(await f.storage.getItem(AUTH_PENDING_KEY), null);
 });

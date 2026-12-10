@@ -32,3 +32,31 @@
 - PR #126 초안에 추가하며 main 병합·추가 폰 설치는 하지 않음. 폰에는 이전 다크모드 커밋 cbfa00e가 설치돼 있음.
 
 - 마지막 갱신: 2026-12-10T23:58:01+09:00
+
+## 휴대폰 반영 후속
+
+- 시작: 2026-12-11T00:08:07+09:00
+- 사용자 휴대폰 반영 요청으로 PR #126 3948f66 독립 실행 APK를 기존 Handset APK로 빌드하고 SM-A600N에 기존 서명으로 자료 유지 업데이트한다. 기존 키 자동 사용 허가를 유지하며 값은 출력하지 않는다.
+- main 병합·AAB·에뮬레이터·사용자 대신 로그인/약관 동의·개인 기록 열람은 하지 않는다.
+
+### 휴대폰 반영 결과
+
+- 완료: 2026-12-11T00:29:57+09:00
+- Handset APK 48576413539 성공. 정확한 PR #126 커밋3948f66, preview/OpenGL/ARM32 및 원본 해시를 확인하고 기존 설치 서명과 일치하는 키로 호환 사본을 서명했다. 서명 외 모든 ZIP 항목 해시 일치 확인.
+- SM-A600N(52000673c03aa5d9) 업데이트 Success. versionCode219078633, UID10003, 최초 설치2026-10-03 11:39:01 유지. 앱 삭제/자료 초기화 없음.
+- 앱 실행 Status ok 및 실제 Google·카카오·네이버 로그인 화면 표시 확인. 초기 화면이 꺼져 있어 깨운 뒤 로딩 완료를 확인했다. 실제 계정 선택/로그인/회원가입 동의는 대신하지 않음.
+- 설치 파일: 기본 폴더 build/social-login-pr126-phone/runpen-pr126-3948f66-219078633-legacy.apk. 공개 저장소에 실제 폰 캡처를 올리지 않음.
+- main 병합·AAB·에뮬레이터 없음. 실제 다른 개인 계정 전환 완료는 사용자 후속.
+
+## 2026-12-11T08:23:58+09:00 재현 실패 후 후속 계획
+
+- 사용자가 설치 후에도 세 SNS가 기존 계정을 재사용한다고 확인. 기존 옵션 전달 검증을 실제 해결 증거로 해석하지 않는다.
+- Android Expo WebBrowser는 공유 Custom Tabs이며 preferEphemeralSession은 기본 iOS 전용이다. 공식 Chrome Ephemeral Custom Tabs를 Android에 연결하여 브라우저 세션 쿠키를 격리한다. Google/Kakao/Naver 모두 동일한 격리 세션 경로를 사용한다.
+- 지원 브라우저를 실제 조회해 고정하고 미지원이면 업데이트 안내로 중단하며 공유 세션으로 조용히 대체하지 않는다. iOS는 기존 공식 preferEphemeralSession 사용. 일반 링크는 영향 없음.
+- Expo 설치 후 재현 가능한 버전/해시 검사 패치, buildFromSource 명시와 네이티브 지문에 포함. PKCE·취소·콜백은 기존 Expo 흐름 유지. 실제 사용자 계정 선택·동의는 대신하지 않는다.
+- 근거: https://developer.chrome.com/docs/android/custom-tabs/guide-ephemeral-tab 및 https://docs.expo.dev/versions/latest/sdk/webbrowser/
+
+### 격리 세션 구현·로컬 검증
+
+- Expo WebBrowser57.0.3의 해시 고정 설치 패치로 AndroidX Browser1.9.0, preferEphemeralSession 필드와 지원 브라우저 선택/실제 실행 시 재검사를 연결했다. buildFromSource를 명시하고 일반 링크는 기존 동작을 유지한다.
+- 인증29개 및 가입 화면14개 통과. 타입/린트, qa:review, diff 검사 통과. iOS private 요청·Android 미지원 시 공유 창 차단·콜백/취소·패치 idempotence/상류 변경 거부 검사 포함. 네이티브 컴파일·폰 표시 확인은 다음 단계다.

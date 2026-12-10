@@ -5,6 +5,8 @@ import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
 import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
+import { requireOptionalNativeModule } from 'expo';
+import { createIsolatedAuthBrowser } from './browser-session';
 import { authConfig, AUTH_STORAGE_KEY } from './config';
 import { createAuthController } from './controller';
 import { createSecureStorage } from './secure-storage';
@@ -22,13 +24,22 @@ export const authClient = config && Platform.OS !== 'web' ? createClient(config.
   auth: { storage, storageKey: AUTH_STORAGE_KEY, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: 'pkce', debug: false },
 }) : null;
 
+const authBrowser = Platform.OS === 'android' ? requireOptionalNativeModule<{
+ getEphemeralBrowserPackageAsync?: () => Promise<string | null>;
+}>('ExpoWebBrowser') : null;
+const openAuthBrowser = createIsolatedAuthBrowser({
+ platform: Platform.OS,
+ isolatedBrowserPackage: async () => authBrowser?.getEphemeralBrowserPackageAsync?.() ?? null,
+ open: (url, redirect, options) => WebBrowser.openAuthSessionAsync(url, redirect, options),
+});
+
 export const profilePhotosEnabled = process.env.EXPO_PUBLIC_PROFILE_PHOTOS_ENABLED === 'true';
 export const authentication = createAuthController({
   auth: authClient?.auth ?? null,
   providers: configuredSignInProviders(process.env.EXPO_PUBLIC_AUTH_KAKAO_ENABLED, process.env.EXPO_PUBLIC_AUTH_NAVER_ENABLED),
   storage,
   profilePhotos: authClient && profilePhotosEnabled ? createProfilePhotoStore(authClient, Crypto.randomUUID) : undefined,
-  openBrowser: (url, redirect) => WebBrowser.openAuthSessionAsync(url, redirect),
+  openBrowser: openAuthBrowser,
   canChangeAccount: async () => {
     // Guest pages are inaccessible. Preserved legacy guest runs must never trap
     // a signed-out user before they can authenticate. No records are adopted.
