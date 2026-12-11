@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "src/features/achievements/BadgeImage.tsx",
+    "tests/components/badge-gallery.test.tsx",
+    "tests/web-withdrawal-page.test.mjs"
+  ],
+  "behavior": "preserved",
+  "decision": "2026-12-11 PR 처리 요청. PR126에서 확정한 원형 마스크·별도 회색 합성과 세 제공자 재인증 계약을 유지하고 원본 CI 실패4건의 오래된 검사 기대를 보완한다.",
+  "before": "웹 탈퇴 검사가 이전 OAuth 옵션을 기대하고 배지 검사가 마스크 컨테이너에서 회색 필터를 찾는다.",
+  "after": "웹 탈퇴의 실제 빌드 설정을 통한 재인증·조회/접수/본인확인 회귀를 유지하고 배지 마스크와 회색 아트워크, 획득 후 원복을 각각 검사한다.",
+  "invariants": [
+    "제품 화면·인증 방식·권한 범위와 탈퇴 접수/조회 보안 유지",
+    "미획득 배지 비활성·원형 마스크·회색 처리와 획득 배지 원본·이동 유지",
+    "전체 API·Android29/36 필수 검사를 생략하지 않음"
+  ],
+  "tests": [
+    {
+      "path": "tests/web-withdrawal-page.test.mjs",
+      "reason": "공통 OAuth 계약을 사용하는 실제 웹 빌드의 세 제공자 파라미터와 접수/콜백/조회/환불 선택 흐름"
+    },
+    {
+      "path": "tests/components/badge-gallery.test.tsx",
+      "reason": "미획득 마스크·회색 아트워크·비활성 및 획득 후 필터/마스크 제거와 이동"
+    }
+  ],
+  "visual": {
+    "status": "unchanged",
+    "reason": "화면 스타일은 보존하고 기존 내부 View에 안정적인 검사 ID만 추가한다."
+  },
+  "native": "ready PR 전체 Android29/36 및 API 검사를 수행한다. 실제 개인 계정 로그인과 폰 설치는 별도 범위다."
+}

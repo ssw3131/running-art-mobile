@@ -10,7 +10,7 @@ const page = new URL('../web/withdrawal/',import.meta.url);
 const html = await readFile(new URL('delete-account.html',page),'utf8');
 const script = await readFile(new URL('page.js',page),'utf8');
 const root = 'https://policy.example.invalid/delete-account';
-for (const [provider,params] of [['google',{prompt:'select_account'}],['kakao',{scope:'profile_nickname profile_image'}],['custom:naver',{}]]) {
+for (const [provider,params] of [['google',{prompt:'consent select_account'}],['kakao',{scope:'profile_nickname profile_image',prompt:'login'}],['custom:naver',{auth_type:'reauthenticate'}]]) {
 test(provider+' request, copy, OAuth return, paid choice and read-only result in a second browser', async t => {
   const folder = await mkdtemp(join(tmpdir(),'runpen-withdrawal-test-'));
   t.after(() => rm(folder,{recursive:true,force:true}));

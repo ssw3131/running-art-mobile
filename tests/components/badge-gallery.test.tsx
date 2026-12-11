@@ -22,9 +22,12 @@ beforeEach(()=>{mockParams={};mockData=data([]);mockPush.mockReset();mockRetry.m
 test('the entire gallery starts gray and disabled; earned badges alone navigate to their badge details',async()=>{
  const view=await render(<BadgeGalleryScreen/>);
  expect(screen.getByTestId('gallery-badge-heart')).toBeDisabled();expect(screen.getByTestId('gallery-badge-time-500')).toBeDisabled();
- expect(StyleSheet.flatten(screen.getByTestId('badge-image-heart').props.style).filter).toEqual([{grayscale:1}]);
+ expect(screen.getByTestId('badge-image-heart')).toHaveStyle({borderRadius:40,overflow:'hidden'});
+ expect(screen.getByTestId('badge-artwork-heart')).toHaveStyle({filter:[{grayscale:1}],opacity:.42});
  await fireEvent.press(screen.getByTestId('gallery-badge-heart'));expect(mockPush).not.toHaveBeenCalled();
  mockData=data([record('1')]);await view.rerender(<BadgeGalleryScreen/>);
+ expect(StyleSheet.flatten(screen.getByTestId('badge-artwork-heart').props.style).filter).toBeUndefined();
+ expect(StyleSheet.flatten(screen.getByTestId('badge-image-heart').props.style).overflow).toBeUndefined();
  expect(screen.getByTestId('gallery-badge-heart')).toBeEnabled();expect(screen.getByTestId('gallery-badge-star')).toBeDisabled();
  await fireEvent.press(screen.getByTestId('gallery-badge-heart'));expect(mockPush).toHaveBeenCalledWith({pathname:'/badge-detail',params:{id:'heart'}});
 });
