@@ -1,24 +1,51 @@
 import { useEffect, useState } from 'react';
-import { Animated, Easing, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Image } from 'expo-image';
+import { AccessibilityInfo, Animated, Easing, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/ui';
 import { useThemeColors } from '@/theme/ThemeProvider';
 
-export function GenerationLoadingModal({ visible, message = '코스 생성 요청을 준비하고 있어요.', onCancel }: { visible: boolean; message?: string; onCancel(): void }) {
-  const c = useThemeColors(), [progress] = useState(() => new Animated.Value(0)), [stride] = useState(() => new Animated.Value(0)), [trackWidth,setTrackWidth] = useState(268);
-  useEffect(() => {
-    if (!visible) return;
-    progress.setValue(0);
-    // Indeterminate activity, not an invented server completion percentage.
-    const animation = Animated.loop(Animated.timing(progress, { toValue: 1, duration: 7000, easing: Easing.inOut(Easing.ease), useNativeDriver: true }));
-    const running = Animated.loop(Animated.sequence([
-      Animated.timing(stride, { toValue: 1, duration: 380, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-      Animated.timing(stride, { toValue: 0, duration: 380, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-    ]));
-    stride.setValue(0);
-    animation.start(); running.start();
-    return () => { animation.stop(); running.stop(); };
+// Figma RunPen · 달리기 동작 (988:2846): poses 0…7, 65ms each, instant loop.
+const runnerPoses = [
+  require('../../../assets/generation/loading/runner-0.svg'),
+  require('../../../assets/generation/loading/runner-1.svg'),
+  require('../../../assets/generation/loading/runner-2.svg'),
+  require('../../../assets/generation/loading/runner-3.svg'),
+  require('../../../assets/generation/loading/runner-4.svg'),
+  require('../../../assets/generation/loading/runner-5.svg'),
+  require('../../../assets/generation/loading/runner-6.svg'),
+  require('../../../assets/generation/loading/runner-7.svg'),
+];
 
-  }, [visible, progress, stride]);
+function FigmaLoadingRunner({ animate }: { animate: boolean }) {
+  const [pose, setPose] = useState(0);
+  useEffect(() => {
+    if (!animate) return;
+    const timer = setInterval(() => setPose(value => (value + 1) % runnerPoses.length), 65);
+    return () => clearInterval(timer);
+  }, [animate]);
+  return <View testID="generation-running-character" accessible={false} style={{ width: 28.607, height: 31.618 }}>
+    {runnerPoses.map((source, index) => <Image key={index} testID={`generation-runner-pose-${index}`} source={source}
+      contentFit="contain" transition={0} accessible={false}
+      style={{ position: 'absolute', width: 28.607, height: 31.618, opacity: index === pose ? 1 : 0 }} />)}
+  </View>;
+}
+
+export function GenerationLoadingModal({ visible, message = '코스 생성 요청을 준비하고 있어요.', onCancel }: { visible: boolean; message?: string; onCancel(): void }) {
+  const c = useThemeColors(), [progress] = useState(() => new Animated.Value(0)), [reduceMotion, setReduceMotion] = useState(true), [trackWidth,setTrackWidth] = useState(268);
+  useEffect(() => {
+    let active = true;
+    void AccessibilityInfo.isReduceMotionEnabled().then(value => { if (active) setReduceMotion(value); });
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
+    return () => { active = false; subscription.remove(); };
+  }, []);
+  useEffect(() => {
+    progress.setValue(0);
+    if (!visible || reduceMotion) return;
+    // User-requested slower travel; this is activity, not server completion percentage.
+    const animation = Animated.loop(Animated.timing(progress, { toValue: 1, duration: 7000, easing: Easing.linear, useNativeDriver: true }));
+    animation.start();
+    return () => animation.stop();
+  }, [visible, progress, reduceMotion]);
   return <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
     <View style={styles.overlay}>
       <View accessibilityViewIsModal testID="generation-loading-modal" style={[styles.dialog, { backgroundColor: c.surface }]}>
@@ -28,20 +55,9 @@ export function GenerationLoadingModal({ visible, message = '코스 생성 요�
         </View>
         <View onLayout={e=>setTrackWidth(e.nativeEvent.layout.width)} accessible accessibilityRole="progressbar" accessibilityLabel={message} style={styles.progress}>
           <View style={styles.track} />
-          <Animated.View style={[styles.track, { right: undefined, width: 24, backgroundColor: '#fb5603', transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [0, Math.max(0,trackWidth-48)] }) }] }]} />
-          <Animated.View style={[styles.runner, { transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [0, Math.max(0,trackWidth-29)] }) }] }]}>
-            <View testID="generation-running-character" accessible={false} style={{width:29,height:32}}>
-              <View style={{position:'absolute',left:17,top:0,width:6,height:6,borderRadius:3,backgroundColor:c.action}} />
-              <View style={{position:'absolute',left:12,top:7,width:4,height:13,borderRadius:2,backgroundColor:c.action,transform:[{rotate:'25deg'}]}} />
-              {[false,true].map(back=><Animated.View key={`leg-${back}`} style={{position:'absolute',left:12,top:17,width:3,height:9,transformOrigin:'top center',transform:[{rotate:stride.interpolate({inputRange:[0,1],outputRange:back?['50deg','-50deg']:['-50deg','50deg']})}]}}>
-                <View style={{width:3,height:9,borderRadius:2,backgroundColor:c.action}} />
-                <View style={{position:'absolute',top:7,left:0,width:3,height:8,borderRadius:2,backgroundColor:c.action,transformOrigin:'top center',transform:[{rotate:'-45deg'}]}} />
-              </Animated.View>)}
-              {[false,true].map(back=><Animated.View key={`arm-${back}`} style={{position:'absolute',left:15,top:8,width:2.5,height:8,transformOrigin:'top center',transform:[{rotate:stride.interpolate({inputRange:[0,1],outputRange:back?['-60deg','50deg']:['50deg','-60deg']})}]}}>
-                <View style={{width:2.5,height:8,borderRadius:2,backgroundColor:c.action}} />
-                <View style={{position:'absolute',top:6,width:2.5,height:6,borderRadius:2,backgroundColor:c.action,transformOrigin:'top center',transform:[{rotate:'-75deg'}]}} />
-              </Animated.View>)}
-            </View>
+          <Animated.View style={[styles.track, { backgroundColor: '#fb5603', transformOrigin: 'left center', transform: [{ scaleX: progress }] }]} />
+          <Animated.View style={[styles.runner, { transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [0, Math.max(0,trackWidth * 324 / 356)] }) }] }]}>
+            <FigmaLoadingRunner key={`${visible}-${reduceMotion}`} animate={visible && !reduceMotion} />
           </Animated.View>
         </View>
         <AppText testID="generation-loading-message" accessibilityLiveRegion="polite" weight="bold" style={[styles.description,{color:c.muted}]}>{message}</AppText>

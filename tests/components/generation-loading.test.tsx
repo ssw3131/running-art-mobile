@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { GenerationLoadingModal } from '../../src/features/course-generation/GenerationLoadingModal';
 test('generation overlay blocks until finished or cancelled without inventing a percentage', async () => {
  const cancel = jest.fn();
@@ -29,4 +29,37 @@ test('loading uses actual processing events rather than a timed invented stage',
  expect(screen.getByRole('progressbar').props.accessibilityLabel).toBe('추천 코스 5개를 비교하고 있어요.');
  await view.rerender(<GenerationLoadingModal visible={false} onCancel={jest.fn()}/>);
  expect(screen.queryByTestId('generation-running-character')).toBeNull();
+});
+
+
+test('Figma poses advance every 65ms, loop and stop with reduced motion or hidden dialog', async () => {
+ const { AccessibilityInfo } = require('react-native');
+ jest.useFakeTimers();
+ const preference = jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+ let changed: (value: boolean) => void = () => {};
+ const remove = jest.fn();
+ const listener = jest.spyOn(AccessibilityInfo, 'addEventListener').mockImplementation((_name: unknown, callback: unknown) => {
+   changed = callback as (value: boolean) => void;
+   return { remove };
+ });
+ try {
+   const view = await render(<GenerationLoadingModal visible onCancel={jest.fn()} />);
+   expect(screen.getByTestId('generation-runner-pose-0')).toHaveStyle({opacity:1});
+   for (let pose = 1; pose < 8; pose++) {
+     await act(async () => { jest.advanceTimersByTime(65); });
+     expect(screen.getByTestId(`generation-runner-pose-${pose}`)).toHaveStyle({opacity:1});
+     expect(screen.getByTestId(`generation-runner-pose-${pose-1}`)).toHaveStyle({opacity:0});
+   }
+   await act(async () => { jest.advanceTimersByTime(65); });
+   expect(screen.getByTestId('generation-runner-pose-0')).toHaveStyle({opacity:1});
+   await act(async () => { changed(true); });
+   await act(async () => { jest.advanceTimersByTime(520); });
+   expect(screen.getByTestId('generation-runner-pose-0')).toHaveStyle({opacity:1});
+   await view.rerender(<GenerationLoadingModal visible={false} onCancel={jest.fn()} />);
+   expect(screen.queryByTestId('generation-running-character')).toBeNull();
+   await view.unmount();
+   expect(remove).toHaveBeenCalled();
+ } finally {
+   preference.mockRestore(); listener.mockRestore(); jest.useRealTimers();
+ }
 });

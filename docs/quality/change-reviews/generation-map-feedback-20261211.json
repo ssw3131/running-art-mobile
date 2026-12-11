@@ -15,12 +15,20 @@
     "tests/components/generation-loading.test.tsx",
     "tests/components/generation-map-feedback.test.tsx",
     "tests/nearby-minimum-score.test.mjs",
-    "src/features/courses/CourseDetailScreen.tsx"
+    "src/features/courses/CourseDetailScreen.tsx",
+    "assets/generation/loading/runner-0.svg",
+    "assets/generation/loading/runner-1.svg",
+    "assets/generation/loading/runner-2.svg",
+    "assets/generation/loading/runner-3.svg",
+    "assets/generation/loading/runner-4.svg",
+    "assets/generation/loading/runner-5.svg",
+    "assets/generation/loading/runner-6.svg",
+    "assets/generation/loading/runner-7.svg"
   ],
   "behavior": "changed",
   "decision": "사용자 첨부01~05 기준 지도 아이콘·스위치·실제 로딩과 추천5개 탐색을 수정하고 PR 및 폰 설치를 진행한다.",
   "before": "다크모드 지도 버튼 SVG 고정색과 전달되지 않는 tint, 스위치 SVG 표시 오차, 정지 이미지 수평이동과 고정 설명문구. 가까운 후보를 찾은 뒤 최종 추천이 부족해도 남은 주변 단계 탐색을 재개하지 않는다.",
-  "after": "지도 선택 아이콘 주황색, 눈·돋보기·현재 위치는 테마 본문색. 네이티브 스위치의 원 중심 일치. 팔다리 실제러닝 애니메이션과7초이동, 계산 콜백 메시지 표시. 최종 후보5개 미만일 때만 남은 주변 단계를 재개하고 최대80개 위치·방향 후보를 추가 평가한다.",
+  "after": "지도 선택 아이콘 주황색, 눈·돋보기·현재 위치는 테마 본문색. 네이티브 스위치의 원 중심 일치. 팔다리 실제러닝 애니메이션과7초이동, 계산 콜백 메시지 표시. 최종 후보5개 미만일 때만 남은 주변 단계를 재개하고 최대80개 위치·방향 후보를 추가 평가한다. 후속: 임시 View 러너 대신 피그마988:2846의 원본8자세를 각65ms/순서0→7→0으로 반복한다. 원본 진행선 채우기와 선형 가로 이동을 적용하되 사용자 요청대로 이동은7초를 유지한다. 동작 줄이기 설정에서는 정지 자세를 표시한다.",
   "invariants": [
     "품질50점/거리상한/보행 제약/중복80% 제한 유지. 동일 코스를복제해5개로 채우지 않음",
     "legacy v0.1/v0.2 비근접 계산 회귀와 기존5개 확보시 추가탐색 없음",
@@ -59,7 +67,7 @@
   ],
   "visual": {
     "status": "changed",
-    "reason": "SM-A600N에서 위치선택 주황/현재위치 흰색, 스위치 중심, 상세 눈 흰색 확인. 상세 돋보기 추가 보완 후 재빌드 중. 실제 생성은 횟수를 사용하지 않아 미검증. 개인 캡처는 공개 저장소에 올리지 않음.",
+    "reason": "피그마994:3218 및988:2846 디자인·스크린샷과 프로토타입 확인. 키프레임 데이터는 없고8개 자세의 AFTER_DELAY65ms/INSTANT 반복으로 구성됨을 확인. 원본 SVG8개를 다운로드하고38x42/viewBox·비어있지 않음 검증. 호출 위치28.607x31.618은 화면의 축소 인스턴스 크기. 원본 교체본 실기기 모션 검증은 후속.",
     "evidence": [
       "tests/components/generation-map-feedback.test.tsx",
       "tests/components/generation-loading.test.tsx",
