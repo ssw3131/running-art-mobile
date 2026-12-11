@@ -1,19 +1,51 @@
 import { useEffect, useState } from 'react';
-import { Animated, Easing, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
+import { AccessibilityInfo, Animated, Easing, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/ui';
 import { useThemeColors } from '@/theme/ThemeProvider';
 
-export function GenerationLoadingModal({ visible, onCancel }: { visible: boolean; onCancel(): void }) {
-  const c = useThemeColors(), [progress] = useState(() => new Animated.Value(0));
+// Figma RunPen · 달리기 동작 (988:2846): poses 0…7, 65ms each, instant loop.
+const runnerPoses = [
+  require('../../../assets/generation/loading/runner-0.svg'),
+  require('../../../assets/generation/loading/runner-1.svg'),
+  require('../../../assets/generation/loading/runner-2.svg'),
+  require('../../../assets/generation/loading/runner-3.svg'),
+  require('../../../assets/generation/loading/runner-4.svg'),
+  require('../../../assets/generation/loading/runner-5.svg'),
+  require('../../../assets/generation/loading/runner-6.svg'),
+  require('../../../assets/generation/loading/runner-7.svg'),
+];
+
+function FigmaLoadingRunner({ animate }: { animate: boolean }) {
+  const [pose, setPose] = useState(0);
   useEffect(() => {
-    if (!visible) return;
+    if (!animate) return;
+    const timer = setInterval(() => setPose(value => (value + 1) % runnerPoses.length), 65);
+    return () => clearInterval(timer);
+  }, [animate]);
+  return <View testID="generation-running-character" accessible={false} style={{ width: 28.607, height: 31.618 }}>
+    {runnerPoses.map((source, index) => <Image key={index} testID={`generation-runner-pose-${index}`} source={source}
+      contentFit="contain" transition={0} accessible={false}
+      style={{ position: 'absolute', width: 28.607, height: 31.618, opacity: index === pose ? 1 : 0 }} />)}
+  </View>;
+}
+
+export function GenerationLoadingModal({ visible, message = '코스 생성 요청을 준비하고 있어요.', onCancel }: { visible: boolean; message?: string; onCancel(): void }) {
+  const c = useThemeColors(), [progress] = useState(() => new Animated.Value(0)), [reduceMotion, setReduceMotion] = useState(true), [trackWidth,setTrackWidth] = useState(268);
+  useEffect(() => {
+    let active = true;
+    void AccessibilityInfo.isReduceMotionEnabled().then(value => { if (active) setReduceMotion(value); });
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
+    return () => { active = false; subscription.remove(); };
+  }, []);
+  useEffect(() => {
     progress.setValue(0);
-    // Indeterminate activity, not an invented server completion percentage.
-    const animation = Animated.loop(Animated.timing(progress, { toValue: 1, duration: 2400, easing: Easing.inOut(Easing.ease), useNativeDriver: true }));
+    if (!visible || reduceMotion) return;
+    // User-requested slower travel; this is activity, not server completion percentage.
+    const animation = Animated.loop(Animated.timing(progress, { toValue: 1, duration: 7000, easing: Easing.linear, useNativeDriver: true }));
     animation.start();
     return () => animation.stop();
-  }, [visible, progress]);
+  }, [visible, progress, reduceMotion]);
   return <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
     <View style={styles.overlay}>
       <View accessibilityViewIsModal testID="generation-loading-modal" style={[styles.dialog, { backgroundColor: c.surface }]}>
@@ -21,14 +53,14 @@ export function GenerationLoadingModal({ visible, onCancel }: { visible: boolean
           <AppText accessibilityRole="header" weight="bold" style={styles.title}>러닝아트를 그리고 있어요.</AppText>
           <AppText weight="bold" style={styles.subtitle}>잠시만 기다려 주세요.</AppText>
         </View>
-        <View accessible accessibilityRole="progressbar" accessibilityLabel="코스를 계산하고 있어요" style={styles.progress}>
+        <View onLayout={e=>setTrackWidth(e.nativeEvent.layout.width)} accessible accessibilityRole="progressbar" accessibilityLabel={message} style={styles.progress}>
           <View style={styles.track} />
-          <Animated.View style={[styles.track, { right: undefined, width: 24, backgroundColor: '#fb5603', transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [0, 219] }) }] }]} />
-          <Animated.View style={[styles.runner, { transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [0, 239] }) }] }]}>
-            <Image source={require('../../../assets/generation/loading-runner.svg')} accessible={false} style={{ width: 28.607, height: 31.618 }} />
+          <Animated.View style={[styles.track, { backgroundColor: '#fb5603', transformOrigin: 'left center', transform: [{ scaleX: progress }] }]} />
+          <Animated.View style={[styles.runner, { transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [0, Math.max(0,trackWidth * 324 / 356)] }) }] }]}>
+            <FigmaLoadingRunner key={`${visible}-${reduceMotion}`} animate={visible && !reduceMotion} />
           </Animated.View>
         </View>
-        <AppText weight="bold" style={styles.description}>{'서버에서 주변 도로를 확인하고 코스를\n계산하고 있어요.'}</AppText>
+        <AppText testID="generation-loading-message" accessibilityLiveRegion="polite" weight="bold" style={[styles.description,{color:c.muted}]}>{message}</AppText>
         <View style={{ paddingVertical: 10, width: '100%', alignItems: 'center' }}>
           <Pressable accessibilityRole="button" testID="cancel-route" onPress={onCancel} style={[styles.cancel,{backgroundColor:c.surface,borderColor:c.outline}]}>
             <AppText weight="bold" style={{ color: c.muted, fontSize: 14, textAlign: 'center' }}>취소</AppText>

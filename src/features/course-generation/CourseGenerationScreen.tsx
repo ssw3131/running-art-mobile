@@ -162,7 +162,7 @@ export default function CourseGenerationScreen() {
       accessibilityState={{ disabled: g.centerState.location.kind === 'loading', busy: g.centerState.location.kind === 'loading' }}
       disabled={g.centerState.location.kind === 'loading'} onPress={() => { Keyboard.dismiss(); g.locate(); }} style={styles.mapLocateTarget}>
       <View style={[styles.mapLocateButton, { backgroundColor: c.surface, borderColor: c.outline }]}>
-        {g.centerState.location.kind === 'loading' ? <ActivityIndicator size="small" color={c.text} /> : <GenerationIcon name="locate" />}
+        {g.centerState.location.kind === 'loading' ? <ActivityIndicator size="small" color={c.text} /> : <GenerationIcon name="locate" color={c.text} />}
       </View>
     </Pressable>}
     {g.dataset.synthetic && <View style={styles.mapNote}><AppText variant="caption">가상 도로 · 실제 길 아님</AppText></View>}
@@ -190,7 +190,7 @@ export default function CourseGenerationScreen() {
         </View>
         {map}
         {['denied', 'services-disabled', 'timeout', 'unavailable'].includes(g.centerState.location.kind) && <AppText variant="caption" accessibilityLiveRegion="polite" style={{ color: c.subtle }}>{locationMessage(g.centerState)}</AppText>}
-        {!g.dataset.synthetic && <Button variant="outline" testID="course-map-preview-select" label="지도에서 위치 선택" leading={<GenerationIcon name="mapPin" />} onPress={openLocationPicker}
+        {!g.dataset.synthetic && <Button variant="outline" testID="course-map-preview-select" label="지도에서 위치 선택" leading={<GenerationIcon name="mapPin" color={c.action} />} onPress={openLocationPicker}
           contentStyle={[styles.locationButton, { borderColor: c.subtle, backgroundColor: c.background === '#FFFFFF' ? '#FCFCFC' : c.surface }]}
           labelStyle={{ fontSize: 18, lineHeight: 27.6, color: c.background === '#FFFFFF' ? '#1E1E1E' : c.text }} />}
         <GenerationDistanceInput key={`distance-${auth.account?.id ?? 'guest'}`} value={g.targetKm} onChange={km => { g.changeSearch(); g.setTargetKm(km); }} />
@@ -222,7 +222,7 @@ export default function CourseGenerationScreen() {
     </ScrollView> : <RecommendationResults g={g} location={locationLabel(result?.origin ?? current.origin)}
       showTarget={showTarget} onTarget={setShowTarget} onEdit={() => {if(!result){g.reset();g.setTab('conditions');return;}Alert.alert('재설정 및 재생성하기','저장하지 않은 생성 코스는 삭제되고 코스 설정 페이지로 이동합니다.',[{text:'취소',style:'cancel'},{text:'확인',onPress:()=>{candidateDrafts.discardUnsaved(auth.account?.id??'guest');g.reset();g.setTab('conditions');}}]);}} onDetail={index => detail(false, index)}
       onMap={() => detail(false, g.selected, true)} onRun={() => detail(true)} onSave={()=>selectedSave.request()} saving={selectedSave.busy} status={busy ? null : status} />}
-    <GenerationLoadingModal visible={busy} onCancel={() => g.cancel()} />
+    <GenerationLoadingModal visible={busy} message={g.state.message} onCancel={() => g.cancel()} />
     {selectedSave.sheets}
     <GuestGenerationSheet visible={guestPrompt} onClose={()=>setGuestPrompt(false)} />
     <GenerationConfirmationSheet conditions={confirmation} location={confirmation ? locationLabel(confirmation.origin) : ''}

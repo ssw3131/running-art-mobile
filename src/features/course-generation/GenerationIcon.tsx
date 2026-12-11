@@ -40,7 +40,7 @@ export function GenerationIcon({ name, color }: { name: keyof typeof assets | ke
   const asset = assets[name as keyof typeof assets];
   // Figma's star/cat/fish layers have a mirrored parent; preserve the original SVG dimensions.
   return <View accessible={false} style={{ width: asset.width, height: asset.height }}>
-    <Image source={asset.source} contentFit="contain" accessible={false} style={{ width: asset.width, height: asset.height,
+    <Image testID={`generation-icon-${name}`} tintColor={color} source={asset.source} contentFit="contain" accessible={false} style={{ width: asset.width, height: asset.height,
       transform: ['star', 'cat', 'fish', 'dog', 'person', 'bone', 'turtle', 'icecream', 'strawberry', 'cloud', 'crown'].includes(name) ? [{ scaleX: -1 }] : undefined }} />
   </View>;
 }

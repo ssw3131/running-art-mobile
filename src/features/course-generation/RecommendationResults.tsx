@@ -29,7 +29,7 @@ export function RecommendationResults({ g, location, showTarget, onTarget, onEdi
           syntheticRoads={g.roads} routeOverlay={g.overlay} showTarget={showTarget} interactive={false} routeColors={{ route: '#FF5264', target: '#5197FE' }} />
         {!!candidates.length && g.selected>=0 && <Pressable testID="recommendation-map-open" accessibilityRole="button" accessibilityLabel="지도에서 코스 보기" onPress={onMap}
           style={[styles.mapOpen, { backgroundColor: c.surface, borderColor: c.outline }]}>
-          <Image source={require('../../../assets/generation/recommendations/search.svg')} style={{ width: 20, height: 20 }} contentFit="contain" accessible={false} />
+          <Image tintColor={c.text} source={require('../../../assets/generation/recommendations/search.svg')} style={{ width: 20, height: 20 }} contentFit="contain" accessible={false} />
         </Pressable>}
         <TargetVisibilityButton testID="generation-target-toggle" checked={showTarget} onChange={onTarget} style={{ position: 'absolute', left: 20, bottom: 18 }} />
       </View>
@@ -39,6 +39,7 @@ export function RecommendationResults({ g, location, showTarget, onTarget, onEdi
       <View testID={g.state.kind === 'done' ? 'calculation-done' : undefined} style={[styles.list, { backgroundColor: c.background }]}>
         <AppText weight="bold" style={{ fontSize: 18, lineHeight: 26 }}>추천 코스 {candidates.length}개</AppText>
         {!!explanation && <AppText testID="nearby-explanation" variant="caption">{explanation}</AppText>}
+        {!!candidates.length&&candidates.length<5&&<AppText testID="recommendation-shortfall" variant="caption" style={{color:c.muted}}>서로 다른 코스 5개를 탐색했지만, 현재 조건에서 유사도 기준을 만족한 코스는 {candidates.length}개예요. 위치·거리·모양을 바꾸면 더 찾을 수 있어요.</AppText>}
         {ranked.map(({ candidate, index }, rank) => <View key={index} style={[styles.card, { borderColor: g.selected === index ? c.action : c.divider, backgroundColor: c.surface }]}>
           <Pressable testID={`candidate-${index}`} accessibilityRole="button" accessibilityLabel={`유사도 ${similarityPercent(candidate.score.raw)}% · ${candidate.score.lengthKm.toFixed(2)} km · 예상 러닝 시간 약 ${estimatedRunningMinutes(candidate.score.lengthKm)}분`}
             accessibilityState={{ selected: g.selected === index }} onPress={() => g.setSelected(index)} style={[styles.selection, { flexWrap: fontScale >= 1.4 ? 'wrap' : 'nowrap' }]}>

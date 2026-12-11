@@ -48,3 +48,14 @@ test('real nearby search expands beyond a low-score 300m candidate and returns n
  const stages=events.filter(e=>e.phase==='nearby');assert.deepEqual(stages.map(e=>e.accessLimitM),[300,500,1000]);
  assert.match(stages[1].text,/300m 이내에서 유사도 기준.*500m/);
 });
+
+
+test('Seoul icecream expands a sparse three-course result to five distinct qualified real routes',()=>{
+ const input=JSON.parse(readFileSync('assets/route-lab/seoul.json'));
+ const options={...input.options,version:'0.2',mode:'free-loop',proximity:'nearby-v1',shape:'icecream',shapeVersion:'figma-20261024',targetKm:5,maxRouteKm:20,radiusKm:3};
+ const result=search(buildGraph(input.elements,input.origin,3000),options);
+ assert.equal(result.candidates.length,5);
+ assert.equal(new Set(result.candidates.map(c=>JSON.stringify(c.route))).size,5);
+ assert.ok(result.candidates.every(c=>c.score.raw>=50&&c.score.lengthKm<=20));
+ assert.deepEqual(result.proximity.stages,[300,500,1000]);
+});
