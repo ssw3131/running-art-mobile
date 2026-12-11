@@ -13,7 +13,7 @@ const large:typeof badgeImages={
 export function BadgeImage({id,size=80,earned=true,onLoad}:{id:string;size?:number;earned?:boolean;onLoad?():void}){
  const exported=size>=130&&large[id],scale=size/170;
  return <View testID={`badge-image-${id}`} style={{width:size,height:size,...(!earned?{borderRadius:size/2,overflow:'hidden' as const}:{})}}>
-  <View style={{width:size,height:size,...(!earned?{filter:[{grayscale:1}],opacity:.42}:{})}}>
+  <View testID={`badge-artwork-${id}`} style={{width:size,height:size,...(!earned?{filter:[{grayscale:1}],opacity:.42}:{})}}>
   <Image source={exported||badgeImages[id]} contentFit="contain" accessible={false} onLoad={onLoad} style={exported?{position:'absolute',width:190*scale,height:190*scale,left:-6*scale,top:-6*scale}:{width:size,height:size}}/>
   </View>
  </View>;
