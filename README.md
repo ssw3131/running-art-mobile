@@ -1,6 +1,6 @@
 # RunPen — Running Art Mobile
 
-**최신 설치파일 — 2026-11-22 preview217513425:** [기본 APK(신규 설치·A7·GitHub preview)](https://github.com/ssw3131/running-art-mobile/releases/download/v0.1.0-preview.20261122.217513425/runpen-preview-edc1114fd9f1-217513425.apk) · [호환 APK(기존 PC 서명·신형폰)](https://github.com/ssw3131/running-art-mobile/releases/download/v0.1.0-preview.20261122.217513425/runpen-preview-edc1114fd9f1-217513425-legacy.apk) · [릴리스·설치 안내](https://github.com/ssw3131/running-art-mobile/releases/tag/v0.1.0-preview.20261122.217513425). GitHub 로그인·PC·Metro 없이 다운로드/실행하며 온라인 기능에는 인터넷이 필요합니다. 기존 앱을 삭제하지 말고 같은 서명의 파일로 업데이트하세요. 최신 통합 소스edc1114의 파일 검증·공개 다운로드를 확인했고 이번 새 APK의 폰 재설치는 하지 않았습니다. [검증 범위](docs/quality/latest-apk-release-20261122.md). 아래 날짜별 기록의 과거 다운로드 링크와 구분합니다.
+**최신 설치파일 — 2026-12-11 preview219157019:** [APK 다운로드(신규 설치·기존 GitHub 서명)](https://github.com/ssw3131/running-art-mobile/releases/download/v0.1.0-preview.20261211.219157019/runpen-preview-93f4761adcd6-219157019.apk) · [릴리스·설치 안내](https://github.com/ssw3131/running-art-mobile/releases/tag/v0.1.0-preview.20261211.219157019). PR #126·#127을 병합한 main93f4761의 독립 실행 APK입니다. GitHub 로그인·PC·Metro 없이 다운로드/실행하며 온라인 기능에는 인터넷이 필요합니다. 이번에는 기본 GitHub 서명만 제공하며 PC 호환 서명(legacy) 앱에는 업데이트할 수 없습니다. 기존 앱을 삭제하지 마세요. 필수 CI·빌드·서명/패키지·공개 다운로드 해시를 확인했고 이번 APK의 실제 휴대폰 설치는 수행하지 않았습니다. [검증 범위](docs/quality/latest-apk-release-20261211.md). 아래 날짜별 기록의 과거 다운로드 링크와 구분합니다.
 
 **처음 참여하는 분:** [설치·사용 안내 — 개발 / PC 화면 확인 / 폰 검증](docs/development/project-usage.md). 목적별 준비물·설치 명령·APK 받는 법을 먼저 확인하세요.
 

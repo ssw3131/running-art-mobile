@@ -1,8 +1,12 @@
 # 현재 상태와 인수인계
 
-## 2026-12-11 PR126·127 통합 검증
+## 2026-12-11 PR126·127 병합·설치 APK 공개 완료
 
-PR126의 OAuth·배지 회귀 검사4건을 보완하고 전체 필수 검사48768669425(Android29 9·36 17단계, 네 화면 차이0)를 통과해 main89e108a에 병합했다. main48777388833 게이트도 통과했다. 앞선 상세 진입 UI 계층 실패는 원본·진단을 보존하고 원인 미확정으로 남겼다. PR127에 최신 main을 통합해 전체 검증을 진행한다. 사용자 후속 요청으로 두 PR 완료 후 최종 main 설치 APK를 빌드해 GitHub 릴리스에 올릴 예정이다. [실행 기록](../history/executed-plans/2026-12-11-pr126-127-integration.md).
+PR126의 OAuth·배지 회귀 검사4건을 보완하고 #126·#127을 순서대로 squash 병합했다. 두 PR의 fast/API/Android29(9단계)/36(17단계)/verification-gate 및 main 검사를 통과했고 네 화면 차이0·자료 보존/정리를 확인했다. 최종 제품 소스는 main93f4761이다. 앞선 PR126 상세 진입 UI 계층 실패는 최종 전체 실행에서 미재현이며 근본 원인은 미확정으로 보존한다.
+
+사용자 후속 요청으로 [preview219157019](https://github.com/ssw3131/running-art-mobile/releases/tag/v0.1.0-preview.20261211.219157019)를 빌드·공개했다. [APK 직접 다운로드](https://github.com/ssw3131/running-art-mobile/releases/download/v0.1.0-preview.20261211.219157019/runpen-preview-93f4761adcd6-219157019.apk), ARM64/ARMv7·OpenGL·Metro 없는 독립 실행, 기본 GitHub 서명이다. 빌드·서명/패키지 검사와 자산4개의 로그인 없는 전체 다운로드 HTTP200·크기/SHA256 일치를 확인했다. PC 호환 서명(legacy) 키가 없어 해당 APK는 제공하지 않으며 기존 PC 서명 앱에는 업데이트할 수 없다. 기존 앱을 삭제하지 않는다. 이번 APK의 실제 휴대폰 설치·개인 계정 로그인·야외 GPS·추가 운영 배포·Play 게시 없음. 아래 과거 미병합/전체 CI 대기 문구는 당시 이력이며 이번 완료 범위는 이 절을 우선한다.
+
+[실행 기록](../history/executed-plans/2026-12-11-pr126-127-integration.md) · [APK·서명·다운로드 검증](../quality/latest-apk-release-20261211.md). 일회성 업로드 브랜치와 완료 fix 로컬 브랜치는 정리했고 원본 CI/배포 파일은 .cache/pr-integration에 보존했다. 마무리 문서 PR/main 검사·해당 작업 브랜치 정리 결과는 그 PR 본문을 따른다.
 
 ## 2026-12-11 지도·생성 로딩·추천 탐색 후속
 
