@@ -57,6 +57,24 @@
       "attempt": 1,
       "category": "test-contract",
       "evidence": "PR126 fast-1 artifact16467956147 원본: web-withdrawal-page.test.mjs의 세 제공자 OAuth 옵션 기대3건과 badge-gallery.test.tsx의 회색 필터 위치1건 불일치. PR126 최신 재인증·원형 마스크 계약과 대조하여 검사를 보완. docs/history/executed-plans/2026-12-11-pr126-127-integration.md."
+    },
+    {
+      "runId": 48750351532,
+      "attempt": 1,
+      "category": "environment",
+      "evidence": "Android36 job149864535250: org.jetbrains.kotlin.jvm.gradle.plugin2.1.20.jar의 Maven Central HEAD HTTP429로 repository disabled 및 releaseRuntimeClasspath 해석 실패. 앱 컴파일/에뮬레이터 전 단계. 성공한 fast/API 유지, Android36 작업만 1회 재실행. docs/history/executed-plans/2026-12-11-pr126-127-integration.md."
+    },
+    {
+      "runId": 48750351532,
+      "attempt": 2,
+      "category": "unclassified",
+      "evidence": "Android36 job149882652773: 실제7단계 통과 후 후보2 상세 탭/s2a-detail-top에서 No fresh UI hierarchy(20표본×3). 원본 artifact16511350043의 PNG는 추천 목록, MainActivity 전면·Active Window Id=-1·수집 로그 앱 FATAL/ANR 없음·cleanup 통과. 원인 미확정, 동일 소스 Android36 실패 작업만 진단 재실행. docs/history/executed-plans/2026-12-11-pr126-127-integration.md."
+    },
+    {
+      "runId": 48750351532,
+      "attempt": 3,
+      "category": "unclassified",
+      "evidence": "Android36 job149897744702 동일 s2a-detail-top에서 반복. artifact16511865642 sha256 ba51d36b9497570045018092a52b67060e97f4f3db1c52f622896643ef03cc5e. 전체 재실행 중단, main 생성 대조군48764058103 및 실패 스레드 진단 수집으로 분리. 실행 기록2026-12-11-pr126-127-integration.md."
     }
   ],
   "postMergeReviews": [

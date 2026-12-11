@@ -574,6 +574,12 @@ except Exception as error:
         # Keep the transition before bounded hierarchy retries; 800 noisy OS
         # lines can cover less than the failed capture's own readiness window.
         ('failure-logcat.txt', ('logcat', '-d', '-t', '4000', '-v', 'threadtime')),
+        # A foreground window without an accessibility root can be a blocked
+        # app thread. Keep its native/Java backtrace before force-stop destroys
+        # that evidence; this runs only after failure on the isolated emulator.
+        ('failure-app-threads.txt', ('shell',
+            f'pid=$(pidof {q.APP}); test -n "$pid" && debuggerd -b "$pid"')),
+        ('failure-input.txt', ('shell', 'dumpsys', 'input')),
     ]:
         try:
             (q.OUT / filename).write_bytes(q.adb(*command))
