@@ -66,5 +66,5 @@
       "docs/history/executed-plans/2026-12-11-generation-map-feedback.md"
     ]
   },
-  "native": "SM-A600N 최종9cb682a/version219131344 설치 Success·실행 확인. 기존 UID/최초 설치 시각 유지. 서버 QA e2160a0 배포·health200·비인증401 확인. 운영 전환은 자동 승인 검토 거절 후 별도 사용자 승인 대기. 에뮬레이터 미실행."
+  "native": "SM-A600N 최종9cb682a/version219131344 설치 Success·실행 확인. 기존 UID/최초 설치 시각 유지. 서버 QA e2160a0 배포·health200·비인증401 확인. 사용자 명시 승인 후 운영 트래픽100%를 five1211-e2160a0에 적용, Ready 및 운영 health200/ok:true 확인. 에뮬레이터 미실행."
 }
