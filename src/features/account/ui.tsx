@@ -7,9 +7,9 @@ import type { Account } from '@/modules/auth/controller';
 import { useProfilePhoto } from './use-profile-photo';
 import { colors as light, darkColors, fonts } from '@/theme/tokens';
 
-export const lightAccountColors = { background: light.background, surface: light.surface, text: light.text, muted: light.muted, border: light.divider, accent: light.action, onAccent: light.onAction, danger: light.danger };
+export const lightAccountColors = { background: light.background, surface: light.surface, text: light.text, muted: light.muted, border: light.divider, accent: light.action, onAccent: light.onAction, danger: light.danger, allowanceSurface: light.allowanceSurface, allowanceInset: light.allowanceInset, allowanceText: light.allowanceText, allowanceHeading: light.allowanceHeading, allowanceValue: light.action };
 export type AccountColors = { [K in keyof typeof lightAccountColors]: string };
-const dark: AccountColors = { background: darkColors.background, surface: darkColors.surface, text: darkColors.text, muted: darkColors.muted, border: darkColors.divider, accent: darkColors.action, onAccent: darkColors.onAction, danger: darkColors.danger };
+const dark: AccountColors = { background: darkColors.background, surface: darkColors.surface, text: darkColors.text, muted: darkColors.muted, border: darkColors.divider, accent: darkColors.action, onAccent: darkColors.onAction, danger: darkColors.danger, allowanceSurface: darkColors.allowanceSurface, allowanceInset: darkColors.allowanceInset, allowanceText: darkColors.allowanceText, allowanceHeading: darkColors.allowanceHeading, allowanceValue: darkColors.selected };
 export function useAccountColors(theme: AccountPreferences['theme']) {
   const system = useColorScheme(); return (theme === 'system' ? system : theme) === 'dark' ? dark : lightAccountColors;
 }

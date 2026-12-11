@@ -1,3 +1,5 @@
+import { ThemeProvider } from '../../src/theme/ThemeProvider';
+import { colors, darkColors } from '../../src/theme/tokens';
 import { AppAlert as Alert } from '../../src/components/ui/app-alert';
 jest.mock('../../src/features/course-generation/GenerationIcon',()=>({GenerationIcon:({name,color}:any)=>require('react').createElement(require('react-native').View,{testID:'icon-'+name,color})}));
 jest.mock('../../src/modules/image-contour/picker',()=>({pickContourImage:jest.fn()}));
@@ -327,4 +329,13 @@ test('selected recommendation saves only after consent and keeps its original ca
  await fireEvent.press(screen.getByTestId('save-allowance-confirm'));await waitFor(()=>expect(mockSave).toHaveBeenCalledTimes(1));
  const {courseFromCalculation}=require('../../src/features/route-lab/saved-course');
  expect(mockSave.mock.lastCall[0]).toEqual(courseFromCalculation(mockG.completed,1));expect(mockG.start).not.toHaveBeenCalled();
+});
+
+test('selected shape follows live theme changes and only the current shape stays highlighted',async()=>{
+ await render(<ThemeProvider palette={colors}><CourseGenerationScreen/></ThemeProvider>);
+ expect(screen.getByTestId('shape-heart')).toHaveStyle({backgroundColor:'#FFF0E8'});
+ mockG.shape='star';await screen.rerender(<ThemeProvider palette={darkColors}><CourseGenerationScreen/></ThemeProvider>);
+ expect(screen.getByTestId('shape-heart')).toHaveStyle({backgroundColor:darkColors.surface});
+ expect(screen.getByTestId('shape-star')).toHaveStyle({backgroundColor:darkColors.selectedSurface});
+ expect(screen.getByTestId('shape-star').props.accessibilityState.selected).toBe(true);
 });

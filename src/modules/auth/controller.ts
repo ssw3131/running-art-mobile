@@ -207,7 +207,7 @@ export function createAuthController(deps: {
           if (callback) await callback;
           if (!state.account) update({ message: '로그인을 취소했습니다.' });
         }
-      } catch { update({ message: SIGN_IN_ERROR }); }
+      } catch (error) { update({ message: error instanceof StorageError ? error.message : SIGN_IN_ERROR }); }
       finally {
         if (callback) await callback;
         try { await clearPending(); } catch { update({ message: '로그인 저장소를 정리하지 못했습니다. 앱을 다시 열어 주세요.' }); }

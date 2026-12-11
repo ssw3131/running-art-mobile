@@ -62,7 +62,7 @@
     "typescript": "~6.0.3"
   },
   "scripts": {
-    "postinstall": "node scripts/patch-expo-location.cjs",
+    "postinstall": "node scripts/patch-expo-location.cjs && node scripts/patch-expo-web-browser.cjs",
     "start": "expo start --dev-client",
     "start:performance": "expo start --dev-client --no-dev --minify",
     "android": "expo run:android",
@@ -95,7 +95,7 @@
     "test:road-deploy": "node --test tests/road-deployment.test.mjs",
     "test": "node --test tests/*.test.mjs",
     "doctor": "npx --yes expo-doctor",
-    "preprebuild:android": "node scripts/patch-expo-location.cjs",
+    "preprebuild:android": "node scripts/patch-expo-location.cjs && node scripts/patch-expo-web-browser.cjs",
     "prebuild:android": "expo prebuild --platform android --no-clean",
     "export:android": "expo export --platform android",
     "test:components": "jest --runInBand --no-watchman",
@@ -117,7 +117,8 @@
     "autolinking": {
       "android": {
         "buildFromSource": [
-          "expo-location"
+          "expo-location",
+          "expo-web-browser"
         ]
       }
     }

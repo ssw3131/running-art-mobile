@@ -1,3 +1,5 @@
+import { ThemeProvider } from '../../src/theme/ThemeProvider';
+import { colors, darkColors } from '../../src/theme/tokens';
 jest.mock('../../src/features/map/location-use',()=>({requestLocationUse:async()=>true}));
 import React from 'react';
 import { fireEvent,render,screen,waitFor } from '@testing-library/react-native';
@@ -5,6 +7,7 @@ import AccountScreen from '../../src/features/account/AccountScreen';
 import AccountWithdrawScreen from '../../src/app/account-withdraw';
 import { defaultAccountPreferences } from '../../src/modules/account/model';
 const mockSave=jest.fn(),mockSet=jest.fn(),mockPush=jest.fn(),mockReadPermission=jest.fn(),mockRequestPermission=jest.fn(),mockSignOut=jest.fn();
+let mockTheme: 'system'|'light'|'dark'='system';
 const mockWithdrawal={ready:true,pending:false},mockSync={};
 jest.mock('expo-router',()=>({Stack:{Screen:()=>null},router:{push:(...a:any[])=>mockPush(...a)},useFocusEffect:(fn:any)=>require('react').useEffect(fn,[fn])}));
 jest.mock('expo-location',()=>({getForegroundPermissionsAsync:(...a:any[])=>mockReadPermission(...a),requestForegroundPermissionsAsync:(...a:any[])=>mockRequestPermission(...a)}));
@@ -12,13 +15,13 @@ jest.mock('../../src/features/auth/use-auth',()=>({useAuth:()=>({ready:true,busy
 jest.mock('../../src/modules/auth/runtime',()=>({authentication:{getSnapshot:()=>({account:{id:'owner'}}),signOut:()=>mockSignOut()}}));
 jest.mock('../../src/modules/sync/runtime',()=>({personalSync:{subscribe:()=>()=>{},getSnapshot:()=>mockSync}}));
 jest.mock('../../src/modules/account/withdrawal-runtime',()=>({accountWithdrawal:{subscribe:()=>()=>{},getSnapshot:()=>mockWithdrawal}}));
-jest.mock('../../src/features/account/use-account',()=>({useAccountData:()=>({ready:true,preferences:require('../../src/modules/account/model').defaultAccountPreferences,setPreferences:mockSet,statistics:{distanceM:12345,activeMs:7200000,finishedCourses:3}})}));
+jest.mock('../../src/features/account/use-account',()=>({useAccountData:()=>({ready:true,preferences:{...require('../../src/modules/account/model').defaultAccountPreferences,theme:mockTheme},setPreferences:mockSet,statistics:{distanceM:12345,activeMs:7200000,finishedCourses:3}})}));
 jest.mock('../../src/features/account/ui',()=>({...jest.requireActual('../../src/features/account/ui'),ProfileAvatar:()=>null}));
 jest.mock('../../src/features/membership/use-membership',()=>({useMembership:()=>({owner:'owner',status:'complete'})}));
 jest.mock('../../src/features/achievements/use-achievements',()=>({useAchievements:()=>({data:{badges:[],awards:[]}})}));
 jest.mock('../../src/features/usage/use-usage',()=>({useUsage:()=>({data:{generation:{total:105,used:10},save:{total:15,used:6}}})}));
 jest.mock('../../src/modules/storage/database',()=>({getStorage:async()=>({account:{savePreferences:(...a:any[])=>mockSave(...a)}})}));
-beforeEach(()=>{jest.clearAllMocks();mockReadPermission.mockResolvedValue({granted:false,canAskAgain:true});mockRequestPermission.mockResolvedValue({granted:false});mockSave.mockImplementation(async value=>value);});
+beforeEach(()=>{mockTheme='system';jest.clearAllMocks();mockReadPermission.mockResolvedValue({granted:false,canAskAgain:true});mockRequestPermission.mockResolvedValue({granted:false});mockSave.mockImplementation(async value=>value);});
 test('withdrawal explains the start, cooldown and expiry of the free allowance', async () => {
   await render(<AccountWithdrawScreen />);
   const notice = screen.getByTestId('withdraw-usage-retention');
@@ -80,3 +83,14 @@ test('body weight is opt-in, validates input before a write, and can be cleared 
   await render(<AccountScreen/>);
   expect(screen.getByTestId('account-theme-icon').props.tintColor).toBeUndefined();
  });
+
+test('remaining allowance changes its own palette with account preferences and preserves actual counts',async()=>{
+ mockTheme='light';await render(<ThemeProvider palette={colors}><AccountScreen/></ThemeProvider>);
+ expect(screen.getByTestId('account-allowance')).toHaveStyle({backgroundColor:'#FEF2EC'});
+ mockTheme='dark';await screen.rerender(<ThemeProvider palette={darkColors}><AccountScreen/></ThemeProvider>);
+ expect(screen.getByTestId('account-allowance')).toHaveStyle({backgroundColor:darkColors.allowanceSurface});
+ expect(screen.getByText('남은 이용 횟수')).toHaveStyle({color:darkColors.allowanceHeading});
+ expect(screen.getByText(/95회/)).toHaveStyle({color:darkColors.selected});
+ expect(screen.getByText(/9회/)).toBeVisible();
+ expect(mockSave).not.toHaveBeenCalled();
+});

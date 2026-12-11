@@ -61,17 +61,17 @@ def signup_membership(q, launch):
     q.seek('signup-nickname')
     tree = q.capture('membership-pending')
     assert q.find(tree, 'tab-home') is None
-    q.seek('로그아웃')
+    q.seek('signup-switch-account')
     assert q.find(q.capture('membership-not-consented'), 'signup-complete').get('enabled') == 'false'
     q.seek('signup-read-terms'); q.tap('signup-read-terms'); q.capture('membership-terms')
     q.tap('닫기')
     verify_public_policy(q, 'signup', 'terms', 'RunPen 이용약관')
     verify_public_policy(q, 'signup', 'privacy', 'RunPen 개인정보처리방침')
     verify_public_policy(q, 'signup', 'location', 'RunPen 위치정보 이용약관')
-    q.seek('로그아웃')
+    q.seek('signup-switch-account')
     assert q.find(q.capture('membership-read-is-not-consent'), 'signup-complete').get('enabled') == 'false'
     q.seek('signup-consent-terms'); q.tap('signup-consent-terms')
-    q.seek('로그아웃')
+    q.seek('signup-switch-account')
     assert q.find(q.capture('membership-one-consent'), 'signup-complete').get('enabled') == 'false'
     q.seek('signup-consent-privacy'); q.tap('signup-consent-privacy')
     q.seek('signup-complete', allow_disabled=True)

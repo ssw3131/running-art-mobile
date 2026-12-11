@@ -11,3 +11,11 @@ test('generation overlay blocks until finished or cancelled without inventing a 
  await screen.rerender(<GenerationLoadingModal visible={false} onCancel={cancel} />);
  expect(screen.queryByTestId('generation-loading-modal')).toBeNull();
 });
+
+test('dark loading dialog does not leave a white cancel button',async()=>{
+ const {ThemeProvider}=require('../../src/theme/ThemeProvider');
+ const {darkColors}=require('../../src/theme/tokens');
+ await render(<ThemeProvider palette={darkColors}><GenerationLoadingModal visible onCancel={jest.fn()}/></ThemeProvider>);
+ expect(screen.getByTestId('cancel-route')).toHaveStyle({backgroundColor:darkColors.surface,borderColor:darkColors.outline});
+ expect(screen.getByText('취소')).toHaveStyle({color:darkColors.muted});
+});

@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "src/app/service-guide.tsx",
+    "src/app/service-info.tsx",
+    "src/features/account/AccountScreen.tsx",
+    "src/features/account/ui.tsx",
+    "src/features/achievements/BadgeGalleryScreen.tsx",
+    "src/features/achievements/BadgeImage.tsx",
+    "src/features/course-generation/CourseGenerationScreen.tsx",
+    "src/features/course-generation/GenerationLoadingModal.tsx",
+    "src/features/service/HomeBadges.tsx",
+    "src/features/support/ServiceGuideArt.tsx",
+    "src/theme/tokens.ts",
+    "tests/components/account-figma.test.tsx",
+    "tests/components/course-generation.test.tsx",
+    "tests/components/generation-loading.test.tsx",
+    "tests/components/dark-surfaces.test.tsx",
+    "tests/theme-contrast.test.mjs"
+  ],
+  "behavior": "changed",
+  "decision": "사용자 첨부5개 다크모드 화면의 밝게 남은 카드 배경·글자색을 역할별 테마 색상으로 조정한다. 화이트 모드 색상과 기존 기능을 유지한다.",
+  "before": "선택 도형·이용 횟수·추천 뱃지·지원 소개·이용 방법 등에 라이트 전용 색상이 고정돼 어두운 화면에서 밝은 카드가 튄다. 미획득 뱃지 원본 모서리도 불투명하다.",
+  "after": "테마를 바꾸면 배경과 글자·선택 강조가 함께 바뀌며 미획득 뱃지의 합성 영역은 원형 안으로 제한된다.",
+  "invariants": [
+    "화이트 모드의 기존 컬러·글자·버튼 연결·선택 동작·이용 횟수·계정 설정 저장 규칙은 유지한다.",
+    "지도/일러스트/뱃지 원본 이미지와 공유 내보내기, 저장 자료·인증·서버·권한·키는 수정하지 않는다."
+  ],
+  "tests": [
+    {
+      "path": "tests/components/dark-surfaces.test.tsx",
+      "reason": "실제 카드/안내 컴포넌트의 실시간 테마 전환과 배경·본문 대비 및 버튼 연결·뱃지 마스크를 검사한다."
+    },
+    {
+      "path": "tests/theme-contrast.test.mjs",
+      "reason": "신규 다크 본문/배경13쌍의 대비 하한4.5를 검증한다."
+    },
+    {
+      "path": "tests/components/account-figma.test.tsx",
+      "reason": "계정 테마가 이용 횟수 카드·강조 숫자에 반영되며 실제 횟수와 설정 저장 규칙이 유지됨을 확인한다."
+    },
+    {
+      "path": "tests/components/course-generation.test.tsx",
+      "reason": "다크모드에서 선택한 도형만 강조하며 라이트 모드 원래 배경을 유지한다."
+    },
+    {
+      "path": "tests/components/generation-loading.test.tsx",
+      "reason": "다크모드 취소 버튼에 흰 바탕이 남지 않는지 확인한다."
+    }
+  ],
+  "visual": {
+    "status": "changed",
+    "reason": "첨부5개 원본과 고정색 위치를 대조하고 컴포넌트 색·상태를 검증했다. 실제 네이티브 픽셀 비교는 후속이므로 draft PR로 구분한다.",
+    "evidence": [
+      "사용자 Screenshot_20261210-113454/113507/113551/113516/113447_RunPen 첨부와 해당 화면 소스의 고정색을 대조했다. 개인 화면은 공개 업로드하지 않는다.",
+      "tests/components/dark-surfaces.test.tsx에서 실제 렌더된 스타일의 어두운 배경과 텍스트 대비, 라이트 복귀를 검증했다.",
+      "docs/history/executed-plans/2026-12-10-dark-mode-surfaces.md에 원본 이미지 알파 확인과 실기기 합성·픽셀 검증 미완료를 구분했다."
+    ]
+  },
+  "native": "실제 Android 다크/라이트 화면과 미획득 뱃지 원형 합성, 작은 화면/큰 글씨 및 전체 필수 Android 검사는 후속이다. 이 변경을 폰에 설치하거나 main에 반영하지 않았다."
+}
