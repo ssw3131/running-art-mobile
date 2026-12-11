@@ -156,7 +156,7 @@ export default function CourseDetailScreen() {
             <TargetVisibilityButton testID="course-target-toggle" checked={showTarget} onChange={setShowTarget} style={{position:'absolute',left:20,bottom:18}} />
             <Pressable testID="course-map-open" accessibilityRole="button" accessibilityLabel="지도에서 코스 보기" onPress={openMap}
               style={{position:'absolute',right:24,bottom:18,width:46,height:46,borderRadius:23,borderWidth:1,borderColor:c.outline,backgroundColor:c.surface,alignItems:'center',justifyContent:'center'}}>
-              <Image source={require('../../../assets/generation/recommendations/search.svg')} style={{width:20,height:20}} contentFit="contain" accessible={false}/>
+              <Image tintColor={c.text} source={require('../../../assets/generation/recommendations/search.svg')} style={{width:20,height:20}} contentFit="contain" accessible={false}/>
             </Pressable>
           </View>
         </View>
