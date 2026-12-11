@@ -63,6 +63,12 @@
       "attempt": 1,
       "category": "environment",
       "evidence": "Android36 job149864535250: org.jetbrains.kotlin.jvm.gradle.plugin2.1.20.jar의 Maven Central HEAD HTTP429로 repository disabled 및 releaseRuntimeClasspath 해석 실패. 앱 컴파일/에뮬레이터 전 단계. 성공한 fast/API 유지, Android36 작업만 1회 재실행. docs/history/executed-plans/2026-12-11-pr126-127-integration.md."
+    },
+    {
+      "runId": 48750351532,
+      "attempt": 2,
+      "category": "unclassified",
+      "evidence": "Android36 job149882652773: 실제7단계 통과 후 후보2 상세 탭/s2a-detail-top에서 No fresh UI hierarchy(20표본×3). 원본 artifact16511350043의 PNG는 추천 목록, MainActivity 전면·Active Window Id=-1·수집 로그 앱 FATAL/ANR 없음·cleanup 통과. 원인 미확정, 동일 소스 Android36 실패 작업만 진단 재실행. docs/history/executed-plans/2026-12-11-pr126-127-integration.md."
     }
   ],
   "postMergeReviews": [
