@@ -1,19 +1,24 @@
 import { useEffect, useState } from 'react';
 import { Animated, Easing, Modal, Pressable, StyleSheet, View } from 'react-native';
-import { Image } from 'expo-image';
 import { AppText } from '@/components/ui';
 import { useThemeColors } from '@/theme/ThemeProvider';
 
-export function GenerationLoadingModal({ visible, onCancel }: { visible: boolean; onCancel(): void }) {
-  const c = useThemeColors(), [progress] = useState(() => new Animated.Value(0));
+export function GenerationLoadingModal({ visible, message = '코스 생성 요청을 준비하고 있어요.', onCancel }: { visible: boolean; message?: string; onCancel(): void }) {
+  const c = useThemeColors(), [progress] = useState(() => new Animated.Value(0)), [stride] = useState(() => new Animated.Value(0)), [trackWidth,setTrackWidth] = useState(268);
   useEffect(() => {
     if (!visible) return;
     progress.setValue(0);
     // Indeterminate activity, not an invented server completion percentage.
-    const animation = Animated.loop(Animated.timing(progress, { toValue: 1, duration: 2400, easing: Easing.inOut(Easing.ease), useNativeDriver: true }));
-    animation.start();
-    return () => animation.stop();
-  }, [visible, progress]);
+    const animation = Animated.loop(Animated.timing(progress, { toValue: 1, duration: 7000, easing: Easing.inOut(Easing.ease), useNativeDriver: true }));
+    const running = Animated.loop(Animated.sequence([
+      Animated.timing(stride, { toValue: 1, duration: 380, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+      Animated.timing(stride, { toValue: 0, duration: 380, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+    ]));
+    stride.setValue(0);
+    animation.start(); running.start();
+    return () => { animation.stop(); running.stop(); };
+
+  }, [visible, progress, stride]);
   return <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
     <View style={styles.overlay}>
       <View accessibilityViewIsModal testID="generation-loading-modal" style={[styles.dialog, { backgroundColor: c.surface }]}>
@@ -21,14 +26,25 @@ export function GenerationLoadingModal({ visible, onCancel }: { visible: boolean
           <AppText accessibilityRole="header" weight="bold" style={styles.title}>러닝아트를 그리고 있어요.</AppText>
           <AppText weight="bold" style={styles.subtitle}>잠시만 기다려 주세요.</AppText>
         </View>
-        <View accessible accessibilityRole="progressbar" accessibilityLabel="코스를 계산하고 있어요" style={styles.progress}>
+        <View onLayout={e=>setTrackWidth(e.nativeEvent.layout.width)} accessible accessibilityRole="progressbar" accessibilityLabel={message} style={styles.progress}>
           <View style={styles.track} />
-          <Animated.View style={[styles.track, { right: undefined, width: 24, backgroundColor: '#fb5603', transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [0, 219] }) }] }]} />
-          <Animated.View style={[styles.runner, { transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [0, 239] }) }] }]}>
-            <Image source={require('../../../assets/generation/loading-runner.svg')} accessible={false} style={{ width: 28.607, height: 31.618 }} />
+          <Animated.View style={[styles.track, { right: undefined, width: 24, backgroundColor: '#fb5603', transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [0, Math.max(0,trackWidth-48)] }) }] }]} />
+          <Animated.View style={[styles.runner, { transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [0, Math.max(0,trackWidth-29)] }) }] }]}>
+            <View testID="generation-running-character" accessible={false} style={{width:29,height:32}}>
+              <View style={{position:'absolute',left:17,top:0,width:6,height:6,borderRadius:3,backgroundColor:c.action}} />
+              <View style={{position:'absolute',left:12,top:7,width:4,height:13,borderRadius:2,backgroundColor:c.action,transform:[{rotate:'25deg'}]}} />
+              {[false,true].map(back=><Animated.View key={`leg-${back}`} style={{position:'absolute',left:12,top:17,width:3,height:9,transformOrigin:'top center',transform:[{rotate:stride.interpolate({inputRange:[0,1],outputRange:back?['50deg','-50deg']:['-50deg','50deg']})}]}}>
+                <View style={{width:3,height:9,borderRadius:2,backgroundColor:c.action}} />
+                <View style={{position:'absolute',top:7,left:0,width:3,height:8,borderRadius:2,backgroundColor:c.action,transformOrigin:'top center',transform:[{rotate:'-45deg'}]}} />
+              </Animated.View>)}
+              {[false,true].map(back=><Animated.View key={`arm-${back}`} style={{position:'absolute',left:15,top:8,width:2.5,height:8,transformOrigin:'top center',transform:[{rotate:stride.interpolate({inputRange:[0,1],outputRange:back?['-60deg','50deg']:['50deg','-60deg']})}]}}>
+                <View style={{width:2.5,height:8,borderRadius:2,backgroundColor:c.action}} />
+                <View style={{position:'absolute',top:6,width:2.5,height:6,borderRadius:2,backgroundColor:c.action,transformOrigin:'top center',transform:[{rotate:'-75deg'}]}} />
+              </Animated.View>)}
+            </View>
           </Animated.View>
         </View>
-        <AppText weight="bold" style={styles.description}>{'서버에서 주변 도로를 확인하고 코스를\n계산하고 있어요.'}</AppText>
+        <AppText testID="generation-loading-message" accessibilityLiveRegion="polite" weight="bold" style={[styles.description,{color:c.muted}]}>{message}</AppText>
         <View style={{ paddingVertical: 10, width: '100%', alignItems: 'center' }}>
           <Pressable accessibilityRole="button" testID="cancel-route" onPress={onCancel} style={[styles.cancel,{backgroundColor:c.surface,borderColor:c.outline}]}>
             <AppText weight="bold" style={{ color: c.muted, fontSize: 14, textAlign: 'center' }}>취소</AppText>

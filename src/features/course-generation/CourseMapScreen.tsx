@@ -56,7 +56,7 @@ export default function CourseMapScreen() {
       <Pressable testID="course-map-locate" accessibilityRole="button" accessibilityLabel="현재 위치" disabled={locating} accessibilityState={{ disabled: locating, busy: locating }}
         onPress={() => void locate()} style={{ position: 'absolute', left: 23, bottom: 116, width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
         <View style={{ width: 46, height: 46, borderRadius: 23, borderWidth: 1, borderColor: c.outline, backgroundColor: c.surface, justifyContent: 'center', alignItems: 'center' }}>
-          {locating ? <ActivityIndicator color={c.text} /> : <Image source={require('../../../assets/generation/recommendations/locate.svg')} style={{ width: 16, height: 16 }} accessible={false} contentFit="contain" />}
+          {locating ? <ActivityIndicator color={c.text} /> : <Image tintColor={c.text} source={require('../../../assets/generation/recommendations/locate.svg')} style={{ width: 16, height: 16 }} accessible={false} contentFit="contain" />}
         </View>
       </Pressable>
       <TargetVisibilityButton testID="course-map-target-toggle" checked={showTarget} onChange={setShowTarget} style={{ position: 'absolute', left: 23, bottom: 54 }} />

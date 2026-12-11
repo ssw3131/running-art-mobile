@@ -339,3 +339,12 @@ test('selected shape follows live theme changes and only the current shape stays
  expect(screen.getByTestId('shape-star')).toHaveStyle({backgroundColor:darkColors.selectedSurface});
  expect(screen.getByTestId('shape-star').props.accessibilityState.selected).toBe(true);
 });
+
+test('dark map selection uses orange and running overlay reflects current calculation message',async()=>{
+ mockG.dataset={...mockG.dataset,synthetic:false};
+ const view=await render(<ThemeProvider palette={darkColors}><CourseGenerationScreen/></ThemeProvider>);
+ expect(screen.getByTestId('icon-mapPin').props.color).toBe(darkColors.action);
+ mockG.state={kind:'running',message:'다른 위치의 추천 코스를 찾고 있어요.'};
+ await view.rerender(<ThemeProvider palette={darkColors}><CourseGenerationScreen/></ThemeProvider>);
+ expect(screen.getByTestId('generation-loading-message')).toHaveTextContent('다른 위치의 추천 코스를 찾고 있어요.');
+});

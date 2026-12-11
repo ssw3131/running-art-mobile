@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "src/components/ui/Icon.tsx",
+    "src/features/course-generation/CourseGenerationScreen.tsx",
+    "src/features/course-generation/CourseMapScreen.tsx",
+    "src/features/course-generation/GenerationIcon.tsx",
+    "src/features/course-generation/GenerationLoadingModal.tsx",
+    "src/features/course-generation/RecommendationResults.tsx",
+    "src/features/course-generation/TargetVisibilityButton.tsx",
+    "src/modules/route-engine/engine.ts",
+    "src/modules/route-engine/nearby-policy.ts",
+    "src/modules/route-engine/nearby.ts",
+    "tests/components/course-generation.test.tsx",
+    "tests/components/generation-loading.test.tsx",
+    "tests/components/generation-map-feedback.test.tsx",
+    "tests/nearby-minimum-score.test.mjs"
+  ],
+  "behavior": "changed",
+  "decision": "사용자 첨부01~05 기준 지도 아이콘·스위치·실제 로딩과 추천5개 탐색을 수정하고 PR 및 폰 설치를 진행한다.",
+  "before": "다크모드 지도 버튼 SVG 고정색과 전달되지 않는 tint, 스위치 SVG 표시 오차, 정지 이미지 수평이동과 고정 설명문구. 가까운 후보를 찾은 뒤 최종 추천이 부족해도 남은 주변 단계 탐색을 재개하지 않는다.",
+  "after": "지도 선택 아이콘 주황색, 눈·돋보기·현재 위치는 테마 본문색. 네이티브 스위치의 원 중심 일치. 팔다리 실제러닝 애니메이션과7초이동, 계산 콜백 메시지 표시. 최종 후보5개 미만일 때만 남은 주변 단계를 재개하고 최대80개 위치·방향 후보를 추가 평가한다.",
+  "invariants": [
+    "품질50점/거리상한/보행 제약/중복80% 제한 유지. 동일 코스를복제해5개로 채우지 않음",
+    "legacy v0.1/v0.2 비근접 계산 회귀와 기존5개 확보시 추가탐색 없음",
+    "로딩 가짜완료율/시간별가짜단계 없음, 취소 시 기존 계산 취소 유지",
+    "앱 ID/서명/사용자자료와 기존 SNS수정 유지, main병합 없음"
+  ],
+  "tests": [
+    {
+      "path": "tests/components/generation-map-feedback.test.tsx",
+      "reason": "테마 아이콘 on/off색 전달과 스위치 기하 중심/범위 검사"
+    },
+    {
+      "path": "tests/components/generation-loading.test.tsx",
+      "reason": "실제 메시지 이벤트 갱신·캐릭터 표시·취소/종료 회귀"
+    },
+    {
+      "path": "tests/components/course-generation.test.tsx",
+      "reason": "지도 선택 주황 강조와 계산 메시지 실제 화면 연결"
+    },
+    {
+      "path": "tests/nearby-minimum-score.test.mjs",
+      "reason": "서울 아이스크림5km 기존3개에서 서로 다른 유효5개로 증가,50점/20km기준 유지"
+    },
+    {
+      "path": "tests/route-engine-regression.test.mjs",
+      "reason": "보존된 v0.2 계산과 수치 회귀"
+    },
+    {
+      "path": "tests/nearby-stream.test.mjs",
+      "reason": "서버 실제 단계 스트림 처리 유지"
+    },
+    {
+      "path": "tests/route-compute-package.test.mjs",
+      "reason": "서버 패키지에 공통 엔진 포함 검증"
+    }
+  ],
+  "visual": {
+    "status": "changed",
+    "reason": "첨부5개 화면의 누락색·중심·정지이미지를 대조. 실기기 확인 예정이며 공개 저장소에 개인 캡처를 올리지 않음.",
+    "evidence": [
+      "tests/components/generation-map-feedback.test.tsx",
+      "tests/components/generation-loading.test.tsx",
+      "docs/history/executed-plans/2026-12-11-generation-map-feedback.md"
+    ]
+  },
+  "native": "휴대폰용 APK 빌드/SM-A600N 설치와 화면 확인 진행. 에뮬레이터 검사 미실행. 추천 탐색 개선은 계산서버 배포도 필요."
+}

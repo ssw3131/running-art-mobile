@@ -19,3 +19,14 @@ test('dark loading dialog does not leave a white cancel button',async()=>{
  expect(screen.getByTestId('cancel-route')).toHaveStyle({backgroundColor:darkColors.surface,borderColor:darkColors.outline});
  expect(screen.getByText('취소')).toHaveStyle({color:darkColors.muted});
 });
+
+test('loading uses actual processing events rather than a timed invented stage',async()=>{
+ const view=await render(<GenerationLoadingModal visible message="주변 도로를 확인하고 있어요." onCancel={jest.fn()}/>);
+ expect(screen.getByTestId('generation-loading-message')).toHaveTextContent('주변 도로를 확인하고 있어요.');
+ expect(screen.getByTestId('generation-running-character')).toBeVisible();
+ await view.rerender(<GenerationLoadingModal visible message="추천 코스 5개를 비교하고 있어요." onCancel={jest.fn()}/>);
+ expect(screen.getByTestId('generation-loading-message')).toHaveTextContent('추천 코스 5개를 비교하고 있어요.');
+ expect(screen.getByRole('progressbar').props.accessibilityLabel).toBe('추천 코스 5개를 비교하고 있어요.');
+ await view.rerender(<GenerationLoadingModal visible={false} onCancel={jest.fn()}/>);
+ expect(screen.queryByTestId('generation-running-character')).toBeNull();
+});

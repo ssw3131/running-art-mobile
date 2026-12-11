@@ -5,7 +5,7 @@ import type { Point, Origin, Tags, OsmElement, GraphNode, GraphEdge, Graph, Sear
 
 import { walkingFieldSteps, joinFromField, WalkingError, type WalkingField } from './walking.ts';
 import { selectNearby } from './nearby.ts';
-import { MIN_RECOMMENDATION_SCORE } from './nearby-policy.ts';
+import { MIN_RECOMMENDATION_SCORE, RECOMMENDATION_LIMIT } from './nearby-policy.ts';
 import { SERVICE_SHAPES, serviceTemplate } from './service-shapes.ts';
 import { FIGMA_SHAPE_VERSION, figmaTemplate } from './figma-contours.ts';
 
@@ -656,11 +656,13 @@ function *searchSteps(graph: Graph,options: SearchOptions,progress: ProgressCall
   // Evaluate an independent nearby pool. The legacy global search and its
   // refinement seeds remain untouched, including when a local placement matches.
   const nearbyCandidates:EvaluatedCandidate[]=[];
-  if(options.proximity==='nearby-v1'&&walking){
-    const localKeys=new Set<string>();
+  const localKeys=new Set<string>();
+  function *routeNearby(minimum:number):Steps<void>{
+    if(!walking)return;
     for(const limit of [300,500,1000]){
+      if(stages.includes(limit))continue;
       const previous=stages.at(-1);stages.push(limit);
-      progress({phase:'nearby',accessLimitM:limit,text:previous?`${previous}m 이내에서 유사도 기준을 만족하는 코스를 찾지 못해 ${limit}m까지 넓히고 있어요.`:`출발지에서 합류 ${limit}m 이내인 코스를 찾고 있어요.`});
+      progress({phase:'nearby',accessLimitM:limit,text:previous?minimum>1?`추천 코스 5개를 찾기 위해 합류 ${limit}m 범위도 살펴보고 있어요.`:`${previous}m 이내에서 유사도 기준을 만족하는 코스를 찾지 못해 ${limit}m까지 넓히고 있어요.`:`출발지에서 합류 ${limit}m 이내인 코스를 찾고 있어요.`});
       const local:Placement[]=[],stageKeys=new Set<string>();
       const originPoints=[walking.source.point,...walking.graph.nodes.filter(n=>walking!.costs[n.id]<=limit&&n.turn).filter((_,i)=>i%Math.max(1,Math.floor(walking!.graph.nodes.length/100))===0).slice(0,24)];
       for(const anchor of originPoints)for(let deg=0;deg<360;deg+=15){
@@ -675,9 +677,10 @@ function *searchSteps(graph: Graph,options: SearchOptions,progress: ProgressCall
       }
       local.sort((a,b)=>a.error-b.error);
       for(const p of local.slice(0,40)){yield;localKeys.add(placementKey(p));routed++;const c=yield* evaluate(p);localResults.set(placementKey(p),c);if(c)nearbyCandidates.push(c);}
-      if(nearbyCandidates.some(c=>c.score.raw>=MIN_RECOMMENDATION_SCORE&&(joinFromField(walking!,c.ids)?.distanceM??Infinity)<=limit))break;
+      if(minimum===1?nearbyCandidates.some(c=>c.score.raw>=MIN_RECOMMENDATION_SCORE&&(joinFromField(walking!,c.ids)?.distanceM??Infinity)<=limit):selectNearby([...candidates,...nearbyCandidates],walking,stages,overlap).selected.length>=minimum)break;
     }
   }
+  if(options.proximity==='nearby-v1')yield* routeNearby(1);
   if(options.proximity==='nearby-v1')progress({phase:'comparison',text:'가까운 후보와 모양이 더 닮은 후보를 비교하고 있어요.'});
   // Always retain the complete v0.1 pool; added exploration cannot lower the best evaluated score.
   yield* routeBatch(shortlist,'기본 경로 탐색');
@@ -720,6 +723,17 @@ function *searchSteps(graph: Graph,options: SearchOptions,progress: ProgressCall
     yield* routeBatch((yield* variants(seeds,[0.88,0.94,1,1.06,1.12],moves,[-5,0,5])).slice(0,140),'크기·위치 추가 탐색');
     const winners=diverse([...candidates].sort((a,b)=>b.score.raw-a.score.raw),8);
     yield* routeBatch((yield* variants(winners,[0.98,1,1.02],[[0,0],[-30,0],[30,0],[0,-30],[0,30]],[-2.5,0,2.5])).slice(0,80),'우수 후보 미세 조정');
+    if(options.proximity==='nearby-v1'&&selectNearby([...candidates,...nearbyCandidates],walking,stages,overlap).selected.length<RECOMMENDATION_LIMIT){
+      yield* routeNearby(RECOMMENDATION_LIMIT);
+      if(selectNearby([...candidates,...nearbyCandidates],walking,stages,overlap).selected.length<RECOMMENDATION_LIMIT){
+      progress({phase:'refine',text:'추천 코스 5개를 찾기 위해 다른 위치와 방향을 살펴보고 있어요.'});
+      const more=diverse(yield* variants(seeds,[0.85,1,1.15],[[0,0],[-300,0],[300,0],[0,-300],[0,300],[-600,0],[600,0],[0,-600],[0,600]],[-30,-15,0,15,30]),80);
+      for(let offset=0;offset<more.length;offset+=16){
+        yield* routeBatch(more.slice(offset,offset+16),'추가 추천 코스 탐색');
+        if(selectNearby([...candidates,...nearbyCandidates],walking,stages,overlap).selected.length>=RECOMMENDATION_LIMIT)break;
+      }
+      }
+    }
   }
   const nearby=options.proximity==='nearby-v1'?selectNearby([...candidates,...nearbyCandidates],walking,stages,overlap):null;
   const selected=nearby?.selected??uniqueCandidates(candidates);
