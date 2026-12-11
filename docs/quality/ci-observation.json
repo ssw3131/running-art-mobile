@@ -57,6 +57,12 @@
       "attempt": 1,
       "category": "test-contract",
       "evidence": "PR126 fast-1 artifact16467956147 원본: web-withdrawal-page.test.mjs의 세 제공자 OAuth 옵션 기대3건과 badge-gallery.test.tsx의 회색 필터 위치1건 불일치. PR126 최신 재인증·원형 마스크 계약과 대조하여 검사를 보완. docs/history/executed-plans/2026-12-11-pr126-127-integration.md."
+    },
+    {
+      "runId": 48750351532,
+      "attempt": 1,
+      "category": "environment",
+      "evidence": "Android36 job149864535250: org.jetbrains.kotlin.jvm.gradle.plugin2.1.20.jar의 Maven Central HEAD HTTP429로 repository disabled 및 releaseRuntimeClasspath 해석 실패. 앱 컴파일/에뮬레이터 전 단계. 성공한 fast/API 유지, Android36 작업만 1회 재실행. docs/history/executed-plans/2026-12-11-pr126-127-integration.md."
     }
   ],
   "postMergeReviews": [
