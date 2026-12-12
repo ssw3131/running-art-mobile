@@ -8,8 +8,14 @@ name: S0 five tabs and menu return
     timeout: 30000
 - tapOn:
     id: tab-courses
-- assertVisible:
+- extendedWaitUntil:
+    visible:
+      id: map-transfer-settings
+    timeout: 15000
+- assertNotVisible:
     id: course-map-preview-open
+- assertNotVisible:
+    id: route-locate
 - tapOn:
     id: tab-run
 - assertVisible:

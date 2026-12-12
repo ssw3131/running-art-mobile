@@ -359,6 +359,39 @@ def callback():
     q.seek('shape-star')
     assert q.find(q.capture('draft-after-callback'), 'shape-star').get('selected') == 'true'
 
+def authorize_service_map():
+    """Exercise the new centered consent flow on the isolated service fixture."""
+    assert q.SERIAL.startswith('emulator-') and q.OWNER, 'Disposable emulator only'
+    launch('courses')
+
+    def wait_for(*keys):
+        deadline = time.monotonic() + 40
+        while time.monotonic() < deadline:
+            tree = q.capture('service-map-consent')
+            for key in keys:
+                node = q.find(tree, key)
+                if node is not None and node.get('enabled') == 'true':
+                    return key
+            time.sleep(.3)
+        raise AssertionError('Missing consent step: ' + str(keys))
+
+    wait_for('map-transfer-settings')
+    tree = q.capture('service-map-before-consent')
+    assert q.find(tree, 'course-map-preview-open') is None and q.find(tree, 'route-locate') is None
+    q.tap('map-transfer-settings')
+    wait_for('map-transfer-grant')
+    q.tap('map-transfer-grant')
+    # The server may already hold the location decision in a repeated diagnostic.
+    if wait_for('course-map-preview-open', 'map-transfer-settings') == 'map-transfer-settings':
+        q.tap('map-transfer-settings')
+        if wait_for('course-map-preview-open', 'location-use-accept') == 'location-use-accept':
+            q.tap('location-use-accept')
+    wait_for('course-map-preview-open')
+    wait_for('route-locate')
+    q.capture('service-map-both-consents')
+    q.tap('tab-home')
+
+
 def maestro_navigation():
     run([maestro, '--device', args.serial, 'test', '--format', 'junit', '--output', q.OUT / 'maestro.xml',
          '--test-output-dir', q.OUT / 'maestro', ROOT / '.maestro/s0-navigation.yaml'],
@@ -516,6 +549,8 @@ try:
             previous_images = set(q.OUT.glob('*.png'))
             started = time.monotonic()
             try:
+                if scenario == 'S0-02-draft' or (scenario == 'S2a-02-accessibility' and report['mode'] in DIAGNOSTIC_MODES):
+                    authorize_service_map()
                 print(f'{attempt}: {scenario}', flush=True); action(); step['status'] = 'passed'
                 step['screenshots'] = sorted(p.name for p in set(q.OUT.glob('*.png')) - previous_images if p.name != 'current.png')
                 if report['mode'] in DIAGNOSTIC_MODES:
