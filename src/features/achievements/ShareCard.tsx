@@ -36,7 +36,7 @@ export function ShareCard({ content, format, canvasRef, onReady, onError }: Prop
     </View>
     <View style={{position:'absolute',left:px(portrait?158:220),top:px(portrait?39:18),width:px(portrait?59:76),height:px(portrait?35.603:45.862),alignItems:'center'}}>
       <Image source={require('../../../assets/achievements/brand-runner.png')} onDisplay={() => ready('runner')} onError={fail} contentFit="contain" style={{width:px(portrait?46:58),height:px(portrait?20.65:26.59)}}/>
-      <Image source={require('../../../assets/achievements/brand-name.png')} onDisplay={() => ready('brand')} onError={fail} contentFit="contain" style={{width:px(portrait?59:76),height:px(portrait?14.96:19.27)}}/>
+      <Image source={require('../../../assets/achievements/brand-name.png')} onDisplay={() => ready('brand')} onError={fail} contentFit="cover" contentPosition="bottom" style={{width:px(portrait?59:76),height:px(portrait?14.96:19.27)}}/>
     </View>
     {content.pathUri ? <Image testID="share-course-outline" source={{uri:content.pathUri}} onDisplay={()=>ready('path')} onError={fail} contentFit="contain"
       style={{position:'absolute',left:px(portrait?23:38),top:px(portrait?130:93),width:px(portrait?185:205.44),height:px(portrait?142.612:158.368)}}/>

@@ -77,3 +77,10 @@ test('capture stays locked until course outline and actual badge pixels display'
  expect(ready).not.toHaveBeenCalled();await fireEvent(outline,'display');expect(ready).not.toHaveBeenCalled();
  await fireEvent(badge,'display');expect(ready).toHaveBeenCalledTimes(1);
 });
+
+
+test('brand wordmark uses the original Figma bottom-aligned cover crop',async()=>{
+ await render(<ShareCard content={content} format="square" canvasRef={null} onReady={jest.fn()} onError={jest.fn()}/>);
+ const brand=screen.getAllByTestId('card-image').find(image=>image.props.source===require('../../assets/achievements/brand-name.png'))!;
+ expect(brand.props.contentFit).toBe('cover');expect(brand.props.contentPosition).toBe('bottom');
+});

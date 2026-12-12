@@ -116,3 +116,15 @@ test('hiding nickname or date invalidates the previous PNG and never requests a 
  expect(screen.getByTestId('card-share')).toBeDisabled();
  expect(mockMap).not.toHaveBeenCalled(); expect(mockAddress).not.toHaveBeenCalled();
 });
+
+
+test('dark sharing keeps the save icon visible, clips circular SNS art and clears the system navigation area',async()=>{
+ const {ThemeProvider}=require('../../src/theme/ThemeProvider');const {darkColors}=require('../../src/theme/tokens');
+ const area=require('react-native-safe-area-context');const spy=jest.spyOn(area,'useSafeAreaInsets').mockReturnValue({top:24,bottom:48,left:0,right:0});
+ try{
+  await render(<ThemeProvider palette={darkColors}><RunCardScreen/></ThemeProvider>);
+  expect(screen.getByTestId('share-platform-art-save').props.tintColor).toBe(darkColors.text);
+  for(const platform of ['instagram','story'])expect(screen.getByTestId(`share-platform-icon-${platform}`)).toHaveStyle({borderRadius:12,overflow:'hidden'});
+  expect(screen.getByTestId('run-card-content').props.contentContainerStyle.paddingBottom).toBe(64);
+ }finally{spy.mockRestore();}
+});
