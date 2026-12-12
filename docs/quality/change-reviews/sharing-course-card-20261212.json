@@ -36,11 +36,11 @@
   ],
   "visual": {
     "status": "changed",
-    "reason": "피그마5화면 고정밀 문맥·스크린샷 및 체크박스 상호작용 확인. 실기기 확인 예정.",
+    "reason": "피그마5화면과 실제 SM-A600N의 코스 윤곽·이번 첫 완주 뱃지·3열수치·로고·원형SNS/다크 저장 아이콘·표시 숨김을 확인. 개인화된 화면은 로컬에만 보관.",
     "evidence": [
       "docs/history/executed-plans/2026-12-12-sharing-course-card.md",
       "assets/achievements/sharing-20261212/README.md"
     ]
   },
-  "native": "APK 빌드와 SM-A600N 자료 유지 업데이트 예정."
+  "native": "앱81ecc0a/219250712, APK48988334636·빠른CI48988338821 성공. 기존서명/내용 유지. USB 단절 후 재연결해 설치된APK 전체SHA가 준비본과 동일함 확인. 실제2비율 PNG 생성·크기 검사 후 폴더선택창 진입/취소·미리보기 유지. SNS 실제 전송·외부저장 없음. main 미병합·에뮬레이터 미실행."
 }
