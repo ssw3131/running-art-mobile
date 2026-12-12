@@ -9,7 +9,7 @@ let mockOwner = 'owner';
 jest.mock('expo-router', () => ({ Stack: { Screen: () => null }, useLocalSearchParams: () => ({ id: 'record' }), useFocusEffect: (effect: any) => require('react').useEffect(effect, [effect]) }));
 jest.mock('../../src/features/auth/use-auth', () => ({ useAuth: () => ({ account: { id: mockOwner, name: '러너' } }) }));
 jest.mock('../../src/modules/auth/runtime', () => ({ authentication: { getSnapshot: () => ({ account: { id: mockOwner } }) } }));
-jest.mock('../../src/features/achievements/use-run-result', () => ({ useCardRun: () => ({ data:{ status:'completed', startedAt:0, activeMs:60000, distanceM:100 }, error:'', retry:jest.fn() }), useRunResult: () => ({ data: { run: { status: 'completed', startedAt: 0, activeMs: 60000, distanceM: 100 }, course: null, points: [] }, error: '', retry: jest.fn() }) }));
+jest.mock('../../src/features/achievements/use-run-result', () => ({ useCardRun: () => ({ data:{ status:'completed', startedAt:0, activeMs:60000, distanceM:100 }, error:'', retry:jest.fn() }), useRunResult: () => ({ data: { run: { status: 'completed', startedAt: 0, activeMs: 60000, distanceM: 100 }, course: null, points: [],achievements:{badges:[]} }, error: '', retry: jest.fn() }) }));
 jest.mock('../../src/features/achievements/use-share-map',()=>({useShareMap:(...args: unknown[])=>mockMap.apply(null,args as [])}));
 jest.mock('../../src/features/course-generation/use-point-address',()=>({usePointAddress:mockAddress}));
 jest.mock('../../src/features/account/use-profile-photo',()=>({useProfilePhoto:()=>null}));
@@ -115,4 +115,16 @@ test('hiding nickname or date invalidates the previous PNG and never requests a 
  expect(screen.queryByTestId('card-png-preview')).toBeNull();
  expect(screen.getByTestId('card-share')).toBeDisabled();
  expect(mockMap).not.toHaveBeenCalled(); expect(mockAddress).not.toHaveBeenCalled();
+});
+
+
+test('dark sharing keeps the save icon visible, clips circular SNS art and clears the system navigation area',async()=>{
+ const {ThemeProvider}=require('../../src/theme/ThemeProvider');const {darkColors}=require('../../src/theme/tokens');
+ const area=require('react-native-safe-area-context');const spy=jest.spyOn(area,'useSafeAreaInsets').mockReturnValue({top:24,bottom:48,left:0,right:0});
+ try{
+  await render(<ThemeProvider palette={darkColors}><RunCardScreen/></ThemeProvider>);
+  expect(screen.getByTestId('share-platform-art-save').props.tintColor).toBe(darkColors.text);
+  for(const platform of ['instagram','story'])expect(screen.getByTestId(`share-platform-icon-${platform}`)).toHaveStyle({borderRadius:12,overflow:'hidden'});
+  expect(screen.getByTestId('run-card-content').props.contentContainerStyle.paddingBottom).toBe(64);
+ }finally{spy.mockRestore();}
 });

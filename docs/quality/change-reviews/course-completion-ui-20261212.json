@@ -1,0 +1,121 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "src/app/run-result.tsx",
+    "src/app/run-simulation.tsx",
+    "src/features/achievements/CompletionBadge.tsx",
+    "src/features/course-generation/CourseGenerationScreen.tsx",
+    "src/features/course-generation/GenerationDistanceInput.tsx",
+    "src/features/course-generation/GenerationLoadingModal.tsx",
+    "src/features/course-generation/model.ts",
+    "src/features/course-generation/use-course-generation.ts",
+    "src/features/courses/CourseDetailScreen.tsx",
+    "src/features/map/MapTransferControl.tsx",
+    "src/features/route-lab/saved-course.ts",
+    "src/features/route-lab/session.ts",
+    "src/features/running/CompletedDetail.tsx",
+    "src/features/running/RunScreen.tsx",
+    "src/features/running/RunningControls.tsx",
+    "src/modules/courses/model.ts",
+    "src/modules/map/MapSurface.tsx",
+    "src/modules/map/types.ts",
+    "tests/archive-usage.test.mjs",
+    "tests/components/achievements.test.tsx",
+    "tests/components/course-generation.test.tsx",
+    "tests/components/generation-distance.test.tsx",
+    "tests/components/run-recording-refresh.test.tsx",
+    "tests/custom-drawing.test.mjs",
+    "assets/achievements/custom-completion/drawing.png",
+    "assets/achievements/custom-completion/image.png",
+    "src/features/account/AccountScreen.tsx",
+    "src/features/achievements/BadgeImage.tsx",
+    "src/components/ui/Icon.tsx",
+    "assets/account/figma-20261212/theme.svg",
+    "assets/account/figma-20261212/refunds.svg",
+    "assets/account/figma-20261212/account.svg",
+    "tests/components/account-figma.test.tsx",
+    "tests/components/badge-gallery.test.tsx",
+    "tests/components/dark-surfaces.test.tsx",
+    "tests/components/generation-map-feedback.test.tsx",
+    "tests/components/generation-loading.test.tsx",
+    ".maestro/s0-navigation.yaml",
+    "scripts/qa/android.py",
+    "scripts/qa/service_s56.py",
+    "scripts/qa/course_generation.py"
+  ],
+  "behavior": "changed",
+  "decision": "사용자 요청7항목에 따라 지도 중앙 동의·빈 결과 미차감 안내·완주 일러스트2종·연속 슬라이더·러닝 설정 진한 아이콘·완주 저장 및 결과 로딩을 적용한다.",
+  "before": "동의 버튼이 지도 밖에 작게 노출되고 빈 결과에도 삭제 경고 표시. 사용자 도형 출처 미구분 및 거친 윤곽 표시. 정수 변경마다 손잡이 스냅, 러닝 설정 회색 아이콘과 저장 대기 무표시.",
+  "after": "지도 중앙 명시적 안내와 버튼, 빈 추천만 미차감 안내. 신규 사용자 도형의 drawing/image 출처를 스냅샷에 보존하고 확정한 비뱃지 일러스트로 완주/상세 표시. 손잡이 연속 이동/정수 콜백 중복 억제/가로 제스처 확보, 진한 설정 아이콘. 실제 러닝·시뮬레이션 저장 및 결과 조회 동안 기존8자세 러너 표시. 후속: 획득 뱃지도 원형 클리핑하고 스위치 좌우3dp 대칭·세로 중앙 및 선택 원 축소 방지. Figma 테마 지도/환불 말풍선/계정 사람 아이콘을 테마 색으로 표시. JS interval 대신 네이티브520ms 클록으로8자세를 반복해 저장 중 JS 부하와 분리.",
+  "invariants": [
+    "국외 제공/현재 위치 동의는 별도 유지, 안내 버튼만 눌러서는 동의하지 않고 요청 차단 유지",
+    "기존 스냅샷과 사용자 자료 보존, customSource는 선택 속성. 기존 출처 미상 사용자 도형은 기본 손그림으로 표시하고 추측하지 않음",
+    "코스가 없는 정상 결과만 미차감 안내. 알고리즘·차감 서버 및 뱃지 지급 규칙 변경 없음",
+    "거리1~10km 정수와11~20km 입력·접근성 조작·세로 스크롤 유지",
+    "실제 저장 완료 전에 성공 화면 표시하지 않고 인위적 지연/저장 취소 없음",
+    "main 미병합·에뮬레이터 미실행, 기존 서명과 폰 자료 유지"
+  ],
+  "tests": [
+    {
+      "path": "tests/components/course-generation.test.tsx",
+      "reason": "중앙 CTA·미동의 차단 및 빈 결과 미차감 안내"
+    },
+    {
+      "path": "tests/components/generation-distance.test.tsx",
+      "reason": "연속 손잡이·한km내 중복 콜백 억제·release 좌표·세로 스크롤"
+    },
+    {
+      "path": "tests/components/achievements.test.tsx",
+      "reason": "사용자 도형 출처별 완주/상세 그림·뱃지 혼동 없음·조회 러너"
+    },
+    {
+      "path": "tests/components/run-recording-refresh.test.tsx",
+      "reason": "실제 화면 저장 대기/성공/실패 시 모달과 전환"
+    },
+    {
+      "path": "tests/components/generation-loading.test.tsx",
+      "reason": "기존8자세 반복·취소·동작 줄이기 유지"
+    },
+    {
+      "path": "tests/components/map-transfer-consent.test.tsx",
+      "reason": "동의 거부/철회 시 요청 차단"
+    },
+    {
+      "path": "tests/components/running-simulation-screen.test.tsx",
+      "reason": "시뮬레이션 화면·음성·재개 유지"
+    },
+    {
+      "path": "tests/custom-drawing.test.mjs",
+      "reason": "customSource 저장/재조회/동기화 복원 및 기존 사용자 도형"
+    },
+    {
+      "path": "tests/archive-usage.test.mjs",
+      "reason": "정상 빈 계산결과는 생성 commit 미수행·복원·차감 회귀"
+    },
+    {
+      "path": "tests/components/account-figma.test.tsx",
+      "reason": "실제 아이콘 자산과 다크색·기존 설정/이동 유지"
+    },
+    {
+      "path": "tests/components/generation-map-feedback.test.tsx",
+      "reason": "공통 스위치의 중앙 레이아웃과 좌우 대칭"
+    },
+    {
+      "path": "tests/components/dark-surfaces.test.tsx",
+      "reason": "획득/미획득 원형 클리핑과 크기"
+    },
+    {
+      "path": "tests/components/course-generation.test.tsx",
+      "reason": "동의 전 위치 선택 차단과 안내 진입을 Maestro와 동일한 초기 조건에서 확인한다. 격리 에뮬레이터에서만 두 동의를 거쳐 기존 좌표 검사도 수행한다."
+    }
+  ],
+  "visual": {
+    "status": "changed",
+    "reason": "확정 시안의 비뱃지 그림2종과 실제 알파 검증. APK의 실제 alpha/premultiplied RGBA가 원본과 차이0. SM-A600N 실제 손그림 완주 상세·결과 표시 및 코스명 대비, 거리 양방향/세로 스크롤 확인. 기존 동의 상태는 유지했고 신규 이미지 생성·실제 완주 저장은 자동 검사로 확인. 후속 실제 SM-A600N 다크 획득뱃지3개·스위치·선택원·테마/환불/계정아이콘 확인. 개인화된 화면은 로컬에만 보관.",
+    "evidence": [
+      "assets/achievements/custom-completion/README.md",
+      "docs/history/executed-plans/2026-12-12-course-completion-ui.md"
+    ]
+  },
+  "native": "PR129 빠른CI 통과·APK48923518608 성공. 앱7814101/version219208366 SM-A600N 자료 유지 설치 Success, UID10003/최초 설치 시각 유지. 실제 슬라이더5→10→1→5 및 세로 스크롤 거리 유지, 기존 손그림 완주 상세/결과 일러스트 확인. 동의 변경·횟수 소비·새 러닝 없음. 미동의CTA·신규 이미지 출처·저장 로딩은 관련 자동 검사로 확인. main 미병합·에뮬레이터 미실행. 후속 앱3d73dc4/219225541: PR48949613275·APK48949608480 성공, 기존서명/내용 대조 후 SM-A600N 자료유지 설치Success. 실제 다크 획득뱃지 흰모서리 제거·스위치/선택원 중앙·테마/환불/계정아이콘 확인. 실제 새 완주 저장 중8자세는 미검증, native클록/정지는 관련검사로 확인."
+}

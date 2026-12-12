@@ -17,6 +17,7 @@ export type CourseSnapshot = {
   schemaVersion: 1 | 2 | 3 | 4; engineVersion: '0.2'; source: 'osm' | 'synthetic'; shape: ShapeId;
   shapeVersion?: typeof FIGMA_SHAPE_VERSION;
   customTemplate?: Point[];
+  customSource?: 'drawing' | 'image';
   roadSegments?: RoadSegmentRef[];
   origin: Origin; targetKm: number; lengthKm: number; score: number;
   route: [number, number][]; target: [number, number][];
@@ -68,6 +69,7 @@ export function validateSnapshot(value: unknown): CourseSnapshot {
       return [p[0], p[1]];
     });
   };
+  if (data.customSource !== undefined && (data.shape !== 'custom' || !['drawing','image'].includes(data.customSource))) return fail();
   const route = coordinates(data.route);
   let roadSegments: RoadSegmentRef[] | undefined;
   if (data.schemaVersion === 2 || ((data.schemaVersion === 3 || data.schemaVersion === 4) && data.source === 'osm')) {
@@ -81,7 +83,7 @@ export function validateSnapshot(value: unknown): CourseSnapshot {
   // Normalize key order and copy all caller-owned arrays before any async write.
   return { schemaVersion: data.schemaVersion, engineVersion: '0.2', source: data.source, shape: data.shape,
     origin: { lat: data.origin.lat, lng: data.origin.lng }, targetKm: data.targetKm, lengthKm: data.lengthKm, score: data.score,
-    route, target: coordinates(data.target), ...(roadSegments ? { roadSegments } : {}), ...(customTemplate ? { customTemplate } : {}),
+    route, target: coordinates(data.target), ...(roadSegments ? { roadSegments } : {}), ...(customTemplate ? { customTemplate } : {}), ...(data.customSource ? {customSource:data.customSource} : {}),
     ...(data.schemaVersion === 4 ? { shapeVersion: FIGMA_SHAPE_VERSION } : {}) };
 }
 export function encodeSnapshot(value: unknown) {

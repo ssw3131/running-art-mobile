@@ -4,6 +4,7 @@ import type { Origin, ProgressCallback, SearchInput, SearchOptions } from '../..
 import type { RemoteCalculation } from '../../modules/route-compute/client.ts';
 
 export type LabCalculation = Calculation & {
+  customSource?: 'drawing' | 'image';
   roadVersion?: string;
   execution?: 'server' | 'device';
   fallback?: boolean;

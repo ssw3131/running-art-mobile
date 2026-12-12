@@ -137,7 +137,7 @@ export default function CourseDetailScreen() {
   const resetGeneration=()=>Alert.alert('재설정 및 재생성하기','저장하지 않은 생성 코스는 삭제되고 코스 설정 페이지로 이동합니다.',[{text:'취소',style:'cancel'},{text:'확인',onPress:regenerate}]);
   const regenerate=()=>{if(!current)return;
     const snapshot=current.snapshot;
-    const request=requestRegeneration(owner,{origin:snapshot.origin,shape:snapshot.shape,targetKm:snapshot.targetKm,customTemplate:snapshot.customTemplate});
+    const request=requestRegeneration(owner,{origin:snapshot.origin,shape:snapshot.shape,targetKm:snapshot.targetKm,customTemplate:snapshot.customTemplate,customSource:snapshot.customSource});
     candidateDrafts.discardUnsaved(owner);
     openServiceTab({pathname:'/route-lab',params:{resetRequest:request}});
   };

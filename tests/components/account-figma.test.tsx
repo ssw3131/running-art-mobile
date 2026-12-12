@@ -79,9 +79,9 @@ test('body weight is opt-in, validates input before a write, and can be cleared 
   await fireEvent.press(screen.getByTestId('account-sync'));expect(mockPush).toHaveBeenLastCalledWith('/account-sync');
  });
 
- test('theme icon preserves the white background and black detail instead of tinting it into a solid circle',async()=>{
-  await render(<AccountScreen/>);
-  expect(screen.getByTestId('account-theme-icon').props.tintColor).toBeUndefined();
+ test('Figma map, refund and user icons remain readable in dark mode',async()=>{
+  mockTheme='dark';await render(<ThemeProvider palette={darkColors}><AccountScreen/></ThemeProvider>);
+  for(const name of ['theme','refunds','account']) expect(screen.getByTestId(`account-${name}-icon`).props.tintColor).toBe(require('react-native').processColor(name==='refunds'?darkColors.muted:darkColors.text));
  });
 
 test('remaining allowance changes its own palette with account preferences and preserves actual counts',async()=>{

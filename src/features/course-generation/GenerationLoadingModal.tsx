@@ -17,20 +17,31 @@ const runnerPoses = [
 ];
 
 function FigmaLoadingRunner({ animate }: { animate: boolean }) {
-  const [pose, setPose] = useState(0);
+  const [frame] = useState(() => new Animated.Value(0));
   useEffect(() => {
+    frame.setValue(0);
     if (!animate) return;
-    const timer = setInterval(() => setPose(value => (value + 1) % runnerPoses.length), 65);
-    return () => clearInterval(timer);
-  }, [animate]);
+    // One native clock keeps all eight poses moving while JS saves the run.
+    const animation = Animated.loop(Animated.timing(frame, {
+      toValue: runnerPoses.length, duration: runnerPoses.length * 65,
+      easing: Easing.linear, useNativeDriver: true, isInteraction: false,
+    }));
+    animation.start();
+    return () => animation.stop();
+  }, [animate, frame]);
   return <View testID="generation-running-character" accessible={false} style={{ width: 28.607, height: 31.618 }}>
-    {runnerPoses.map((source, index) => <Image key={index} testID={`generation-runner-pose-${index}`} source={source}
-      contentFit="contain" transition={0} accessible={false}
-      style={{ position: 'absolute', width: 28.607, height: 31.618, opacity: index === pose ? 1 : 0 }} />)}
+    {runnerPoses.map((source, index) => <Animated.View key={index} testID={`generation-runner-pose-${index}`}
+      style={{ position: 'absolute', width: 28.607, height: 31.618, opacity: !animate ? (index === 0 ? 1 : 0) : frame.interpolate({
+        inputRange: index === 0 ? [0, 0.9999, 1, 8] : [0, index - 0.0001, index, index + 0.9999, index + 1, 8.0001],
+        outputRange: index === 0 ? [1, 1, 0, 0] : [0, 0, 1, 1, 0, 0],
+        extrapolate: 'clamp',
+      }) }}>
+      <Image source={source} contentFit="contain" transition={0} accessible={false} style={{ width: 28.607, height: 31.618 }} />
+    </Animated.View>)}
   </View>;
 }
 
-export function GenerationLoadingModal({ visible, message = '코스 생성 요청을 준비하고 있어요.', onCancel }: { visible: boolean; message?: string; onCancel(): void }) {
+export function GenerationLoadingModal({ visible, message = '코스 생성 요청을 준비하고 있어요.', title = '러닝아트를 그리고 있어요.', onCancel }: { visible: boolean; message?: string; title?: string; onCancel?(): void }) {
   const c = useThemeColors(), [progress] = useState(() => new Animated.Value(0)), [reduceMotion, setReduceMotion] = useState(true), [trackWidth,setTrackWidth] = useState(268);
   useEffect(() => {
     let active = true;
@@ -46,11 +57,11 @@ export function GenerationLoadingModal({ visible, message = '코스 생성 요�
     animation.start();
     return () => animation.stop();
   }, [visible, progress, reduceMotion]);
-  return <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
+  return <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel ?? (() => undefined)}>
     <View style={styles.overlay}>
       <View accessibilityViewIsModal testID="generation-loading-modal" style={[styles.dialog, { backgroundColor: c.surface }]}>
         <View style={{ gap: 0 }}>
-          <AppText accessibilityRole="header" weight="bold" style={styles.title}>러닝아트를 그리고 있어요.</AppText>
+          <AppText accessibilityRole="header" weight="bold" style={styles.title}>{title}</AppText>
           <AppText weight="bold" style={styles.subtitle}>잠시만 기다려 주세요.</AppText>
         </View>
         <View onLayout={e=>setTrackWidth(e.nativeEvent.layout.width)} accessible accessibilityRole="progressbar" accessibilityLabel={message} style={styles.progress}>
@@ -61,11 +72,11 @@ export function GenerationLoadingModal({ visible, message = '코스 생성 요�
           </Animated.View>
         </View>
         <AppText testID="generation-loading-message" accessibilityLiveRegion="polite" weight="bold" style={[styles.description,{color:c.muted}]}>{message}</AppText>
-        <View style={{ paddingVertical: 10, width: '100%', alignItems: 'center' }}>
+        {onCancel && <View style={{ paddingVertical: 10, width: '100%', alignItems: 'center' }}>
           <Pressable accessibilityRole="button" testID="cancel-route" onPress={onCancel} style={[styles.cancel,{backgroundColor:c.surface,borderColor:c.outline}]}>
             <AppText weight="bold" style={{ color: c.muted, fontSize: 14, textAlign: 'center' }}>취소</AppText>
           </Pressable>
-        </View>
+        </View>}
       </View>
     </View>
   </Modal>;

@@ -4,7 +4,7 @@ import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { captureRef, releaseCapture } from 'react-native-view-shot';
 import { useAuth } from '@/features/auth/use-auth';
 import { authentication } from '@/modules/auth/runtime';
-import { useCardRun } from '@/features/achievements/use-run-result';
+import { useRunResult } from '@/features/achievements/use-run-result';
 import { SharingPlatformView } from '@/features/achievements/SharingPlatformView';
 import { ShareCard } from '@/features/achievements/ShareCard';
 import { cardContent, cardSize, defaultCardOptions } from '@/modules/achievements/card';
@@ -12,14 +12,14 @@ import { retainCard, saveCardFile, shareCardFile } from '@/modules/achievements/
 
 export default function RunCardScreen() {
   const params = useLocalSearchParams<{ id: string }>(), id = typeof params.id === 'string' ? params.id : '';
-  const auth = useAuth(), owner = auth.account?.id ?? '', { data, error, retry } = useCardRun(id);
+  const auth = useAuth(), owner = auth.account?.id ?? '', { data, error, retry } = useRunResult(id);
   const [platform,setPlatform]=useState<'kakao'|'instagram'|'story'|'save'>('kakao');
   const [savedFormat,setSavedFormat]=useState<'square'|'story'>('square');
   const [options, setOptions] = useState({...defaultCardOptions,format:'square' as 'square'|'story'}), [readyKey, setReadyKey] = useState('');
   const [canvasAttempt, setCanvasAttempt] = useState(0), [assetError, setAssetError] = useState(false);
   const [image, setImage] = useState<{ key: string; uri: string } | null>(null), [busy, setBusy] = useState(false), [message, setMessage] = useState('');
   const canvas = useRef<View>(null), working = useRef(false), alive = useRef(true);
-  const content = useMemo(() => data ? cardContent(data, auth.account?.name ?? '러너', options) : null, [data, auth.account?.name, options]);
+  const content = useMemo(() => data ? cardContent(data.run, auth.account?.name ?? '러너', options, {course:data.course,points:data.points,badgeId:data.achievements.badges.find(b=>b.firstRunId===data.run.id)?.shape}) : null, [data, auth.account?.name, options]);
   const key = JSON.stringify([owner, id, options, content]);
   const canvasKey = `${key}:${canvasAttempt}`;
   const currentCanvasKey = useRef(canvasKey);

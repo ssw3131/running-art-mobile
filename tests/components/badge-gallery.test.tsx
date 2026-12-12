@@ -27,7 +27,7 @@ test('the entire gallery starts gray and disabled; earned badges alone navigate 
  await fireEvent.press(screen.getByTestId('gallery-badge-heart'));expect(mockPush).not.toHaveBeenCalled();
  mockData=data([record('1')]);await view.rerender(<BadgeGalleryScreen/>);
  expect(StyleSheet.flatten(screen.getByTestId('badge-artwork-heart').props.style).filter).toBeUndefined();
- expect(StyleSheet.flatten(screen.getByTestId('badge-image-heart').props.style).overflow).toBeUndefined();
+ expect(screen.getByTestId('badge-image-heart')).toHaveStyle({borderRadius:40,overflow:'hidden'});
  expect(screen.getByTestId('gallery-badge-heart')).toBeEnabled();expect(screen.getByTestId('gallery-badge-star')).toBeDisabled();
  await fireEvent.press(screen.getByTestId('gallery-badge-heart'));expect(mockPush).toHaveBeenCalledWith({pathname:'/badge-detail',params:{id:'heart'}});
 });

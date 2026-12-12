@@ -5,6 +5,7 @@ import type { RouteOverlay } from '../route-engine/geojson';
 
 export type MapSurfaceProps = {
   styleUrl: string;
+  hideConsentControl?: boolean;
   position: Position | null;
   simulationPosition?: [number, number];
   routeOverlay?: RouteOverlay | null;

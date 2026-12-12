@@ -32,34 +32,30 @@ test('loading uses actual processing events rather than a timed invented stage',
 });
 
 
-test('Figma poses advance every 65ms, loop and stop with reduced motion or hidden dialog', async () => {
- const { AccessibilityInfo } = require('react-native');
- jest.useFakeTimers();
+test('Figma poses use a native 520ms clock and stop for reduced motion or hidden dialog', async () => {
+ const { AccessibilityInfo, Animated } = require('react-native');
  const preference = jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
  let changed: (value: boolean) => void = () => {};
- const remove = jest.fn();
+ const remove = jest.fn(), stop = jest.fn(), start = jest.fn();
+ const timing = jest.spyOn(Animated, 'timing');
+ const loop = jest.spyOn(Animated, 'loop').mockReturnValue({start, stop, reset:jest.fn()});
  const listener = jest.spyOn(AccessibilityInfo, 'addEventListener').mockImplementation((_name: unknown, callback: unknown) => {
    changed = callback as (value: boolean) => void;
    return { remove };
  });
  try {
-   const view = await render(<GenerationLoadingModal visible onCancel={jest.fn()} />);
-   expect(screen.getByTestId('generation-runner-pose-0')).toHaveStyle({opacity:1});
-   for (let pose = 1; pose < 8; pose++) {
-     await act(async () => { jest.advanceTimersByTime(65); });
-     expect(screen.getByTestId(`generation-runner-pose-${pose}`)).toHaveStyle({opacity:1});
-     expect(screen.getByTestId(`generation-runner-pose-${pose-1}`)).toHaveStyle({opacity:0});
-   }
-   await act(async () => { jest.advanceTimersByTime(65); });
-   expect(screen.getByTestId('generation-runner-pose-0')).toHaveStyle({opacity:1});
+   const view = await render(<GenerationLoadingModal visible />);
+   expect(timing).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+     toValue:8,duration:520,useNativeDriver:true,isInteraction:false,
+   }));
+   for(let pose=0;pose<8;pose++) expect(screen.getByTestId(`generation-runner-pose-${pose}`)).toBeOnTheScreen();
+   expect(start).toHaveBeenCalled();
    await act(async () => { changed(true); });
-   await act(async () => { jest.advanceTimersByTime(520); });
+   expect(stop).toHaveBeenCalled();
    expect(screen.getByTestId('generation-runner-pose-0')).toHaveStyle({opacity:1});
-   await view.rerender(<GenerationLoadingModal visible={false} onCancel={jest.fn()} />);
+   expect(screen.getByTestId('generation-runner-pose-1')).toHaveStyle({opacity:0});
+   await view.rerender(<GenerationLoadingModal visible={false} />);
    expect(screen.queryByTestId('generation-running-character')).toBeNull();
-   await view.unmount();
-   expect(remove).toHaveBeenCalled();
- } finally {
-   preference.mockRestore(); listener.mockRestore(); jest.useRealTimers();
- }
+   await view.unmount();expect(remove).toHaveBeenCalled();
+ } finally { preference.mockRestore(); listener.mockRestore(); loop.mockRestore(); timing.mockRestore(); }
 });

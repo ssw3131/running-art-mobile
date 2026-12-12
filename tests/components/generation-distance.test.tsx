@@ -76,3 +76,21 @@ test.each([
     expect(screen.getByTestId('distance-value')).toHaveTextContent(`${final} km`);
   } finally { creation.mockRestore(); }
 });
+
+
+test('thumb moves continuously within the same kilometre while parent updates are deduplicated',async()=>{
+ const creation=jest.spyOn(PanResponder,'create'),change=jest.fn();
+ try{
+  await render(<GenerationDistanceInput value={1} onChange={change}/>);
+  const gesture=creation.mock.calls.at(-1)![0],event=(x:number)=>({nativeEvent:{locationX:x,pageX:x+100}}) as any;
+  await act(()=>gesture.onPanResponderGrant!(event(0),{dx:0,dy:0} as any));
+  await act(()=>gesture.onPanResponderMove!(event(150),{dx:150,dy:0} as any));
+  expect(screen.getByTestId('distance-thumb')).toHaveStyle({left:'50%'});
+  await act(()=>gesture.onPanResponderMove!(event(153),{dx:153,dy:0} as any));
+  expect(screen.getByTestId('distance-thumb')).toHaveStyle({left:'51%'});
+  expect(change).toHaveBeenCalledTimes(1);expect(change).toHaveBeenCalledWith(6);
+  // A child-relative locationX must not jump the value on release.
+  await act(()=>gesture.onPanResponderRelease!({nativeEvent:{locationX:2,pageX:400}} as any,{dx:153,dy:0} as any));
+  expect(change).toHaveBeenLastCalledWith(10);
+ }finally{creation.mockRestore();}
+});

@@ -23,6 +23,8 @@ test.each(['switchOn','switchOff'] as const)('%s thumb stays vertically centered
  await render(<Icon name={name}/>);
  const flat=require('react-native').StyleSheet.flatten;
  const track=flat(screen.getByTestId(`icon-${name}`).props.style),thumb=flat(screen.getByTestId('switch-thumb').props.style);
- expect(thumb.top+thumb.height/2).toBe(track.height/2);
- expect(thumb.left).toBeGreaterThanOrEqual(0);expect(thumb.left+thumb.width).toBeLessThanOrEqual(track.width);
+ expect(track.justifyContent).toBe('center');
+ expect(track.alignItems).toBe(name==='switchOn'?'flex-end':'flex-start');
+ expect(track.paddingHorizontal).toBe(3);expect(thumb.position).toBeUndefined();
+ expect(thumb.height).toBeLessThan(track.height);expect(thumb.width).toBe(thumb.height);
 });
