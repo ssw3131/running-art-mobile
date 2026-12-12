@@ -11,7 +11,7 @@ export type BillingBackend = {
 };
 export type ConsumptionJob = { purchase_id: string; product_id: string; token_hash: string; token_box: string; account_id: string; pack_id: VerifiedReceipt['packId'] };
 
-export function createBillingBackend(config: { url: string; serviceKey: string }, fetcher: typeof fetch = fetch): BillingBackend {
+export function createBillingBackend(config: { url: string; serviceKey: string; production?: boolean }, fetcher: typeof fetch = fetch): BillingBackend {
   const root = config.url.replace(/\/$/, '');
   async function rpc(name: string, body: Record<string, unknown>) {
     try {
@@ -30,7 +30,8 @@ export function createBillingBackend(config: { url: string; serviceKey: string }
   }
   return {
     deliver(owner, receipt, box) {
-      return rpc('billing_deliver_test', { p_owner: owner, p_token_hash: receipt.tokenHash, p_account_id: receipt.accountId,
+      return rpc(config.production ? 'billing_deliver_live' : 'billing_deliver_test', {
+        ...(config.production ? {p_price:receipt.priceKrw ?? null} : {}), p_owner: owner, p_token_hash: receipt.tokenHash, p_account_id: receipt.accountId,
         p_product_id: receipt.productId, p_pack_id: receipt.packId, p_state: receipt.state, p_purchased_at: receipt.purchasedAt,
         p_order_id: receipt.orderId, p_consumed: receipt.consumed, p_box: box });
     },
@@ -46,7 +47,11 @@ export function createBillingBackend(config: { url: string; serviceKey: string }
       if (!isUuid(user.id) || user.is_anonymous !== false) throw new BillingError('authentication_required', 401);
       return user.id;
     },
-    async assertEligible(owner) { await rpc('billing_assert_eligible', { p_owner: owner }); },
+    async assertEligible(owner) {
+      if (config.production !== undefined && await rpc('billing_is_production', {}) !== config.production)
+        throw new BillingError('billing_unconfigured');
+      await rpc('billing_assert_eligible', { p_owner: owner });
+    },
     record(owner, receipt) {
       return rpc('billing_record_receipt', { p_owner: owner, p_token_hash: receipt.tokenHash, p_account_id: receipt.accountId,
         p_product_id: receipt.productId, p_pack_id: receipt.packId, p_state: receipt.state,

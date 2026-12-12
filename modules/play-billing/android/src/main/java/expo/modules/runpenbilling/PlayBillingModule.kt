@@ -18,7 +18,7 @@ class PlayBillingModule : Module() {
   private fun withClient(promise: Promise, action: (BillingClient) -> Unit) {
     main.post {
       val context = appContext.reactContext
-      if (!BuildConfig.INTERNAL_TEST || context == null) {
+      if ((!BuildConfig.INTERNAL_TEST && !BuildConfig.PRODUCTION) || context == null) {
         reject(promise, "billing_disabled")
         return@post
       }
@@ -67,6 +67,7 @@ class PlayBillingModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("RunPenPlayBilling")
+    Constant("production") { BuildConfig.PRODUCTION }
     Constant("internalTest") { BuildConfig.INTERNAL_TEST }
     Events("purchasesUpdated")
     AsyncFunction("owned") { account: String, promise: Promise ->
@@ -77,6 +78,29 @@ class PlayBillingModule : Module() {
             promise.resolve(owned.filter { it.accountIdentifiers?.obfuscatedAccountId == account }.map { it.purchaseToken })
           }
           else reject(promise,"store_unavailable")
+        }
+      }
+    }
+    AsyncFunction("prices") { products: List<String>, promise: Promise ->
+      withClient(promise) { billing ->
+        val items = products.map { id ->
+          QueryProductDetailsParams.Product.newBuilder()
+            .setProductId(id).setProductType(BillingClient.ProductType.INAPP).build()
+        }
+        billing.queryProductDetailsAsync(QueryProductDetailsParams.newBuilder().setProductList(items).build()) { result, details ->
+          if (result.responseCode != BillingClient.BillingResponseCode.OK) {
+            reject(promise, "store_unavailable")
+          } else {
+            val prices = mutableMapOf<String, Int>()
+            for (item in details.productDetailsList) {
+              val offer = item.oneTimePurchaseOfferDetailsList?.singleOrNull { it.priceCurrencyCode == "KRW" } ?: continue
+              val micros = offer.priceAmountMicros
+              if (micros > 0 && micros % 1000000L == 0L && micros / 1000000L <= Int.MAX_VALUE) {
+                prices[item.productId] = (micros / 1000000L).toInt()
+              }
+            }
+            promise.resolve(prices)
+          }
         }
       }
     }
