@@ -1,9 +1,10 @@
-import { ActivityIndicator,ScrollView,View } from 'react-native';
+import { ScrollView,View } from 'react-native';
 import { Image } from 'expo-image';
 import { Stack,router,useLocalSearchParams } from 'expo-router';
 import { AppText,Button,Icon } from '@/components/ui';
 import { useRunResult } from '@/features/achievements/use-run-result';
 import { RunMetrics } from '@/features/achievements/RunMetrics';
+import { GenerationLoadingModal } from '@/features/course-generation/GenerationLoadingModal';
 import { CompletionBadge } from '@/features/achievements/CompletionBadge';
 import { homePathSvg } from '@/modules/home/model';
 import { useThemeColors } from '@/theme/ThemeProvider';
@@ -16,7 +17,7 @@ export default function RunResultScreen(){
  const uri=data?.course?homePathSvg([data.course.snapshot.target],c.selected):null;
  return <ScrollView style={{backgroundColor:c.background}} contentContainerStyle={{paddingTop:32,paddingBottom:44,gap:8,maxWidth:680,width:'100%',alignSelf:'center'}}>
   <Stack.Screen options={{title:finished?'완주 결과':'러닝 결과',headerShown:!finished}}/>
-  {!data&&!error&&<ActivityIndicator accessibilityLabel="러닝 결과 확인 중"/>}
+  <GenerationLoadingModal visible={!data&&!error} title="완주 결과를 준비하고 있어요." message="저장한 러닝 기록과 완주 결과를 확인하고 있어요."/>
   {!!error&&<View style={{padding:24,gap:16}}><AppText accessibilityRole="alert">{error}</AppText><Button label="다시 불러오기" onPress={retry}/></View>}
   {data&&<>
    <View style={{height:160,alignItems:'center',justifyContent:'center',gap:12,marginHorizontal:5}}>
@@ -31,8 +32,8 @@ export default function RunResultScreen(){
    </View>
    {finished&&<View style={{height:235,alignItems:'center',justifyContent:'center',gap:14}}>
     <Image source={require('../../assets/achievements/confetti.png')} style={{position:'absolute',width:'100%',height:235}} contentFit="cover"/>
-    <CompletionBadge shape={shape??''} label={data.course?.name??'코스'} uri={uri} first={first}/>
-    <View style={{flexDirection:'row',alignItems:'center',gap:6}}><Image source={require('../../assets/achievements/figma-20261108/pin.svg')} style={{width:16,height:16}}/><AppText testID="run-result-badge" weight="bold" style={{fontSize:16,lineHeight:22}}>{data.course?.name}</AppText></View>
+    <CompletionBadge shape={shape??''} label={data.course?.name??'코스'} uri={uri} first={first} customSource={data.course?.snapshot.customSource}/>
+    <View style={{flexDirection:'row',alignItems:'center',gap:6}}><Image source={require('../../assets/achievements/figma-20261108/pin.svg')} style={{width:16,height:16}}/><AppText testID="run-result-badge" weight="bold" style={{fontSize:16,lineHeight:22,color:'#1E1E1E'}}>{data.course?.name}</AppText></View>
    </View>}
    {isSimulationRun(data.run)&&<AppText variant="caption" style={{textAlign:'center',color:c.selected}}>시뮬레이션 완주 기록</AppText>}
    <View style={{paddingHorizontal:29,paddingTop:12,paddingBottom:12}}><RunMetrics run={data.run} showCalories={finished} weightKg={data.weightKg} onSetWeight={()=>openServiceTab('/account')}/></View>

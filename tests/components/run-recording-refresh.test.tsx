@@ -1,13 +1,15 @@
+import {AppAlert} from '../../src/components/ui/app-alert';
+import {router} from 'expo-router';
 import React from 'react';
 import {act,render,screen} from '@testing-library/react-native';
 import {AppState} from 'react-native';
 import RunScreen from '../../src/features/running/RunScreen';
 import {recordingChanged} from '../../src/modules/running/recording-events';
-const mockActive=jest.fn(),mockPoints=jest.fn();
-jest.mock('expo-router',()=>({router:{setParams:jest.fn()},Tabs:{Screen:()=>null},Link:()=>null,useLocalSearchParams:()=>({}),useFocusEffect:(effect:any)=>require('react').useEffect(effect,[effect])}));
+const mockActive=jest.fn(),mockPoints=jest.fn(),mockFinish=jest.fn();
+jest.mock('expo-router',()=>({router:{setParams:jest.fn(),push:jest.fn()},Tabs:{Screen:()=>null},Link:()=>null,useLocalSearchParams:()=>({}),useFocusEffect:(effect:any)=>require('react').useEffect(effect,[effect])}));
 jest.mock('../../src/features/auth/use-auth',()=>({useAuth:()=>({ready:true,account:{id:'A'}})}));
-jest.mock('../../src/modules/storage/database',()=>({getStorage:async()=>({runs:{active:mockActive,points:mockPoints,guidance:async()=>({options:{mode:'map'}})}})}));
-jest.mock('../../src/modules/running/runtime',()=>({running:{monitor:async()=>{},error:()=>null,cancelPreparation:()=>{}}}));
+jest.mock('../../src/modules/storage/database',()=>({getStorage:async()=>({runs:{active:mockActive,points:mockPoints,get:async()=>({id:'run',courseOutcome:'finished'}),guidance:async()=>({options:{mode:'map'}})}})}));
+jest.mock('../../src/modules/running/runtime',()=>({running:{finish:(...args:any[])=>mockFinish(...args),monitor:async()=>{},error:()=>null,cancelPreparation:()=>{}}}));
 jest.mock('../../src/modules/guidance/native',()=>({guidanceNative:null}));
 jest.mock('../../src/features/running/LiveGuidancePanel',()=>({__esModule:true,default:(props:any)=>require('react').createElement(require('react-native').View,{testID:'recording-map',...props})}));
 jest.mock('../../src/features/running/RunPath',()=>({__esModule:true,default:()=>null}));
@@ -23,4 +25,28 @@ test('a committed live GPS event updates map points without pause, focus change 
  await act(async()=>recordingChanged());
  expect(screen.getByTestId('recording-map').props.points).toEqual([first,second]);
  await view.unmount();jest.useRealTimers();
+});
+
+
+test.each([true,false])('finishing shows the runner until storage settles and closes on success or error (%s)',async(success)=>{
+ jest.useFakeTimers();AppState.currentState='active';
+ let resolve!:()=>void,reject!:(e:Error)=>void;
+ mockFinish.mockReturnValue(new Promise<void>((a,b)=>{resolve=a;reject=b;}));
+ mockActive.mockResolvedValue({id:'run',status:'running',courseId:'course',pointCount:0});mockPoints.mockResolvedValue([]);
+ jest.mocked(router.push).mockClear();
+ const alert=jest.spyOn(AppAlert,'alert').mockImplementation(()=>{});
+ try{
+  const view=await render(<RunScreen/>);
+  await act(()=>screen.getByTestId('recording-map').props.onFinish());
+  const finish=alert.mock.calls.at(-1)![2]!.find(b=>b.text==='종료·저장')!;
+  await act(()=>finish.onPress!());
+  expect(screen.getByText('러닝 기록을 저장하고 있어요.')).toBeVisible();
+  expect(screen.getByTestId('generation-running-character')).toBeTruthy();
+  expect(screen.queryByTestId('cancel-route')).toBeNull();
+  await act(async()=>{if(success)resolve();else reject(new Error('저장 실패'));});
+  expect(screen.queryByTestId('generation-running-character')).toBeNull();
+  if(success)expect(router.push).toHaveBeenCalledWith({pathname:'/run-result',params:{id:'run'}});
+  else expect(router.push).not.toHaveBeenCalled();
+  await view.unmount();
+ }finally{alert.mockRestore();jest.useRealTimers();}
 });

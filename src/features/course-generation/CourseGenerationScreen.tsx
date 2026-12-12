@@ -1,3 +1,5 @@
+import { MapTransferControl } from '@/features/map/MapTransferControl';
+import { useMapTransfer } from '@/modules/map/use-map-transfer';
 import { GenerationLoadingModal } from './GenerationLoadingModal';
 import { AppAlert as Alert } from '@/components/ui/app-alert';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -40,7 +42,7 @@ export default function CourseGenerationScreen() {
   const [shapeY, setShapeY] = useState(0);
   const scrolledRequest = useRef('');
   const resetRequest = useRef('');
-  const g = useCourseGeneration(), c = useThemeColors(), auth = useAuth();
+  const g = useCourseGeneration(), c = useThemeColors(), auth = useAuth(), transfer = useMapTransfer();
   const { width, fontScale } = useWindowDimensions();
   const shapeColumns = fontScale >= 1.4 ? 2 : width < 390 ? 3 : 4;
   const shapeWidth = (width - 48 - 10 * (shapeColumns - 1)) / shapeColumns;
@@ -56,7 +58,7 @@ export default function CourseGenerationScreen() {
   const [imageOpen, setImageOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const current: GenerationConditions = { origin: g.dataset.synthetic ? g.dataset.input.origin : g.centerState.center,
-    shape: g.shape, targetKm: g.targetKm, customTemplate: g.customTemplate };
+    shape: g.shape, targetKm: g.targetKm, customTemplate: g.customTemplate, customSource: g.customSource };
   const resultConditions = g.completed && { origin: g.completed.origin, ...g.completed.options };
   const changed = !!resultConditions && !sameConditions(current, resultConditions);
   const choosing = g.tab === 'conditions';
@@ -79,7 +81,7 @@ export default function CourseGenerationScreen() {
     resetRequest.current = homeParams.resetRequest;
     const agreed=consumeRegeneration(homeParams.resetRequest,auth.account?.id??'guest'),state=generationRef.current;
     if(!agreed){state.reset();state.setTab('conditions');return;}
-    state.setTargetKm(agreed.targetKm);state.setShape(agreed.shape);state.setCustomTemplate(agreed.customTemplate??null);
+    state.setTargetKm(agreed.targetKm);state.setShape(agreed.shape);state.setCustomTemplate(agreed.customTemplate??null);state.setCustomSource(agreed.customSource??'drawing');
     state.center.choose(agreed.origin);state.setFixedCenter(true);state.setValidCenter(true);state.setMapMoving(false);
     state.reset();state.setTab('conditions');
   }, [homeParams.resetRequest,auth.account?.id]));
@@ -113,7 +115,7 @@ export default function CourseGenerationScreen() {
       setNotice('조건이 바뀌었어요. 현재 조건을 다시 확인해 주세요.'); return;
     }
     if (regenerating) {
-      g.setTargetKm(agreed.targetKm); g.setShape(agreed.shape); g.setCustomTemplate(agreed.customTemplate ?? null);
+      g.setTargetKm(agreed.targetKm); g.setShape(agreed.shape); g.setCustomTemplate(agreed.customTemplate ?? null); g.setCustomSource(agreed.customSource ?? 'drawing');
       if (!g.dataset.synthetic) { g.center.choose(agreed.origin); g.setFixedCenter(true); g.setValidCenter(true); g.setMapMoving(false); }
     }
     g.start(agreed); scroll.current?.scrollTo({ y: 0, animated: false });
@@ -148,30 +150,31 @@ export default function CourseGenerationScreen() {
   } });
   const previewSelection = useMemo(() => ({ target: g.centerState.cameraTarget, onMoveStart: () => undefined, onMoveEnd: () => undefined, onReady: g.setMapReady }), [g.centerState.cameraTarget, g.setMapReady]);
   const map = <View style={[styles.map, { backgroundColor: c.navigation, borderRadius: choosing ? radius.card : 0 }]}>
-    <MapSurface key={g.datasetId} styleUrl={styleUrl ?? ''} position={null}
+    <MapSurface hideConsentControl key={g.datasetId} styleUrl={styleUrl ?? ''} position={null}
       origin={choosing ? current.origin : result?.origin ?? current.origin} syntheticRoads={g.roads}
       routeOverlay={choosing ? null : g.overlay} showTarget={showTarget} routeColors={routeColors}
       centerSelection={choosing && !g.dataset.synthetic ? previewSelection : undefined} interactive={false} />
-    {choosing && !g.dataset.synthetic && <Pressable testID="course-map-preview-open" accessibilityRole="button" accessibilityLabel={`지도에서 위치 선택. 탐색 중심 ${centerLabel(current.origin)}`}
+    {choosing && transfer.allowed && !g.dataset.synthetic && <Pressable testID="course-map-preview-open" accessibilityRole="button" accessibilityLabel={`지도에서 위치 선택. 탐색 중심 ${centerLabel(current.origin)}`}
       onPress={openLocationPicker} style={[StyleSheet.absoluteFill, { bottom: 40 }]} />}
-    {choosing && !g.dataset.synthetic && <View pointerEvents="none" style={styles.crosshair}>
+    {choosing && transfer.allowed && !g.dataset.synthetic && <View pointerEvents="none" style={styles.crosshair}>
       <View style={[styles.crossLine, { width: 26, height: 2 }]} /><View style={[styles.crossLine, { width: 2, height: 26 }]} />
       <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.selected, borderWidth: 2, borderColor: c.surface }} />
     </View>}
-    {choosing && !g.dataset.synthetic && <Pressable testID="route-locate" accessibilityRole="button" accessibilityLabel="현재 위치"
+    {choosing && transfer.allowed && !g.dataset.synthetic && <Pressable testID="route-locate" accessibilityRole="button" accessibilityLabel="현재 위치"
       accessibilityState={{ disabled: g.centerState.location.kind === 'loading', busy: g.centerState.location.kind === 'loading' }}
       disabled={g.centerState.location.kind === 'loading'} onPress={() => { Keyboard.dismiss(); g.locate(); }} style={styles.mapLocateTarget}>
       <View style={[styles.mapLocateButton, { backgroundColor: c.surface, borderColor: c.outline }]}>
         {g.centerState.location.kind === 'loading' ? <ActivityIndicator size="small" color={c.text} /> : <GenerationIcon name="locate" color={c.text} />}
       </View>
     </Pressable>}
+    {choosing && !g.dataset.synthetic && !transfer.allowed && <View style={StyleSheet.absoluteFill}><MapTransferControl centered /></View>}
     {g.dataset.synthetic && <View style={styles.mapNote}><AppText variant="caption">가상 도로 · 실제 길 아님</AppText></View>}
   </View>;
   const status = <View testID={`calculation-${g.state.kind}`} accessibilityLiveRegion="polite" style={[styles.status, { backgroundColor: c.navigation }]}>
     <AppText variant="label" style={{ flexShrink: 1 }}>{g.state.message}</AppText>
   </View>;
   return <View style={[styles.screen, { backgroundColor: c.background }]} testID="course-generation">
-    {imageOpen && <ImageShapeEditor onCancel={() => setImageOpen(false)} onApply={points => { g.changeSearch(); g.setCustomTemplate(points); g.setShape('custom'); setImageOpen(false); }} />}
+    {imageOpen && <ImageShapeEditor onCancel={() => setImageOpen(false)} onApply={points => { g.changeSearch(); g.setCustomTemplate(points); g.setCustomSource('image'); g.setShape('custom'); setImageOpen(false); }} />}
     {choosing ? <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
       {!!notice && <AppText accessibilityRole="alert">{notice}</AppText>}
       {!!g.pendingRequest && <View style={{ gap: 10 }}><AppText>확인이 끝나지 않은 생성 작업이 있어요. 이전 결과를 복원해 주세요. 추가 횟수는 사용하지 않습니다.</AppText><Button label="이전 생성 결과 복원" disabled={busy} onPress={g.restore}/></View>}
@@ -220,7 +223,7 @@ export default function CourseGenerationScreen() {
         </View>
       </>}
     </ScrollView> : <RecommendationResults g={g} location={locationLabel(result?.origin ?? current.origin)}
-      showTarget={showTarget} onTarget={setShowTarget} onEdit={() => {if(!result){g.reset();g.setTab('conditions');return;}Alert.alert('재설정 및 재생성하기','저장하지 않은 생성 코스는 삭제되고 코스 설정 페이지로 이동합니다.',[{text:'취소',style:'cancel'},{text:'확인',onPress:()=>{candidateDrafts.discardUnsaved(auth.account?.id??'guest');g.reset();g.setTab('conditions');}}]);}} onDetail={index => detail(false, index)}
+      showTarget={showTarget} onTarget={setShowTarget} onEdit={() => {if(!result){g.reset();g.setTab('conditions');return;}Alert.alert('재설정 및 재생성하기',result.result.candidates.length ? '저장하지 않은 생성 코스는 삭제되고 코스 설정 페이지로 이동합니다.' : '코스를 찾지 못한 경우 생성 횟수는 차감되지 않습니다. 코스 설정 페이지로 이동해 위치·거리·모양을 바꿔 다시 시도해 주세요.',[{text:'취소',style:'cancel'},{text:'확인',onPress:()=>{candidateDrafts.discardUnsaved(auth.account?.id??'guest');g.reset();g.setTab('conditions');}}]);}} onDetail={index => detail(false, index)}
       onMap={() => detail(false, g.selected, true)} onRun={() => detail(true)} onSave={()=>selectedSave.request()} saving={selectedSave.busy} status={busy ? null : status} />}
     <GenerationLoadingModal visible={busy} message={g.state.message} onCancel={() => g.cancel()} />
     {selectedSave.sheets}
@@ -228,7 +231,7 @@ export default function CourseGenerationScreen() {
     <GenerationConfirmationSheet conditions={confirmation} location={confirmation ? locationLabel(confirmation.origin) : ''}
       regenerating={regenerating} onClose={() => setConfirmation(null)} onConfirm={confirm} returnFocusRef={generateButton} />
     {g.drawingOpen && <DrawingEditor initial={g.customTemplate} onCancel={() => g.setDrawingOpen(false)}
-      onApply={template => { g.changeSearch(); g.setCustomTemplate(template.map(p => ({ ...p }))); g.setShape('custom'); g.setDrawingOpen(false); }} />}
+      onApply={template => { g.changeSearch(); g.setCustomTemplate(template.map(p => ({ ...p }))); g.setCustomSource('drawing'); g.setShape('custom'); g.setDrawingOpen(false); }} />}
   </View>;
 }
 

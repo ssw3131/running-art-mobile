@@ -1,3 +1,4 @@
+import { GenerationLoadingModal } from '@/features/course-generation/GenerationLoadingModal';
 import { requestLocationUse } from '@/features/map/location-use';
 import { AppAlert as Alert } from '@/components/ui/app-alert';
 import { Link, Tabs, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -31,6 +32,7 @@ export default function RunScreen() {
   const [run, setRun] = useState<Run | null>(null), [points, setPoints] = useState<RunPoint[]>([]);
   const [error, setError] = useState(''), [busy, setBusy] = useState(false), [ready, setReady] = useState(false), [now, setNow] = useState(0);
   const [preparationMessage, setPreparationMessage] = useState('');
+  const [finishing,setFinishing] = useState(false);
   const working = useRef(false), generation = useRef(0), revision = useRef('');
   const supported = Platform.OS === 'android';
   const refresh = useCallback(async () => {
@@ -92,7 +94,7 @@ export default function RunScreen() {
     if (!run) return;
     const id = run.id;
     Alert.alert(run.courseOutcome === 'arrival-pending' ? '완주 기록을 저장할까요?' : '러닝을 종료할까요?', '현재까지 기록을 저장합니다. 미완주 코스는 다음에 선택하면 저장한 경로와 진행 지점부터 이어 달릴 수 있어요. 동기화를 켜둔 계정은 연결되면 서버에도 저장됩니다.', [
-      { text: '취소', style: 'cancel' }, { text: '종료·저장', onPress: () => void act(async () => { await running.finish(id); router.setParams({ courseId: undefined }); const destination=runFinishDestination(await(await getStorage()).runs.get(id));if(destination.pathname==='/run-result')router.push(destination);else openServiceTab(destination); }) },
+      { text: '취소', style: 'cancel' }, { text: '종료·저장', onPress: () => {setFinishing(true);void act(async () => { await running.finish(id); router.setParams({ courseId: undefined }); const destination=runFinishDestination(await(await getStorage()).runs.get(id));if(destination.pathname==='/run-result')router.push(destination);else openServiceTab(destination); }).finally(()=>setFinishing(false));} },
     ]);
   }
   function options(value: GuidanceOptions) {
@@ -100,7 +102,7 @@ export default function RunScreen() {
     void act(async () => { await (await getStorage()).runs.setGuidanceOptions(run.id, value); if (!value.voice) guidanceNative?.silenceLive(); });
   }
   const immersive=!!courseId||!!(run&&guide&&loadedOwner===owner);
-  const screenOptions=<Tabs.Screen options={{headerShown:!immersive,tabBarStyle:immersive?{display:'none'}:undefined}}/>;
+  const screenOptions=<><Tabs.Screen options={{headerShown:!immersive,tabBarStyle:immersive?{display:'none'}:undefined}}/><GenerationLoadingModal visible={finishing} title="러닝 기록을 저장하고 있어요." message="달린 경로와 완주 기록을 저장하고 있어요."/></>;
   if(run && guide && loadedOwner===owner) return <>{screenOptions}<LiveGuidancePanel key={run.id} run={run} guide={guide} points={points} now={now} busy={busy} error={error} onOptions={options} onFinish={finish} onPauseResume={run.status==='running'?()=>void act(()=>running.pause(run.id)):startOrResume}/></>;
   if(supported&&ready&&!run&&courseId)return <>{screenOptions}<View style={{flex:1,marginTop:-insets.top}}><CourseRunPreparation key={`${courseId}:${preparationRetry}`} id={courseId} busy={busy} onStart={startOrResume}/>{((busy&&!!preparationMessage)||!!error)&&<View style={{position:'absolute',top:insets.top+12,left:26,right:26,padding:12,borderRadius:12,backgroundColor:'#FFFFFF',gap:8}}>{busy&&!!preparationMessage&&<><Text testID="run-preparation-status" accessibilityLiveRegion="polite" style={styles.body}>{preparationMessage}</Text><RunButton title="러닝 시작 준비 취소" id="run-preparation-cancel" onPress={()=>running.cancelPreparation()}/></>}{!!error&&<><Text testID="run-error" accessibilityRole="alert" style={styles.error}>{error}</Text><RunButton title="현재 위치 다시 확인" id="run-preparation-retry" onPress={()=>{setError('');setPreparationRetry(n=>n+1);}}/></>}</View>}</View></>;
   if(supported&&ready&&loadedOwner===owner&&!run&&!courseId)return <>{screenOptions}<SavedCourseChooser key={owner} busy={busy}/></>;

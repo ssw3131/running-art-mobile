@@ -1,7 +1,7 @@
 import { encodeSnapshot, type CourseSnapshot } from '../../modules/courses/model.ts';
 import type { Origin, Point, ShapeId } from '../../modules/route-engine/types.ts';
 
-export type GenerationConditions = { origin: Origin; shape: ShapeId; targetKm: number; customTemplate?: Point[] | null };
+export type GenerationConditions = { origin: Origin; shape: ShapeId; targetKm: number; customTemplate?: Point[] | null; customSource?: 'drawing' | 'image' };
 export const centerLabel = (origin: Origin) => `${origin.lat.toFixed(5)}, ${origin.lng.toFixed(5)}`;
 export function sameConditions(a: GenerationConditions, b: GenerationConditions) {
   return a.origin.lat === b.origin.lat && a.origin.lng === b.origin.lng && a.shape === b.shape && a.targetKm === b.targetKm

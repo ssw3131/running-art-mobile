@@ -185,7 +185,7 @@ export default function MapSurface(props: Props) {
   return <View style={styles.fill}><MapAttempt key={`${styleUrl}-${attempt}-${offline}`} {...props}
     syntheticRoads={offline ? {type:'FeatureCollection',features:[]} : props.syntheticRoads}
     styleUrl={styleUrl} onFailure={onFailure} onRetry={() => {setFailedStyle('');setAttempt(value => value + 1);}} />
-    {!allowed && !!props.styleUrl && !props.syntheticRoads && <MapTransferControl />}
+    {!allowed && !props.hideConsentControl && !!props.styleUrl && !props.syntheticRoads && <MapTransferControl />}
     {offline && <Text style={{padding:6,color:c.muted,backgroundColor:c.background,fontSize:12}}>배경 지도 연결 없이 저장된 코스 경로를 표시합니다.</Text>}
   </View>;
 }

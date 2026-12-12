@@ -1,3 +1,4 @@
+import { mapTransfer } from '../../src/modules/map/transfer-consent';
 import { ThemeProvider } from '../../src/theme/ThemeProvider';
 import { colors, darkColors } from '../../src/theme/tokens';
 import { AppAlert as Alert } from '../../src/components/ui/app-alert';
@@ -34,7 +35,7 @@ const grid = require('../../assets/route-lab/grid.json');
 const baseline = require('../fixtures/route-engine/grid-heart-v02.json').result;
 const completed = (count = 2) => ({ result: { ...baseline, candidates: baseline.candidates.slice(0, count) },
   origin: grid.origin, options: { ...grid.options, shape: 'heart', targetKm: 3 }, liveRoads: false });
-beforeEach(() => {mockParams={};
+beforeEach(() => {mockParams={};mapTransfer.bind('owner',{read:()=>null,write(){},native(){}},true);mapTransfer.decide(mapTransfer.snapshot(),true);
   mockUsage = { data: { generation: { used: 2, total: 5 } }, error: '', refresh: jest.fn() };
   mockPush.mockReset();mockSave.mockReset().mockResolvedValue({id:'saved',created:true});
   mockAccount = {id: 'owner'};
@@ -45,7 +46,7 @@ beforeEach(() => {mockParams={};
     centerState: { center: grid.origin, location: { kind: 'idle' }, position: null }, center: { beginMove: jest.fn(), move: jest.fn(), choose:jest.fn() },
     roads: {}, overlay: null, mapMoving: false, validCenter: true, cannotCalculate: false,
   };
-  for (const key of ['reset', 'setTab', 'setShape', 'setTargetKm', 'setDrawingOpen', 'setCustomTemplate', 'setDiagnostics', 'setRoadMode', 'setDeviceOnly', 'changeSearch', 'start', 'cancel', 'locate', 'setSelected', 'setFixedCenter', 'setMapMoving', 'setMapReady', 'setValidCenter']) mockG[key] = jest.fn();
+  for (const key of ['reset', 'setTab', 'setShape', 'setTargetKm', 'setDrawingOpen', 'setCustomTemplate', 'setCustomSource', 'setDiagnostics', 'setRoadMode', 'setDeviceOnly', 'changeSearch', 'start', 'cancel', 'locate', 'setSelected', 'setFixedCenter', 'setMapMoving', 'setMapReady', 'setValidCenter']) mockG[key] = jest.fn();
   mockG.setTab.mockImplementation((tab: string) => { mockG.tab = tab; });
 });
 
@@ -125,7 +126,7 @@ test('UI-GEN-05: zero candidates and failure remain explicit and allow editing',
   expect(screen.queryByTestId('candidate-detail-0')).toBeNull();
   await fireEvent.press(screen.getByTestId('generation-edit'));
   expect(mockG.start).not.toHaveBeenCalled();
-  expect(Alert.alert).toHaveBeenCalledWith('재설정 및 재생성하기',expect.stringContaining('삭제'),expect.any(Array));
+  expect(Alert.alert).toHaveBeenCalledWith('재설정 및 재생성하기',expect.stringContaining('생성 횟수는 차감되지 않습니다'),expect.any(Array));
   expect(mockG.start).not.toHaveBeenCalled();
   mockG.tab = 'results'; mockG.completed = null; mockG.state = { kind: 'error', message: '도로 자료를 받을 수 없어요.' };
   await screen.rerender(<CourseGenerationScreen />);
@@ -347,4 +348,30 @@ test('dark map selection uses orange and running overlay reflects current calcul
  mockG.state={kind:'running',message:'다른 위치의 추천 코스를 찾고 있어요.'};
  await view.rerender(<ThemeProvider palette={darkColors}><CourseGenerationScreen/></ThemeProvider>);
  expect(screen.getByTestId('generation-loading-message')).toHaveTextContent('다른 위치의 추천 코스를 찾고 있어요.');
+});
+
+
+test('course map centers the consent button and removes the preview touch interceptor until opt-in',async()=>{
+ mapTransfer.decide(mapTransfer.snapshot(),false);mockG.dataset.synthetic=false;
+ await render(<CourseGenerationScreen/>);
+ expect(screen.getByTestId('map-consent-center')).toBeVisible();
+ expect(screen.getByText('내용 확인하고 지도 보기')).toBeVisible();
+ expect(screen.queryByTestId('course-map-preview-open')).toBeNull();
+ await fireEvent.press(screen.getByTestId('map-transfer-settings'));
+ expect(mapTransfer.snapshot().allowed).toBe(false);
+ await fireEvent.press(screen.getByText('동의하지 않음'));
+ expect(mapTransfer.snapshot().allowed).toBe(false);
+ expect(screen.getByTestId('map-consent-center')).toBeVisible();
+});
+test('empty recommendations explain that no generation credit was charged before resetting',async()=>{
+ mockG.completed=completed(0);mockG.tab='results';mockG.state={kind:'done',message:'조건에 맞는 코스가 없어요.'};
+ const alert=jest.spyOn(Alert,'alert').mockImplementation(()=>{});
+ try{
+  await render(<CourseGenerationScreen/>);
+  await fireEvent.press(screen.getByTestId('generation-edit'));
+  expect(alert.mock.calls[0][1]).toContain('생성 횟수는 차감되지 않습니다');
+  expect(alert.mock.calls[0][1]).not.toContain('생성 코스는 삭제');
+  const confirm=alert.mock.calls[0][2]!.find((b:any)=>b.text==='확인');
+  await act(()=>confirm!.onPress!());expect(mockG.reset).toHaveBeenCalled();expect(mockG.setTab).toHaveBeenCalledWith('conditions');
+ }finally{alert.mockRestore();}
 });

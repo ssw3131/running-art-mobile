@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "src/app/run-result.tsx",
+    "src/app/run-simulation.tsx",
+    "src/features/achievements/CompletionBadge.tsx",
+    "src/features/course-generation/CourseGenerationScreen.tsx",
+    "src/features/course-generation/GenerationDistanceInput.tsx",
+    "src/features/course-generation/GenerationLoadingModal.tsx",
+    "src/features/course-generation/model.ts",
+    "src/features/course-generation/use-course-generation.ts",
+    "src/features/courses/CourseDetailScreen.tsx",
+    "src/features/map/MapTransferControl.tsx",
+    "src/features/route-lab/saved-course.ts",
+    "src/features/route-lab/session.ts",
+    "src/features/running/CompletedDetail.tsx",
+    "src/features/running/RunScreen.tsx",
+    "src/features/running/RunningControls.tsx",
+    "src/modules/courses/model.ts",
+    "src/modules/map/MapSurface.tsx",
+    "src/modules/map/types.ts",
+    "tests/archive-usage.test.mjs",
+    "tests/components/achievements.test.tsx",
+    "tests/components/course-generation.test.tsx",
+    "tests/components/generation-distance.test.tsx",
+    "tests/components/run-recording-refresh.test.tsx",
+    "tests/custom-drawing.test.mjs",
+    "assets/achievements/custom-completion/drawing.png",
+    "assets/achievements/custom-completion/image.png"
+  ],
+  "behavior": "changed",
+  "decision": "사용자 요청7항목에 따라 지도 중앙 동의·빈 결과 미차감 안내·완주 일러스트2종·연속 슬라이더·러닝 설정 진한 아이콘·완주 저장 및 결과 로딩을 적용한다.",
+  "before": "동의 버튼이 지도 밖에 작게 노출되고 빈 결과에도 삭제 경고 표시. 사용자 도형 출처 미구분 및 거친 윤곽 표시. 정수 변경마다 손잡이 스냅, 러닝 설정 회색 아이콘과 저장 대기 무표시.",
+  "after": "지도 중앙 명시적 안내와 버튼, 빈 추천만 미차감 안내. 신규 사용자 도형의 drawing/image 출처를 스냅샷에 보존하고 확정한 비뱃지 일러스트로 완주/상세 표시. 손잡이 연속 이동/정수 콜백 중복 억제/가로 제스처 확보, 진한 설정 아이콘. 실제 러닝·시뮬레이션 저장 및 결과 조회 동안 기존8자세 러너 표시.",
+  "invariants": [
+    "국외 제공/현재 위치 동의는 별도 유지, 안내 버튼만 눌러서는 동의하지 않고 요청 차단 유지",
+    "기존 스냅샷과 사용자 자료 보존, customSource는 선택 속성. 기존 출처 미상 사용자 도형은 기본 손그림으로 표시하고 추측하지 않음",
+    "코스가 없는 정상 결과만 미차감 안내. 알고리즘·차감 서버 및 뱃지 지급 규칙 변경 없음",
+    "거리1~10km 정수와11~20km 입력·접근성 조작·세로 스크롤 유지",
+    "실제 저장 완료 전에 성공 화면 표시하지 않고 인위적 지연/저장 취소 없음",
+    "main 미병합·에뮬레이터 미실행, 기존 서명과 폰 자료 유지"
+  ],
+  "tests": [
+    {
+      "path": "tests/components/course-generation.test.tsx",
+      "reason": "중앙 CTA·미동의 차단 및 빈 결과 미차감 안내"
+    },
+    {
+      "path": "tests/components/generation-distance.test.tsx",
+      "reason": "연속 손잡이·한km내 중복 콜백 억제·release 좌표·세로 스크롤"
+    },
+    {
+      "path": "tests/components/achievements.test.tsx",
+      "reason": "사용자 도형 출처별 완주/상세 그림·뱃지 혼동 없음·조회 러너"
+    },
+    {
+      "path": "tests/components/run-recording-refresh.test.tsx",
+      "reason": "실제 화면 저장 대기/성공/실패 시 모달과 전환"
+    },
+    {
+      "path": "tests/components/generation-loading.test.tsx",
+      "reason": "기존8자세 반복·취소·동작 줄이기 유지"
+    },
+    {
+      "path": "tests/components/map-transfer-consent.test.tsx",
+      "reason": "동의 거부/철회 시 요청 차단"
+    },
+    {
+      "path": "tests/components/running-simulation-screen.test.tsx",
+      "reason": "시뮬레이션 화면·음성·재개 유지"
+    },
+    {
+      "path": "tests/custom-drawing.test.mjs",
+      "reason": "customSource 저장/재조회/동기화 복원 및 기존 사용자 도형"
+    },
+    {
+      "path": "tests/archive-usage.test.mjs",
+      "reason": "정상 빈 계산결과는 생성 commit 미수행·복원·차감 회귀"
+    }
+  ],
+  "visual": {
+    "status": "changed",
+    "reason": "사용자 최종 시안에서 원형 테두리 없는 일러스트2종을 앱용 투명 자산으로 분리. 출처별 실제 렌더 분기는 UI 검사, 실기기는 설치 후 확인 예정.",
+    "evidence": [
+      "assets/achievements/custom-completion/README.md",
+      "docs/history/executed-plans/2026-12-12-course-completion-ui.md"
+    ]
+  },
+  "native": "SM-A600N 연결 확인. APK 빌드·자료 유지 설치 후 확인 예정. 실제 사용자 횟수 소비/동의 변경/새 러닝 기록 생성은 하지 않는다."
+}
