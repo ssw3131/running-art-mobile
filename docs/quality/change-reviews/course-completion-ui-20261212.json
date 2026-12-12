@@ -80,11 +80,11 @@
   ],
   "visual": {
     "status": "changed",
-    "reason": "사용자 최종 시안에서 원형 테두리 없는 일러스트2종을 앱용 투명 자산으로 분리. 출처별 실제 렌더 분기는 UI 검사, 실기기는 설치 후 확인 예정.",
+    "reason": "확정 시안의 비뱃지 그림2종과 실제 알파 검증. APK의 실제 alpha/premultiplied RGBA가 원본과 차이0. SM-A600N 실제 손그림 완주 상세·결과 표시 및 코스명 대비, 거리 양방향/세로 스크롤 확인. 기존 동의 상태는 유지했고 신규 이미지 생성·실제 완주 저장은 자동 검사로 확인.",
     "evidence": [
       "assets/achievements/custom-completion/README.md",
       "docs/history/executed-plans/2026-12-12-course-completion-ui.md"
     ]
   },
-  "native": "SM-A600N 연결 확인. APK 빌드·자료 유지 설치 후 확인 예정. 실제 사용자 횟수 소비/동의 변경/새 러닝 기록 생성은 하지 않는다."
+  "native": "PR129 빠른CI 통과·APK48923518608 성공. 앱7814101/version219208366 SM-A600N 자료 유지 설치 Success, UID10003/최초 설치 시각 유지. 실제 슬라이더5→10→1→5 및 세로 스크롤 거리 유지, 기존 손그림 완주 상세/결과 일러스트 확인. 동의 변경·횟수 소비·새 러닝 없음. 미동의CTA·신규 이미지 출처·저장 로딩은 관련 자동 검사로 확인. main 미병합·에뮬레이터 미실행."
 }
