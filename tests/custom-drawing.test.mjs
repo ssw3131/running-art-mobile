@@ -115,3 +115,20 @@ test('SQLite reopen/duplicate, course sync, run snapshot after deletion and run 
   assert.deepEqual((await b.runs.guidance(run.id)).course.snapshot,snapshot);
   assert.deepEqual(await b.runs.points(run.id),await a.runs.points(run.id));
 });
+
+
+test('custom provenance survives save, reload, snapshot normalization and sync',async t=>{
+ for(const customSource of ['drawing','image']){
+  const {courses,sync}=await device(t),remoteDevice=await device(t);
+  const data=calculation(),value=courseFromCalculation({...data,customSource},0);
+  assert.equal(value.customSource,customSource);
+  const saved=await courses.save(value,customSource),loaded=await courses.get(saved.id);
+  assert.equal(loaded.snapshot.customSource,customSource);
+  const pending=(await sync.pending(owner)).find(p=>p.kind==='course'&&p.id===saved.id),hash=digest(pending.payload);
+  const remote={owner_id:owner,kind:'course',record_id:pending.id,version:1,mutation_id:pending.mutationId,deleted:false,summary:pending.summary,payload_hash:hash,payload_path:`${owner}/course/${pending.id}/${hash}.json`};
+  await remoteDevice.sync.restore(owner,remote,pending.payload);
+  assert.equal((await remoteDevice.courses.get(saved.id)).snapshot.customSource,customSource);
+ }
+ const legacy=courseFromCalculation(calculation(),0);
+ assert.equal(legacy.customSource,undefined);
+});

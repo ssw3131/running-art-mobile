@@ -60,3 +60,20 @@ test.each([true,false])('completed detail shares this record and keeps retry ava
  await fireEvent.press(screen.getByTestId('completed-share'));
  expect(mockPush).toHaveBeenCalledWith({pathname:'/run-card',params:{id}});
 });
+
+
+test.each(['drawing','image',undefined])('custom completion uses artwork without awarding a badge (%s)',async(customSource)=>{
+ const snapshot={shape:'custom',customSource,origin:{lat:37,lng:127},lengthKm:3,target:[[127,37],[127.01,37.01],[127,37]]};
+ mockResult={error:'',data:{run:{id:'a'.repeat(32),status:'completed',startedAt:Date.UTC(2026,10,8),courseOutcome:'finished',distanceM:3000,activeMs:1800000},course:{snapshot,name:'사용자 코스'},points:[],shapeCompletion:1,achievements:{finishedCourses:1,currentStreak:1,badges:[]}}};
+ const view=await render(<RunResultScreen/>);
+ const testId=customSource==='image'?'completion-image-art':'completion-drawing-art';
+ expect(screen.getByTestId(testId)).toBeTruthy();expect(screen.queryByTestId('completion-first-badge')).toBeNull();
+ await view.unmount();await render(<CompletedDetail id={'a'.repeat(32)}/>);
+ expect(screen.getByTestId(testId)).toBeTruthy();expect(screen.queryByTestId('completion-trophy')).toBeNull();
+});
+test('result loading reuses the runner but offers no cancel action for saving',async()=>{
+ await render(<RunResultScreen/>);
+ expect(screen.getByTestId('generation-running-character')).toBeTruthy();
+ expect(screen.getByText('완주 결과를 준비하고 있어요.')).toBeVisible();
+ expect(screen.queryByTestId('cancel-route')).toBeNull();
+});

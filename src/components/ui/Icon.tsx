@@ -24,8 +24,8 @@ export function Icon({ name, color }: { name: IconName; color?: string }) {
   const asset = assets[name];
   // Keep the thumb exactly centered on Android regardless of SVG rasterization.
   if (name === 'switchOn' || name === 'switchOff') return <View testID={`icon-${name}`} accessible={false}
-    style={{ width: 50, height: 24, borderRadius: 12, backgroundColor: name === 'switchOn' ? '#FC5602' : '#B3B3B3' }}>
-    <View testID="switch-thumb" style={{ position: 'absolute', top: 3, left: name === 'switchOn' ? 28.5 : 4, width: 18, height: 18, borderRadius: 9, backgroundColor: '#F5F5F5' }} />
+    style={{ width: 50, height: 24, borderRadius: 12, justifyContent: 'center', alignItems: name === 'switchOn' ? 'flex-end' : 'flex-start', paddingHorizontal: 3, backgroundColor: name === 'switchOn' ? '#FC5602' : '#B3B3B3' }}>
+    <View testID="switch-thumb" style={{ flexShrink: 0, width: 18, height: 18, borderRadius: 9, backgroundColor: '#F5F5F5' }} />
   </View>;
   // Figma's 18dp share slot contains an overflowing, unscaled original SVG.
   if (name === 'share') return <View accessible={false} style={{ width: 18, height: 18 }}>

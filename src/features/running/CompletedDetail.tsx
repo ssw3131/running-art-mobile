@@ -11,6 +11,7 @@ import { AppModal,AppText,Button } from '@/components/ui';
 import { useRunResult } from '@/features/achievements/use-run-result';
 import { badgeImages } from '@/features/achievements/badge-images';
 import { homePathSvg } from '@/modules/home/model';
+import { CustomCompletionImage } from '@/features/achievements/CompletionBadge';
 import { BadgeImage } from '@/features/achievements/BadgeImage';
 import { RegionText } from '@/features/achievements/RegionText';
 import { recordDate } from '@/features/achievements/BadgeRunCard';
@@ -52,7 +53,7 @@ export default function CompletedDetail({id}:{id:string}){
     <View style={{height:208,alignItems:'center'}}>
      <Image source={require('../../../assets/achievements/confetti.png')} style={{position:'absolute',top:2,width:'100%',height:206}} contentFit="cover" accessible={false}/>
      <View style={{position:'absolute',top:38,width:170,height:170}}>
-      {first?<View testID="completion-first-badge">{badgeImages[data.course.snapshot.shape]?<BadgeImage id={data.course.snapshot.shape} size={170}/>:<Image source={{uri:homePathSvg([data.course.snapshot.target],c.selected)!}} style={{width:170,height:170}}/>}</View>:<View testID="completion-trophy" style={{width:170,height:170,overflow:'hidden'}}><Image source={require('../../../assets/archive/trophy.png')} style={{position:'absolute',left:-9.42,top:-9.23,width:189.06,height:189.06}} contentFit="contain"/></View>}
+      {data.course.snapshot.shape==='custom'?<View style={{marginLeft:-25}}><CustomCompletionImage source={data.course.snapshot.customSource}/></View>:first?<View testID="completion-first-badge">{badgeImages[data.course.snapshot.shape]?<BadgeImage id={data.course.snapshot.shape} size={170}/>:<Image source={{uri:homePathSvg([data.course.snapshot.target],c.selected)!}} style={{width:170,height:170}}/>}</View>:<View testID="completion-trophy" style={{width:170,height:170,overflow:'hidden'}}><Image source={require('../../../assets/archive/trophy.png')} style={{position:'absolute',left:-9.42,top:-9.23,width:189.06,height:189.06}} contentFit="contain"/></View>}
      </View>
     </View>
     <View style={{marginTop:24,paddingHorizontal:24,alignItems:'center',gap:6}}>

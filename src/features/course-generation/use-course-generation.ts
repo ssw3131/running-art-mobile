@@ -47,6 +47,7 @@ export function useCourseGeneration() {
   const [diagnostics, setDiagnostics] = useState(false);
   const [shape, setShape] = useState<ShapeId>('heart');
   const [customTemplate, setCustomTemplate] = useState<Point[] | null>(null);
+  const [customSource, setCustomSource] = useState<'drawing' | 'image'>('drawing');
   const [drawingOpen, setDrawingOpen] = useState(false);
   const [targetKm, setTargetKm] = useState(5);
   const [state, setState] = useState<State>({ kind: 'idle', message: '도형과 목표 거리를 고른 뒤 코스를 계산해 보세요.' });
@@ -141,7 +142,7 @@ export function useCourseGeneration() {
     if (completed) setState({ kind: 'done', message: '이전 계산 결과를 표시하고 있어요. 다시 계산하면 새 조건이 적용돼요.' });
   };
   const start = (confirmed?: GenerationConditions, restore?: ComputeRequest) => {
-    const requested = confirmed ?? { origin: dataset.synthetic ? dataset.input.origin : center.get().center, shape, targetKm, customTemplate };
+    const requested = confirmed ?? { origin: dataset.synthetic ? dataset.input.origin : center.get().center, shape, targetKm, customTemplate, customSource };
     if (!isGenerationDistance(confirmed?.targetKm ?? targetKm)) return;
     if (running.current || drawingOpen || (requested.shape === 'custom' && !requested.customTemplate)) return;
     if (!confirmed && !dataset.synthetic && ((!mapReady && !fixedCenter) || mapMoving || !validCenter || centerState.location.kind === 'loading')) return;
@@ -177,7 +178,7 @@ export function useCourseGeneration() {
         const mismatch = expected ? compareReference(value.result, expected) : null;
         const comparison = expected ? mismatch ? `원본과 차이 있음: ${mismatch}` : '원본과 일치 (허용 오차 0.000001)' : dataset.synthetic ? '이 입력은 저장된 원본 비교 사례에 없어요.' : '선택한 지도 중심 기준 결과예요. 고정 표본의 원본 비교는 적용하지 않아요.';
         setSelected(value.result.proximity ? value.result.proximity.defaultIndex ?? -1 : 0);
-        setCompleted({ ...value, result: { ...value.result, candidates: value.result.proximity ? value.result.candidates : [...value.result.candidates].sort((a, b) => b.score.raw - a.score.raw) }, comparison, maxTimerLagMs, timerTicks });
+        setCompleted({ ...value, ...(requested.shape==='custom'?{customSource:requested.customSource ?? 'drawing'}:{}), result: { ...value.result, candidates: value.result.proximity ? value.result.candidates : [...value.result.candidates].sort((a, b) => b.score.raw - a.score.raw) }, comparison, maxTimerLagMs, timerTicks });
         setSeconds(value.timing.totalMs / 1000);
         const where = value.execution === 'server' ? '서버에서' : value.fallback ? '서버 연결 대신 기기에서' : '기기에서';
         setState({ kind: 'done', message: value.result.candidates.length ? `${where} ${value.result.candidates.length}개 코스를 찾았어요.` : '조건에 맞는 코스가 없어요. 도형이나 거리를 바꿔 보세요.' });
@@ -209,5 +210,5 @@ export function useCourseGeneration() {
     const request = pendingRequest;
     start({ origin: request.origin, shape: request.options.shape, targetKm: request.options.targetKm, customTemplate: request.options.customTemplate }, request);
   };
-  return { pendingRequest, restore, tab, setTab, datasetId, setDatasetId, dataset, diagnostics, setDiagnostics, shape, setShape, customTemplate, setCustomTemplate, drawingOpen, setDrawingOpen, targetKm, setTargetKm, state, completed, selected, setSelected, seconds, roadMode, setRoadMode, deviceOnly, setDeviceOnly, fixedCenter, setFixedCenter, validCenter, setValidCenter, centerState, center, mapReady, setMapReady, mapMoving, setMapMoving, roads, overlay, cancel, reset, changeSearch, start, locate, cannotCalculate };
+  return { pendingRequest, restore, tab, setTab, datasetId, setDatasetId, dataset, diagnostics, setDiagnostics, shape, setShape, customTemplate, setCustomTemplate, customSource, setCustomSource, drawingOpen, setDrawingOpen, targetKm, setTargetKm, state, completed, selected, setSelected, seconds, roadMode, setRoadMode, deviceOnly, setDeviceOnly, fixedCenter, setFixedCenter, validCenter, setValidCenter, centerState, center, mapReady, setMapReady, mapMoving, setMapMoving, roads, overlay, cancel, reset, changeSearch, start, locate, cannotCalculate };
 }

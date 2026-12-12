@@ -47,9 +47,9 @@ test('all guide steps and native map callouts follow dark mode and restore origi
  expect(screen.getByTestId('guide-path-1')).toHaveStyle({backgroundColor:'#FFF0E5'});
 });
 
-test('only unearned badge compositing is clipped, preserving earned artwork bounds',async()=>{
+test('earned and unearned badge corners are clipped in dark mode',async()=>{
  await render(theme(true,<BadgeImage id="heart" size={80} earned={false}/>));
  expect(screen.getByTestId('badge-image-heart')).toHaveStyle({borderRadius:40,overflow:'hidden'});
  await screen.rerender(theme(true,<BadgeImage id="heart" size={170} earned/>));
- expect(StyleSheet.flatten(screen.getByTestId('badge-image-heart').props.style).overflow).toBeUndefined();
+ expect(screen.getByTestId('badge-image-heart')).toHaveStyle({borderRadius:85,overflow:'hidden'});
 });

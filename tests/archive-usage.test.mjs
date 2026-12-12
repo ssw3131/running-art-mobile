@@ -163,3 +163,12 @@ test('generation drops an expired local recovery result without returning it or 
   assert.equal(await store.read(), null);
   assert.equal(commits, 1);
 });
+
+
+test('a successful empty generation clears recovery without committing a generation credit',async()=>{
+ const store=journal(),actions=[];
+ const empty=structuredClone(response());empty.result.candidates=[];
+ const generate=meteredGeneration(()=>async()=>empty,{uuid:randomUUID,command:async(action)=>{actions.push(action);throw new Error('No credit operation expected');}},store);
+ const value=await generate({...request,elements:[]},new AbortController().signal,false);
+ assert.equal(value.result.candidates.length,0);assert.deepEqual(actions,[]);assert.equal(await store.read(),null);
+});

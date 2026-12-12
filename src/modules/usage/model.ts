@@ -4,7 +4,7 @@ export type UsageOperation = { id?: string; state: 'reserved' | 'ready' | 'commi
 export type UsageCommand = (action: string, args?: { id?: string; kind?: UsageKind; fingerprint?: string; courseId?: string }) => Promise<UsageOperation | null>;
 export type UsageAccess = { command: UsageCommand; uuid(): string };
 export class AllowanceError extends Error { constructor(message: string) { super(message); this.name = 'AllowanceError'; } }
-export const exhaustedMessage = '사용 가능한 횟수를 모두 사용했어요. 추가 이용권 구매는 준비 중입니다.';
+export const exhaustedMessage = '사용 가능한 횟수를 모두 사용했어요. 추가 이용권은 팩 선택 화면에서 확인해 주세요.';
 export function parseUsage(value: unknown): UsageSummary {
   const v = value as UsageSummary;
   if (!v || !Number.isSafeInteger(v.version) || !['generation', 'save'].every(key => {

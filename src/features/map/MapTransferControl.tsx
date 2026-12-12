@@ -3,9 +3,10 @@ import { View } from 'react-native';
 import { AppModal, AppText, Button } from '@/components/ui';
 import { mapTransfer } from '@/modules/map/transfer-consent';
 import { useMapTransfer } from '@/modules/map/use-map-transfer';
+import { useThemeColors } from '@/theme/ThemeProvider';
 
-export function MapTransferControl({ label }: { label?: string }) {
-  const state = useMapTransfer();
+export function MapTransferControl({ label, centered = false }: { label?: string; centered?: boolean }) {
+  const state = useMapTransfer(), c = useThemeColors();
   const [opened, setOpened] = useState<typeof state | null>(null);
   const [error, setError] = useState('');
   const granted = state.choice === 'granted';
@@ -20,12 +21,14 @@ export function MapTransferControl({ label }: { label?: string }) {
     catch (e) { setError(e instanceof Error ? e.message : '설정을 변경하지 못했어요.'); }
     setOpened(null);
   }
-  return <View style={{ gap: 4 }}>
-    <Button testID="map-transfer-settings" compact variant="outline" disabled={!state.subject} label={label ?? (granted ? '지도 국외 제공 동의 관리' : '온라인 지도 사용 설정')}
-      onPress={() => { setError(''); setOpened(state); }} />
-    {granted && !state.locationAllowed && <Button testID="map-current-location-consent" compact variant="outline" label="현재 위치 조회 동의 확인"
+  return <View testID={centered ? 'map-consent-center' : undefined} style={centered ? {flex:1,justifyContent:'center',alignItems:'center',padding:24,gap:12,backgroundColor:c.surface} : { gap: 4 }}>
+    {centered && <><AppText weight="bold" style={{textAlign:'center'}}>지도를 보려면 동의가 필요해요</AppText>
+      <AppText variant="caption" style={{textAlign:'center',color:c.muted}}>{granted && !state.locationAllowed ? '현재 위치 조회 동의를 확인하면 지도를 볼 수 있어요.' : '온라인 지도 이용을 위한 국외 제공 내용을 확인해 주세요.'}</AppText></>}
+    <Button testID="map-transfer-settings" compact variant="outline" disabled={!state.subject} label={label ?? (centered ? granted && !state.locationAllowed ? '현재 위치 조회 동의 확인' : '내용 확인하고 지도 보기' : granted ? '지도 국외 제공 동의 관리' : '온라인 지도 사용 설정')}
+      onPress={() => { if(centered && granted && !state.locationAllowed){confirmLocation();return;} setError(''); setOpened(state); }} />
+    {!centered && granted && !state.locationAllowed && <Button testID="map-current-location-consent" compact variant="outline" label="현재 위치 조회 동의 확인"
       onPress={confirmLocation} />}
-    {granted && <AppText testID="map-transfer-access-state" variant="caption">{state.allowed ? '온라인 지도 요청 허용' : '온라인 지도 요청 차단 중'}</AppText>}
+    {!centered && granted && <AppText testID="map-transfer-access-state" variant="caption">{state.allowed ? '온라인 지도 요청 허용' : '온라인 지도 요청 차단 중'}</AppText>}
     {!!error && <AppText accessibilityRole="alert">{error}</AppText>}
     {opened === state && <AppModal visible title="MapTiler 보안 목적 국외 제공 (선택)" onClose={() => setOpened(null)}
       footer={<View style={{ gap: 8 }}>

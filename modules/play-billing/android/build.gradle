@@ -10,6 +10,11 @@ android {
   defaultConfig {
     versionCode 1
     versionName '1.0.0'
+    def live = System.getenv('RUNPEN_PLAY_PRODUCTION') == 'true'
+    if (live && System.getenv('RUNPEN_PLAY_INTERNAL_TEST') == 'true') {
+      throw new GradleException('Select exactly one Play environment')
+    }
+    buildConfigField 'boolean', 'PRODUCTION', live.toString()
     buildConfigField 'boolean', 'INTERNAL_TEST', (System.getenv('RUNPEN_PLAY_INTERNAL_TEST') == 'true').toString()
   }
 }

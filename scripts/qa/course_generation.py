@@ -182,7 +182,7 @@ def scaled_generation(q, launch):
         for _ in range(20):
             tree = q.capture('s2a-large-location-ready')
             locate = q.find(tree, 'route-locate')
-            if locate is not None and locate.get('enabled') == 'true': break
+            if locate is not None and locate.get('enabled') == 'true' and q.find(tree, 'course-map-preview-open') is not None: break
             time.sleep(1)
         else:
             raise AssertionError('Initial location lookup did not settle before the scroll check')

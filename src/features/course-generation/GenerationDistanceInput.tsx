@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { PanResponder, Pressable, View } from 'react-native';
+import { Animated, PanResponder, Pressable, View } from 'react-native';
 import { AppModal, AppText, Button, TextField } from '@/components/ui';
 import { GENERATION_DISTANCES, MAX_GENERATION_DISTANCE } from '@/modules/route-engine/service-shapes';
 import { useThemeColors } from '@/theme/ThemeProvider';
@@ -12,7 +12,9 @@ export function GenerationDistanceInput({ value, onChange }: { value: number; on
   const [open, setOpen] = useState(false), [draft, setDraft] = useState('');
   const [error, setError] = useState('');
   useFocusEffect(useCallback(() => () => setOpen(false), []));
-  const width = useRef(300), touchStart = useRef(0);
+  const width = useRef(300), touchStart = useRef(0), pageLeft = useRef<number|null>(null), dragging = useRef(false), lastKm = useRef(value);
+  const [position] = useState(()=>new Animated.Value((Math.min(10,value)-1)/9));
+  useLayoutEffect(()=>{lastKm.current=value;if(!dragging.current)position.setValue((Math.min(10,value)-1)/9);},[value,position]);
   const change = useRef(onChange);
   useLayoutEffect(() => { change.current = onChange; }, [onChange]);
   const moreButton = useRef<View>(null);
@@ -20,28 +22,34 @@ export function GenerationDistanceInput({ value, onChange }: { value: number; on
   // Keep this resource stable even when the parent's onChange closure is replaced.
   // eslint-disable-next-line react-hooks/refs
   const [responder] = useState(() => {
-    const select = (x: number) => change.current(Math.max(1, Math.min(10, Math.round(x / width.current * 9) + 1)));
+    const select = (x: number, snap = false) => {
+      const fraction=Math.max(0,Math.min(1,x/width.current)),km=Math.round(fraction*9)+1;
+      position.setValue(snap?(km-1)/9:fraction);
+      if(km!==lastKm.current){lastKm.current=km;change.current(km);}
+    };
     let direction: 'pending' | 'horizontal' | 'vertical' = 'pending';
     return PanResponder.create({
     onStartShouldSetPanResponder: () => true,
     onMoveShouldSetPanResponder: (_event, gesture) => Math.abs(gesture.dx) > 6 && Math.abs(gesture.dx) > Math.abs(gesture.dy),
+    onMoveShouldSetPanResponderCapture: (_event, gesture) => Math.abs(gesture.dx) > 6 && Math.abs(gesture.dx) > Math.abs(gesture.dy)*1.2,
     // A touch can become a vertical page scroll. Do not change the distance
     // until it is a horizontal drag or a released tap.
-    onPanResponderGrant: event => { touchStart.current = event.nativeEvent.locationX; direction = 'pending'; },
+    onPanResponderGrant: event => { touchStart.current = event.nativeEvent.locationX; pageLeft.current=Number.isFinite(event.nativeEvent.pageX)?event.nativeEvent.pageX-event.nativeEvent.locationX:null; direction = 'pending'; },
     onPanResponderMove: (_event, gesture) => {
       if (direction === 'pending' && Math.max(Math.abs(gesture.dx), Math.abs(gesture.dy)) > 6) {
         direction = Math.abs(gesture.dx) > Math.abs(gesture.dy) ? 'horizontal' : 'vertical';
       }
-      if (direction === 'horizontal') select(touchStart.current + gesture.dx);
+      if (direction === 'horizontal') {dragging.current=true;select(touchStart.current + gesture.dx);}
     },
     onPanResponderRelease: (event, gesture) => {
       // PanResponder dx stops at the last move; release can carry a later endpoint.
-      if (direction === 'horizontal') select(event.nativeEvent.locationX);
-      else if (direction === 'pending' && Math.max(Math.abs(gesture.dx), Math.abs(gesture.dy)) <= 6) select(touchStart.current);
+      if (direction === 'horizontal') select(pageLeft.current!==null&&Number.isFinite(event.nativeEvent.pageX)?event.nativeEvent.pageX-pageLeft.current:event.nativeEvent.locationX,true);
+      else if (direction === 'pending' && Math.max(Math.abs(gesture.dx), Math.abs(gesture.dy)) <= 6) select(touchStart.current,true);
+      dragging.current=false;
       direction = 'pending';
     },
     onPanResponderTerminationRequest: () => direction !== 'horizontal',
-    onPanResponderTerminate: () => { direction = 'pending'; },
+    onPanResponderTerminate: () => { dragging.current=false;position.setValue((Math.min(10,lastKm.current)-1)/9);direction = 'pending'; },
     onShouldBlockNativeResponder: () => false,
     });
   });
@@ -52,7 +60,7 @@ export function GenerationDistanceInput({ value, onChange }: { value: number; on
     }
     onChange(km); setOpen(false);
   };
-  const sliderValue = Math.min(10, value), percent = (sliderValue - 1) / 9 * 100;
+  const sliderValue = Math.min(10, value), percent = position.interpolate({inputRange:[0,1],outputRange:['0%','100%']});
   return <View style={{ gap: 12, marginTop: 20 }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 4 }}>
       <AppText variant="heading" weight="bold">2. 목표 러닝 거리</AppText>
@@ -76,8 +84,8 @@ export function GenerationDistanceInput({ value, onChange }: { value: number; on
         onLayout={event => { width.current = Math.max(1, event.nativeEvent.layout.width); }}
         {...responder.panHandlers} style={{ height: 48, justifyContent: 'center' }}>
         <View pointerEvents="none" style={{ height: 4, borderRadius: 2, backgroundColor: c.divider }}>
-          <View style={{ height: 4, width: `${percent}%`, borderRadius: 2, backgroundColor: value > 10 ? c.subtle : c.action }} />
-          <View style={{ position: 'absolute', top: -7, left: `${percent}%`, marginLeft: -9, width: 18, height: 18, borderRadius: 9, backgroundColor: value > 10 ? c.subtle : c.action }} />
+          <Animated.View style={{ height: 4, width: percent, borderRadius: 2, backgroundColor: value > 10 ? c.subtle : c.action }} />
+          <Animated.View testID="distance-thumb" style={{ position: 'absolute', top: -9, left: percent, marginLeft: -11, width: 22, height: 22, borderRadius: 11, backgroundColor: value > 10 ? c.subtle : c.action }} />
         </View>
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: -12, marginTop: -8 }}>

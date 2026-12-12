@@ -44,3 +44,13 @@ test('history restores the server grant after Play no longer owns a consumed ite
   expect(screen.getByText('생성 29/30회 · 저장 59/60회 남음')).toBeVisible();
   expect(mockBuy).not.toHaveBeenCalled();
 });
+
+test('production checkout shows a purchase label and no test instructions',async()=>{
+  const {PackSelection}=require('../../src/features/packs/PackSelection');
+  await render(<PackSelection onBack={jest.fn()} onHistory={jest.fn()} checkout={{
+    production:true,available:['plus'],busy:false,recovery:false,message:'',buy:jest.fn(),restore:jest.fn(),
+  }}/>);
+  expect(screen.getByTestId('pack-purchase')).toHaveTextContent('구매하기');
+  expect(screen.queryByText(/테스트 결제/)).toBeNull();
+  expect(screen.getByText(/최종 결제 금액/)).toBeVisible();
+});
