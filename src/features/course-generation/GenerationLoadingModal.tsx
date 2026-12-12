@@ -17,16 +17,27 @@ const runnerPoses = [
 ];
 
 function FigmaLoadingRunner({ animate }: { animate: boolean }) {
-  const [pose, setPose] = useState(0);
+  const [frame] = useState(() => new Animated.Value(0));
   useEffect(() => {
+    frame.setValue(0);
     if (!animate) return;
-    const timer = setInterval(() => setPose(value => (value + 1) % runnerPoses.length), 65);
-    return () => clearInterval(timer);
-  }, [animate]);
+    // One native clock keeps all eight poses moving while JS saves the run.
+    const animation = Animated.loop(Animated.timing(frame, {
+      toValue: runnerPoses.length, duration: runnerPoses.length * 65,
+      easing: Easing.linear, useNativeDriver: true, isInteraction: false,
+    }));
+    animation.start();
+    return () => animation.stop();
+  }, [animate, frame]);
   return <View testID="generation-running-character" accessible={false} style={{ width: 28.607, height: 31.618 }}>
-    {runnerPoses.map((source, index) => <Image key={index} testID={`generation-runner-pose-${index}`} source={source}
-      contentFit="contain" transition={0} accessible={false}
-      style={{ position: 'absolute', width: 28.607, height: 31.618, opacity: index === pose ? 1 : 0 }} />)}
+    {runnerPoses.map((source, index) => <Animated.View key={index} testID={`generation-runner-pose-${index}`}
+      style={{ position: 'absolute', width: 28.607, height: 31.618, opacity: !animate ? (index === 0 ? 1 : 0) : frame.interpolate({
+        inputRange: index === 0 ? [0, 0.9999, 1, 8] : [0, index - 0.0001, index, index + 0.9999, index + 1, 8.0001],
+        outputRange: index === 0 ? [1, 1, 0, 0] : [0, 0, 1, 1, 0, 0],
+        extrapolate: 'clamp',
+      }) }}>
+      <Image source={source} contentFit="contain" transition={0} accessible={false} style={{ width: 28.607, height: 31.618 }} />
+    </Animated.View>)}
   </View>;
 }
 
