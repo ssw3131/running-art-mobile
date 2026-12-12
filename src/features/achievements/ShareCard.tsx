@@ -28,7 +28,7 @@ export function ShareCard({ content, format, canvasRef, onReady, onError }: Prop
     style={{width:360,height:cardSize(format).height/3,borderRadius:px(14),overflow:'hidden',backgroundColor:'#FC3F80'}}>
     <Image source={{ uri: cardGradient(format) }} onDisplay={() => ready('gradient')} onError={fail} style={StyleSheet.absoluteFill}/>
     <View style={{position:'absolute',left:px(portrait?17:20),top:px(portrait?38:17),gap:px(3),width:px(portrait?200:276)}}>
-      <View style={{minHeight:px(portrait?38:41),maxWidth:px(portrait?135:190),gap:px(3)}}>
+      <View style={{minHeight:px(portrait?35:38),maxWidth:px(portrait?135:190),gap:px(3)}}>
         {content.nickname && <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{fontFamily:fonts.noto.bold,color:'white',fontSize:px(portrait?14:16),lineHeight:px(portrait?18:20)}}>{content.nickname}님</Text>}
         {content.date && <Text allowFontScaling={false} style={{fontFamily:fonts.roboto.medium,color:'white',fontSize:px(portrait?11:12),lineHeight:px(portrait?14:15)}}>{content.date}</Text>}
       </View>
@@ -46,7 +46,7 @@ export function ShareCard({ content, format, canvasRef, onReady, onError }: Prop
     </View>}
     <View style={{position:'absolute',left:px(portrait?17:20),top:px(portrait?329:257),width:px(portrait?200:276),height:px(1),backgroundColor:'#FFFFFFBD'}}/>
     <View testID="share-three-metrics" style={{position:'absolute',left:px(portrait?17:20),right:px(portrait?17:20),top:px(portrait?340:267),flexDirection:'row',gap:px(portrait?5:9)}}>
-      {([['거리',content.distance],['활동 시간',content.duration],['평균 페이스',content.pace]] as const).map(([label,value],i)=><View key={label} style={{flex:i===1?.85:1,flexDirection:'row',gap:px(portrait?5:9)}}>
+      {([['거리',content.distance],['활동 시간',content.duration.replace(/^00:/,'')],['평균 페이스',content.pace]] as const).map(([label,value],i)=><View key={label} style={{flex:i===1?.85:1,flexDirection:'row',gap:px(portrait?5:9)}}>
         {i>0&&<View style={{width:px(1),height:px(portrait?29:31),backgroundColor:'#FFFFFFA1'}}/>}
         <View style={{flex:1,gap:px(2)}}><Text allowFontScaling={false} style={{fontFamily:fonts.noto.medium,color:'white',fontSize:px(portrait?10:11),lineHeight:px(portrait?13:14)}}>{label}</Text>
           <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{fontFamily:fonts.roboto.bold,color:'white',fontSize:px(portrait?15:19),lineHeight:px(portrait?19:24)}}>{value}</Text></View>

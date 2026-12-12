@@ -58,7 +58,7 @@ test('square export waits for both transparent brand layers to display', async (
 test.each(['story','square'] as const)('exports the owned outline and three statistics without hidden identity fields in %s',async format=>{
  const view=await render(<ShareCard content={{...content,nickname:null,date:null}} format={format} canvasRef={null} onReady={jest.fn()} onError={jest.fn()}/>);
  expect(view.getByText('3.00 km')).toBeVisible();
- expect(view.getByText('00:18:00')).toBeVisible();
+ expect(view.getByText('18:00')).toBeVisible();
  expect(view.getByText('6:00')).toBeVisible();
  expect(view.queryByText('러너님')).toBeNull();
  expect(view.queryByText('2026년 11월 8일')).toBeNull();
