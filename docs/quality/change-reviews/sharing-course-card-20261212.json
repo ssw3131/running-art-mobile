@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "src/app/run-card.tsx",
+    "src/features/achievements/ShareCard.tsx",
+    "src/features/achievements/SharingPlatformView.tsx",
+    "src/modules/achievements/card.ts",
+    "tests/achievement-card.test.mjs",
+    "tests/components/run-card-export.test.tsx",
+    "tests/components/share-card-readiness.test.tsx"
+  ],
+  "behavior": "changed",
+  "decision": "피그마1041:4174의5화면을 기존 공유 기능에 반영한다.",
+  "before": "통계만 표시한 카드와 문자 체크박스/큰 간격.",
+  "after": "실제 코스명·지도 없는 윤곽·이번 첫 완주 뱃지와 거리/시간/페이스3열. 닉네임·날짜 표시 선택 및 정사각/세로형 미리보기·내보내기 일치.",
+  "invariants": [
+    "공개 링크·지도·주소 요청 없이 본인 저장 기록만 로컬 투영",
+    "계정 변경 시 진행중 내보내기와 공유 차단",
+    "미완주에 획득 뱃지 추가 없음, 분리GPS 직선 연결 없음",
+    "이미지 디코드 완료 전 공유 차단 및 실패 재시도, 1080x1080/1080x1920 유지",
+    "main 미병합·에뮬레이터 미실행·SNS 실제 전송 없음"
+  ],
+  "tests": [
+    {
+      "path": "tests/achievement-card.test.mjs",
+      "reason": "실제 코스명·정규화 윤곽·분리 구간·미완주 뱃지 없음·표시 선택"
+    },
+    {
+      "path": "tests/components/share-card-readiness.test.tsx",
+      "reason": "윤곽/뱃지/로고/배경 표시 완료와 실패·재시도"
+    },
+    {
+      "path": "tests/components/run-card-export.test.tsx",
+      "reason": "비율/선택 변경 PNG 무효화·캡처 실패·계정변경 공유차단"
+    }
+  ],
+  "visual": {
+    "status": "changed",
+    "reason": "피그마5화면 고정밀 문맥·스크린샷 및 체크박스 상호작용 확인. 실기기 확인 예정.",
+    "evidence": [
+      "docs/history/executed-plans/2026-12-12-sharing-course-card.md",
+      "assets/achievements/sharing-20261212/README.md"
+    ]
+  },
+  "native": "APK 빌드와 SM-A600N 자료 유지 업데이트 예정."
+}

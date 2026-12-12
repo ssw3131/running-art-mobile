@@ -9,7 +9,7 @@ let mockOwner = 'owner';
 jest.mock('expo-router', () => ({ Stack: { Screen: () => null }, useLocalSearchParams: () => ({ id: 'record' }), useFocusEffect: (effect: any) => require('react').useEffect(effect, [effect]) }));
 jest.mock('../../src/features/auth/use-auth', () => ({ useAuth: () => ({ account: { id: mockOwner, name: '러너' } }) }));
 jest.mock('../../src/modules/auth/runtime', () => ({ authentication: { getSnapshot: () => ({ account: { id: mockOwner } }) } }));
-jest.mock('../../src/features/achievements/use-run-result', () => ({ useCardRun: () => ({ data:{ status:'completed', startedAt:0, activeMs:60000, distanceM:100 }, error:'', retry:jest.fn() }), useRunResult: () => ({ data: { run: { status: 'completed', startedAt: 0, activeMs: 60000, distanceM: 100 }, course: null, points: [] }, error: '', retry: jest.fn() }) }));
+jest.mock('../../src/features/achievements/use-run-result', () => ({ useCardRun: () => ({ data:{ status:'completed', startedAt:0, activeMs:60000, distanceM:100 }, error:'', retry:jest.fn() }), useRunResult: () => ({ data: { run: { status: 'completed', startedAt: 0, activeMs: 60000, distanceM: 100 }, course: null, points: [],achievements:{badges:[]} }, error: '', retry: jest.fn() }) }));
 jest.mock('../../src/features/achievements/use-share-map',()=>({useShareMap:(...args: unknown[])=>mockMap.apply(null,args as [])}));
 jest.mock('../../src/features/course-generation/use-point-address',()=>({usePointAddress:mockAddress}));
 jest.mock('../../src/features/account/use-profile-photo',()=>({useProfilePhoto:()=>null}));

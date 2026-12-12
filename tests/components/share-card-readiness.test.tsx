@@ -55,13 +55,25 @@ test('square export waits for both transparent brand layers to display', async (
   expect(error).not.toHaveBeenCalled();
 });
 
-test.each(['story','square'] as const)('exports only statistics and local brand assets in %s',async format=>{
+test.each(['story','square'] as const)('exports the owned outline and three statistics without hidden identity fields in %s',async format=>{
  const view=await render(<ShareCard content={{...content,nickname:null,date:null}} format={format} canvasRef={null} onReady={jest.fn()} onError={jest.fn()}/>);
  expect(view.getByText('3.00 km')).toBeVisible();
  expect(view.getByText('00:18:00')).toBeVisible();
  expect(view.getByText('6:00')).toBeVisible();
  expect(view.queryByText('러너님')).toBeNull();
  expect(view.queryByText('2026년 11월 8일')).toBeNull();
- expect(view.getAllByTestId('card-image')).toHaveLength(3);
- expect(view.getAllByTestId('card-image').map(img=>img.props.source.uri)).not.toContain(content.pathUri);
+ expect(view.getAllByTestId('card-image')).toHaveLength(4);
+ expect(view.getAllByTestId('card-image').map(img=>img.props.source.uri)).toContain(content.pathUri);
+});
+
+
+test('capture stays locked until course outline and actual badge pixels display',async()=>{
+ const ready=jest.fn();const view=await render(<ShareCard content={{...content,badgeId:'heart'}} format="square" canvasRef={null} onReady={ready} onError={jest.fn()}/>);
+ await fireEvent(view.root,'layout',{});
+ const images=screen.getAllByTestId('card-image');
+ const outline=images.find(image=>image.props.source.uri===content.pathUri)!;
+ const badge=images.find(image=>image.props.source===require('../../assets/achievements/badges/heart.png'))!;
+ for(const image of images.filter(image=>image!==outline&&image!==badge))await fireEvent(image,'display');
+ expect(ready).not.toHaveBeenCalled();await fireEvent(outline,'display');expect(ready).not.toHaveBeenCalled();
+ await fireEvent(badge,'display');expect(ready).toHaveBeenCalledTimes(1);
 });
