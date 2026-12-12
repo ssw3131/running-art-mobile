@@ -362,7 +362,7 @@ def callback():
 def authorize_service_map():
     """Exercise the new centered consent flow on the isolated service fixture."""
     assert q.SERIAL.startswith('emulator-') and q.OWNER, 'Disposable emulator only'
-    launch('courses')
+    launch('route-lab')
 
     def wait_for(*keys):
         deadline = time.monotonic() + 40
@@ -377,6 +377,7 @@ def authorize_service_map():
 
     wait_for('map-transfer-settings')
     tree = q.capture('service-map-before-consent')
+    assert q.find(tree, 'tab-courses').get('selected') == 'true', 'Expected generation tab, not saved courses'
     assert q.find(tree, 'course-map-preview-open') is None and q.find(tree, 'route-locate') is None
     q.tap('map-transfer-settings')
     wait_for('map-transfer-grant')
