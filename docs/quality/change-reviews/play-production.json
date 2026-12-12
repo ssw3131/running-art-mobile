@@ -29,7 +29,9 @@
     "supabase/migrations/20261212132500_play_production.sql",
     "tests/components/test-play-checkout.test.tsx",
     "tests/membership.test.mjs",
-    "tests/play-production.test.mjs"
+    "tests/play-production.test.mjs",
+    "tests/visual/android-linux-api36/account.png",
+    "tests/visual/android-linux-api36/baseline.json"
   ],
   "behavior": "changed",
   "decision": "사용자가 승인한 Google Play 국내 일회성 이용권 상용화와 웹 탈퇴·수동 환불 운영 방식을 적용한다.",
@@ -57,7 +59,8 @@
     "status": "changed",
     "reason": "실판매 구매 라벨과 금액·주문번호·날짜, 약관 안내와 이용권 문구를 변경한다.",
     "evidence": [
-      "tests/components/test-play-checkout.test.tsx에서 정식 구매 버튼과 테스트 안내 미표시를 검사한다. 기존 시각 기준 파일과 비교 범위는 유지한다."
+      "tests/components/test-play-checkout.test.tsx에서 정식 구매 버튼과 테스트 안내 미표시를 검사한다.",
+      "CI 48982633323의 마이페이지 음성 아이콘과 스위치 중앙 정렬 7,816픽셀을 직접 대조해 account.png만 원본으로 갱신했다. 비교 범위와 허용 오차는 유지한다."
     ]
   },
   "native": "Android 29·36 필수 검사에서 네이티브 모듈 컴파일과 기본 비활성 앱 흐름을 확인한다. 서명 AAB 실주문은 운영 설정 후 별도다."
