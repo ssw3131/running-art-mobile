@@ -114,6 +114,9 @@ def service_s56(q, launch):
         q.tap('badge-record-'+run_id);assert q.find(q.capture('s5-badge-record'),'completion-first-badge') is not None
         # Exercise the optional decision in a signed-in disposable Android session.
         launch('account'); q.seek('map-transfer-settings'); q.tap('map-transfer-settings')
+        if q.find(q.capture('s56-initial-map-choice'), 'map-transfer-withdraw') is not None:
+            q.tap('map-transfer-withdraw')
+            q.seek('map-transfer-settings'); q.tap('map-transfer-settings')
         q.tap('동의하지 않음')
         q.seek('map-transfer-settings'); q.tap('map-transfer-settings'); q.tap('map-transfer-grant')
         q.shell('am','force-stop',q.APP); launch('account')
