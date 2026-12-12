@@ -37,7 +37,11 @@
     "tests/components/badge-gallery.test.tsx",
     "tests/components/dark-surfaces.test.tsx",
     "tests/components/generation-map-feedback.test.tsx",
-    "tests/components/generation-loading.test.tsx"
+    "tests/components/generation-loading.test.tsx",
+    ".maestro/s0-navigation.yaml",
+    "scripts/qa/android.py",
+    "scripts/qa/service_s56.py",
+    "scripts/qa/course_generation.py"
   ],
   "behavior": "changed",
   "decision": "사용자 요청7항목에 따라 지도 중앙 동의·빈 결과 미차감 안내·완주 일러스트2종·연속 슬라이더·러닝 설정 진한 아이콘·완주 저장 및 결과 로딩을 적용한다.",
@@ -99,6 +103,10 @@
     {
       "path": "tests/components/dark-surfaces.test.tsx",
       "reason": "획득/미획득 원형 클리핑과 크기"
+    },
+    {
+      "path": "tests/components/course-generation.test.tsx",
+      "reason": "동의 전 위치 선택 차단과 안내 진입을 Maestro와 동일한 초기 조건에서 확인한다. 격리 에뮬레이터에서만 두 동의를 거쳐 기존 좌표 검사도 수행한다."
     }
   ],
   "visual": {
