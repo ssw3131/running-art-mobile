@@ -28,12 +28,14 @@
     "tests/components/running-voice.test.tsx",
     "src/modules/guidance/recorded-cues.ts",
     "src/modules/running/simulation.ts",
-    "tests/simulation-voice-sync.test.mjs"
+    "tests/simulation-voice-sync.test.mjs",
+    "modules/guidance-native/recordings-verified.json",
+    "tests/recorded-guidance-content.test.mjs"
   ],
   "behavior": "changed",
-  "decision": "사용자 녹음9종과200m 단위 안내",
+  "decision": "사용자 녹음9종과200m 단위 안내; 사용자보고후직진/회전6종잘못된음원연결정정",
   "before": "가변거리 Android TTS, 안전/완주 일부음성 누락",
-  "after": "오프라인9녹음, 반복200m·짧은꼬리·잠시후회전 및 이탈/복귀/완주; 시뮬레이션에서녹음길이동안1배속후선택배속복귀와직접1배속선택",
+  "after": "오프라인9녹음, 반복200m·짧은꼬리·잠시후회전 및 이탈/복귀/완주; 시뮬레이션에서녹음길이동안1배속후선택배속복귀와직접1배속선택; 각9분리음원의독립로컬전사와해시고정검증",
   "invariants": [
     "음성끄기·일시정지·종료시 정지",
     "약한GPS/지난회전/지연안내 제외·회전우선",
@@ -64,6 +66,10 @@
     {
       "path": "tests/simulation-voice-sync.test.mjs",
       "reason": "30배속불일치재현·녹음길이와좌/우/유턴진행통합·감속경계/해제"
+    },
+    {
+      "path": "tests/recorded-guidance-content.test.mjs",
+      "reason": "독립전사로확인한실제음원바이트와런타임멘트연결대조"
     }
   ],
   "visual": {
