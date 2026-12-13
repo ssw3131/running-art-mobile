@@ -1,3 +1,4 @@
+import { currentInstruction } from '@/modules/guidance/current-instruction';
 import { useMemo, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
@@ -47,6 +48,7 @@ export default function LiveGuidancePanel({ run, guide, points, now, busy, onOpt
     const trace=recordedPaths(points);
     return {...value,trace};
   },[guide,now,points,run.startedAt,run.status,simulationState]);
+  const banner=currentInstruction(state);
   const focus=guide.options.mode==='focus', off=state.status==='off-route'||state.phase==='return';
   const weak=state.status==='weak', paused=run.status!=='running';
   const background=weak||paused?navy:off?'#FC5602':'#059C54';
@@ -59,10 +61,10 @@ export default function LiveGuidancePanel({ run, guide, points, now, busy, onOpt
   const pace=simulationPace??currentPaceLabel(points,now,!paused);
   const instruction=<View style={focus?{gap:10,alignItems:'center'}:{...card,flexDirection:'row',alignItems:'center',padding:16,gap:14}}>
     <View style={{width:focus?focusCircle:48,height:focus?focusCircle:48,borderRadius:100,backgroundColor:focus?(weak||paused?'#183653':off?'#A03600':'#026234'):'transparent',alignItems:'center',justifyContent:'center'}} accessible={false}>
-      {state.direction==='straight'?<Image testID="run-direction-arrow" source={require('../../../assets/running/straight.svg')} tintColor={focus?'#FFFFFF':'#14AE5C'} style={{width:focus?focusArrow:48,height:focus?focusArrow:48}}/>:['left','right','uturn'].includes(state.direction)?<Image testID="run-direction-arrow" source={!focus&&state.direction!=='uturn'?require('../../../assets/running/turn-map.svg'):state.direction==='uturn'?require('../../../assets/running/uturn.svg'):require('../../../assets/running/turn-left.svg')} contentFit="contain" style={{width:focus?focusArrow:48,height:focus?focusArrow:48,transform:state.direction==='right'?[{scaleX:-1}]:[]}}/>:state.direction==='arrival'?<AppText style={{fontSize:focus?48:14,lineHeight:focus?64:22,color:focus?'#FFFFFF':c.muted}}>완주</AppText>:<Image testID="run-direction-waiting" source={require('../../../assets/running/locate.svg')} tintColor={focus?'#FFFFFF':c.muted} contentFit="contain" style={{width:focus?focusArrow:40,height:focus?focusArrow:40}}/>}
+      {banner.direction==='straight'?<View testID="run-direction-straight" style={{width:focus?focusArrow:48,height:focus?focusArrow:48,alignItems:'center',justifyContent:'center'}}><Image testID="run-direction-arrow" source={require('../../../assets/running/banner-20261213/straight.svg')} tintColor={focus?'#FFFFFF':'#14AE5C'} contentFit="contain" style={{width:48,height:48,transform:[{scale:focus?focusArrow/48:1}]}}/></View>:['left','right','uturn'].includes(banner.direction)?<Image testID="run-direction-arrow" source={!focus&&banner.direction!=='uturn'?require('../../../assets/running/turn-map.svg'):banner.direction==='uturn'?require('../../../assets/running/uturn.svg'):require('../../../assets/running/turn-left.svg')} contentFit="contain" style={{width:focus?focusArrow:48,height:focus?focusArrow:48,transform:banner.direction==='right'?[{scaleX:-1}]:[]}}/>:banner.direction==='arrival'?<AppText style={{fontSize:focus?48:14,lineHeight:focus?64:22,color:focus?'#FFFFFF':c.muted}}>완주</AppText>:<Image testID="run-direction-waiting" source={require('../../../assets/running/locate.svg')} tintColor={focus?'#FFFFFF':c.muted} contentFit="contain" style={{width:focus?focusArrow:40,height:focus?focusArrow:40}}/>}
     </View>
-    <View style={{flex:focus?undefined:1,gap:8}}><AppText testID="run-instruction" weight="bold" style={{color,fontSize:focus?(dense?20:compact?24:36):20,lineHeight:focus?(dense?26:compact?32:48):29,textAlign:focus?'center':'left'}}>{state.instruction}</AppText>
-    {state.status==='normal'&&['left','right','uturn'].includes(state.direction)&&<AppText testID="run-turn-distance" weight="bold" style={{color,fontSize:14,lineHeight:20,textAlign:'center'}}>약 {Math.max(5,Math.round(state.instructionM/5)*5)}m 앞에서</AppText>}
+    <View style={{flex:focus?undefined:1,gap:8}}><AppText testID="run-instruction" weight="bold" style={{color,fontSize:focus?(dense?20:compact?24:36):20,lineHeight:focus?(dense?26:compact?32:48):29,textAlign:focus?'center':'left'}}>{banner.text}</AppText>
+    {banner.turnDistanceM!==undefined&&<AppText testID="run-turn-distance" weight="bold" style={{color,fontSize:14,lineHeight:20,textAlign:'center'}}>약 {Math.max(5,Math.round(banner.turnDistanceM!/5)*5)}m 앞에서</AppText>}
     {(state.phase==='return'||off)&&state.returnPath.length>0&&<AppText testID="run-return-distance" style={{color}}>복귀 지점까지 약 {Math.round(state.returnM)}m</AppText>}
     {off&&state.navigationError&&<Button compact variant="secondary" testID="run-navigation-retry" label="보행 경로 다시 확인" disabled={busy} onPress={()=>onRetryNavigation?onRetryNavigation():void running.retryNavigation()}/>}
 </View>
@@ -94,11 +96,11 @@ export default function LiveGuidancePanel({ run, guide, points, now, busy, onOpt
       <View pointerEvents="box-none" style={{flex:1}}/>
       <View testID="run-map-instruction" onLayout={({nativeEvent:{layout}})=>setInstructionTop(layout.y)} style={{paddingHorizontal:32}}>{instruction}</View>
     </View>}
-    <ModeSwitch focus={focus} onChange={()=>onOptions({...guide.options,mode:focus?'map':'focus'})}/>{paused && !simulationState && <AppText style={{color:c.text,backgroundColor:c.surface,textAlign:'center',padding:8}}>30분 이내에 이어 달릴 수 있어요. 시간이 지나면 지금까지의 기록을 보관함에 저장해요.</AppText>}{controls}
+    <ModeSwitch focus={focus} disabled={busy} onChange={()=>onOptions({...guide.options,mode:focus?'map':'focus'})}/>{paused && !simulationState && <AppText style={{color:c.text,backgroundColor:c.surface,textAlign:'center',padding:8}}>30분 이내에 이어 달릴 수 있어요. 시간이 지나면 지금까지의 기록을 보관함에 저장해요.</AppText>}{controls}
     <Modal visible={locked} animationType="fade" onRequestClose={unlock}>
       <SafeAreaView style={{flex:1,backgroundColor:background,padding:32,justifyContent:'space-around',alignItems:'center'}}>
         <AppText weight="bold" variant="title" style={{color:'#FFFFFF'}}>터치 잠금</AppText>
-        <View style={{gap:16}}><AppText style={{color:'#FFFFFF',fontFamily:fonts.roboto.black,fontSize:64,lineHeight:80,textAlign:'center'}}>{distance} km</AppText><AppText style={{color:'#FFFFFF',textAlign:'center'}}>{durationLabel(elapsed)} · {title}</AppText><AppText style={{color:'#FFFFFF',textAlign:'center'}}>{state.instruction}</AppText>{!!error&&<AppText accessibilityRole="alert" style={{color:'#FFFFFF'}}>{error}</AppText>}</View>
+        <View style={{gap:16}}><AppText style={{color:'#FFFFFF',fontFamily:fonts.roboto.black,fontSize:64,lineHeight:80,textAlign:'center'}}>{distance} km</AppText><AppText style={{color:'#FFFFFF',textAlign:'center'}}>{durationLabel(elapsed)} · {title}</AppText><AppText testID="run-locked-instruction" style={{color:'#FFFFFF',textAlign:'center'}}>{banner.text}</AppText>{!!error&&<AppText accessibilityRole="alert" style={{color:'#FFFFFF'}}>{error}</AppText>}</View>
         <Pressable testID="run-touch-unlock" accessibilityRole="button" accessibilityLabel="터치 잠금 해제" accessibilityHint="길게 누르거나 접근성 활성화 동작으로 해제" accessibilityActions={[{name:'activate',label:'잠금 해제'}]} onAccessibilityAction={unlock} delayLongPress={800} onPressIn={()=>{unlockArmed.current=false;}} onLongPress={()=>{unlockArmed.current=true;}} onPressOut={()=>{if(unlockArmed.current){unlockArmed.current=false;unlock();}}} style={{padding:24,borderRadius:30,backgroundColor:'#FFFFFF'}}><AppText weight="bold" style={{color:navy}}>길게 눌러 잠금 해제</AppText></Pressable>
       </SafeAreaView>
     </Modal>

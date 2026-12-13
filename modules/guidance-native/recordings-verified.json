@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "verification": "Independent local transcription of each corrected clip; no text prompt",
+  "tool": "ggml-org/whisper.cpp v1.9.6",
+  "model": "small-q5_1",
+  "language": "ko",
+  "clips": [
+    {
+      "file": "runpen_voice_arrival.wav",
+      "sha256": "3e3bf424d805fcced0021358829d78e657052b3232dfcec602139d08c712a3c0",
+      "recognizedText": "코스를 완주했어요. 축하합니다.",
+      "durationMs": 2964
+    },
+    {
+      "file": "runpen_voice_left.wav",
+      "sha256": "7d33d67971a6d201dfa6902da83e9aa90a8332f4c56c22a3d1f010d4c02e2eb7",
+      "recognizedText": "잠시 후 좌회전하세요",
+      "durationMs": 2280
+    },
+    {
+      "file": "runpen_voice_off_route.wav",
+      "sha256": "782871c108d60f955caea37dd35e00166d2c9dd2b5ebadc8217e0d70204eb6f4",
+      "recognizedText": "코스를 벗어났어요. 화면에서 돌아가는 경로를 확인해주세요.",
+      "durationMs": 5000
+    },
+    {
+      "file": "runpen_voice_returned.wav",
+      "sha256": "0f6a5417ca378b42dfbae2a794489d234fdcf9d3dcd72783f33739d51968e6d7",
+      "recognizedText": "코스로 돌아왔어요. 남은 코스를 이어가세요.",
+      "durationMs": 3900
+    },
+    {
+      "file": "runpen_voice_right.wav",
+      "sha256": "d616052f24a2f1aff97c2a942c33350599d7a8254da49c8a7b8520d304104fe9",
+      "recognizedText": "잠시 후 우회전하세요",
+      "durationMs": 2250
+    },
+    {
+      "file": "runpen_voice_straight_200.wav",
+      "sha256": "bda725de1df855db9261acc7010e38ddc488135998cfcc18acbd64c9434bd8ca",
+      "recognizedText": "200m 직진하세요",
+      "durationMs": 2150
+    },
+    {
+      "file": "runpen_voice_straight_more.wav",
+      "sha256": "bb4f95880047875562585cd35c8a9401fa6bdf9572dd4d53f32f2f81b2d76ef4",
+      "recognizedText": "200m 더 직진하세요",
+      "durationMs": 2450
+    },
+    {
+      "file": "runpen_voice_straight_short.wav",
+      "sha256": "cccc44617578dd266bf7e954aedf10bedb087f7deaa4c2511b9e6675ee646422",
+      "recognizedText": "다음 안내까지 직진하세요",
+      "durationMs": 2220
+    },
+    {
+      "file": "runpen_voice_uturn.wav",
+      "sha256": "2e7139efbd6437741a0b729810e376c523db532f58e107a0c1119df3ee5e0bf3",
+      "recognizedText": "잠시 후 뒤로 돌아가세요.",
+      "durationMs": 2390
+    }
+  ]
+}

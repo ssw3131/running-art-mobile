@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "src/app/run-settings.tsx",
+    "src/app/run-simulation.tsx",
+    "src/features/running/RunScreen.tsx",
+    "src/features/running/RunningSettingControls.tsx",
+    "src/modules/guidance/native.ts",
+    "src/modules/guidance/recorded-cues.ts",
+    "src/modules/guidance/runtime.ts",
+    "src/modules/running/controller.ts",
+    "src/modules/running/guidance.ts",
+    "src/modules/running/native-driver.ts",
+    "src/modules/running/repository.ts",
+    "tests/components/run-settings.test.tsx",
+    "tests/components/running-simulation-screen.test.tsx",
+    "tests/components/running-voice.test.tsx",
+    "tests/recorded-guidance-content.test.mjs",
+    "tests/guidance-voice-choice.test.mjs",
+    "modules/guidance-native/recordings-male-verified.json",
+    "scripts/qa/recorded-voice/VoiceRecordings.java",
+    "assets/running/voice-20261213/radio-off.svg",
+    "assets/running/voice-20261213/voice.svg",
+    "assets/running/voice-20261213/radio-on.svg",
+    "modules/guidance-native/android/src/main/res/raw/runpen_voice_male_arrival.wav",
+    "modules/guidance-native/android/src/main/res/raw/runpen_voice_male_returned.wav",
+    "modules/guidance-native/android/src/main/res/raw/runpen_voice_male_right.wav",
+    "modules/guidance-native/android/src/main/res/raw/runpen_voice_male_off_route.wav",
+    "modules/guidance-native/android/src/main/res/raw/runpen_voice_male_straight_200.wav",
+    "modules/guidance-native/android/src/main/res/raw/runpen_voice_male_uturn.wav",
+    "modules/guidance-native/android/src/main/res/raw/runpen_voice_male_left.wav",
+    "modules/guidance-native/android/src/main/res/raw/runpen_voice_male_straight_more.wav",
+    "modules/guidance-native/android/src/main/res/raw/runpen_voice_male_straight_short.wav",
+    "modules/guidance-native/android/src/main/java/expo/modules/guidance/GuidanceFeedback.kt",
+    "modules/guidance-native/android/src/main/java/expo/modules/guidance/GuidanceModule.kt",
+    "modules/guidance-native/android/src/main/java/expo/modules/guidance/GuidanceService.kt"
+  ],
+  "behavior": "changed",
+  "decision": "기본여성·남성녹음9종추가및피그마라디오선택",
+  "before": "여성9종만고정재생,음성피드백선택없음",
+  "after": "기존/신규기본여성,목소리선택을기존JSON에보존해GPS/시뮬레이션/완주와길이별감속에전달.18음원독립전사대조",
+  "invariants": [
+    "여성기존9파일바이트불변·동일안내문구/배너유지",
+    "과거설정에voiceGender없으면여성·음성Off때선택보존/재생중지",
+    "실제러닝은계정/현재런저장·시뮬레이션설정은분리",
+    "목소리전환시이전재생중단·동일선택시안내중단없음",
+    "DB스키마/서버변경없음·main미병합·새러닝기록/동의변경없음"
+  ],
+  "tests": [
+    {
+      "path": "tests/guidance-voice-choice.test.mjs",
+      "reason": "기본/과거호환·SQLite저장/새러닝상속/GPS옵션·길이별감속"
+    },
+    {
+      "path": "tests/recorded-guidance-content.test.mjs",
+      "reason": "여성/남성각9종독립전사문구와바이트SHA대조"
+    },
+    {
+      "path": "tests/components/run-settings.test.tsx",
+      "reason": "기본여성·선택저장/실패·Off보존·radio전파분리·시뮬레이션독립"
+    },
+    {
+      "path": "tests/components/running-voice.test.tsx",
+      "reason": "GPS남성전달/과거여성기본"
+    },
+    {
+      "path": "tests/components/running-simulation-screen.test.tsx",
+      "reason": "시뮬레이션선택/완주음원전달"
+    }
+  ],
+  "visual": {
+    "status": "changed",
+    "reason": "Figma27:4451 음성카드내250px선택행·24px원본radio/voice·간격7/16px라벨,기존테마색재사용.기타화면설정/잠금/하단제어는변경없음",
+    "evidence": [
+      "assets/running/voice-20261213/README.md",
+      "docs/history/executed-plans/2026-12-13-voice-choice.md",
+      "tests/components/run-settings.test.tsx"
+    ]
+  },
+  "native": "실기기 진단 도구 scripts/qa/recorded-voice/VoiceRecordings.java로 18종네이티브재생과목소리전환/같은선택/기본여성 확인. Handset49105372661/d261711/219325588 SM-A600N 기존서명자료유지설치. APK18음원/3SVG바이트대조·네이티브18종/기본/전환/꼬리통과. 기기radio저장/재진입/복원확인,기존3테이블전체해시동일. 야외/새실기기러닝미실행."
+}

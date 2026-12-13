@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "src/app/run-card.tsx",
+    "src/features/achievements/ShareCard.tsx",
+    "src/features/achievements/SharingPlatformView.tsx",
+    "src/modules/achievements/card.ts",
+    "tests/achievement-card.test.mjs",
+    "tests/components/run-card-export.test.tsx",
+    "tests/components/share-card-readiness.test.tsx",
+    "assets/achievements/sharing-20261213/checkbox-on-dark.svg"
+  ],
+  "behavior": "changed",
+  "decision": "피그마1041:4174의5화면을 기존 공유 기능에 반영한다.",
+  "before": "통계만 표시한 카드와 문자 체크박스/큰 간격.",
+  "after": "실제 코스명·지도 없는 윤곽·이번 첫 완주 뱃지와 거리/시간/페이스3열. 닉네임·날짜 표시 선택 및 정사각/세로형 미리보기·내보내기 일치. 다크 선택은 selectedSurface/selected 색을 적용하고 체크박스 원본의 배경만 어둡게 변경. Figma1044:3531의 두 로고 레이어 비율 및 글자fill 표시로 크롭 제거. 카카오 실행 실패는 공통 AppAlert 확인1개로 표시하며 PNG 재시도 유지.",
+  "invariants": [
+    "공개 링크·지도·주소 요청 없이 본인 저장 기록만 로컬 투영",
+    "계정 변경 시 진행중 내보내기와 공유 차단",
+    "미완주에 획득 뱃지 추가 없음, 분리GPS 직선 연결 없음",
+    "이미지 디코드 완료 전 공유 차단 및 실패 재시도, 1080x1080/1080x1920 유지",
+    "main 미병합·에뮬레이터 미실행·SNS 실제 전송 없음"
+  ],
+  "tests": [
+    {
+      "path": "tests/achievement-card.test.mjs",
+      "reason": "실제 코스명·정규화 윤곽·분리 구간·미완주 뱃지 없음·표시 선택"
+    },
+    {
+      "path": "tests/components/share-card-readiness.test.tsx",
+      "reason": "윤곽/뱃지/로고/배경 표시 완료와 실패·재시도 로고 양쪽 비율의125x76 레이어 치수 및 글자전체fill."
+    },
+    {
+      "path": "tests/components/run-card-export.test.tsx",
+      "reason": "비율/선택 변경 PNG 무효화·캡처 실패·계정변경 공유차단 다크/라이트 배경·체크 선택 유지, 실제 AlertHost 확인과 재시도."
+    }
+  ],
+  "visual": {
+    "status": "changed",
+    "reason": "피그마5화면과 실제 SM-A600N의 코스 윤곽·이번 첫 완주 뱃지·3열수치·로고·원형SNS/다크 저장 아이콘·표시 숨김을 확인. 개인화된 화면은 로컬에만 보관. 후속: 사용자01/02와 Figma125x76의 레이어 치수/기본fill 대조, 로고 두 원본은 기존동일자산 재사용. SM-A600N 실제 다크 선택/체크 배경과 PNG 로고 전체 표시 확인.",
+    "evidence": [
+      "docs/history/executed-plans/2026-12-12-sharing-course-card.md",
+      "assets/achievements/sharing-20261212/README.md"
+    ]
+  },
+  "native": "앱81ecc0a/219250712, APK48988334636·빠른CI48988338821 성공. 기존서명/내용 유지. USB 단절 후 재연결해 설치된APK 전체SHA가 준비본과 동일함 확인. 실제2비율 PNG 생성·크기 검사 후 폴더선택창 진입/취소·미리보기 유지. SNS 실제 전송·외부저장 없음. main 미병합·에뮬레이터 미실행. 후속d89f1cd/219288467: main7627 통합·19검사·빠른CI49050760472 통과, APK49050755588 attempt2 성공(첫POM해석실패 원인미확정). 기존서명·자료 유지 설치Success. 실제 다크 배경/로고·카카오 미설치 기본알림/확인 닫기·PNG 유지·중복 인라인오류 없음 확인. 메시지 전송·구매·동의변경 없음."
+}

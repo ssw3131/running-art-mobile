@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "src/app/run-simulation.tsx",
+    "src/features/running/CourseRunPreparation.tsx",
+    "src/features/running/LiveGuidancePanel.tsx",
+    "src/features/running/RunPath.tsx",
+    "src/features/running/RunScreen.tsx",
+    "src/features/running/RunningControls.tsx",
+    "src/modules/running/guidance.ts",
+    "tests/components/run-preparation.test.tsx",
+    "tests/components/run-recording-refresh.test.tsx",
+    "tests/components/running-preparation.test.tsx",
+    "tests/components/running-simulation-screen.test.tsx",
+    "tests/components/run-path-theme.test.tsx",
+    "assets/running/mode-20261213/map-chevron.svg",
+    "assets/running/mode-20261213/focus-chevron.svg"
+  ],
+  "behavior": "changed",
+  "decision": "완주 기록 지도에 앱 테마를 적용하고 준비/실행 화면 중앙 가장자리에서 지도·심플 모드를 전환한다.",
+  "before": "RunPath가 항상 밝은 지도 URL 사용. 준비 화면에 전환 버튼 없음.",
+  "after": "공식 다크 지도 및 어두운 실패/빈 배경, 테마 변경 시 새 로딩 상태. 준비 지도/심플 전환 및 명시적 선택을 실제/모의 러닝 시작에 전달. 실행 중 공유 버튼도50% 중앙·32x112·피그마 화살표로 통일.",
+  "invariants": [
+    "국외제공 미동의 시 원격지도 요청 없음, 경로와GPS분리구간 유지",
+    "모드 전환만으로 러닝/시뮬레이션/저장/GPS권한 요청 시작 없음",
+    "시작 전 심플 화면은 준비 상태와0 수치로 표시, 실제 안내인 것처럼 표시하지 않음",
+    "수동 선택이 없으면 기존 기본 모드 유지, 명시 선택 시 음성/배경 옵션 유지",
+    "main 미병합·에뮬레이터 미실행·사용자 기록/동의 변경 없음"
+  ],
+  "tests": [
+    {
+      "path": "tests/components/run-path-theme.test.tsx",
+      "reason": "다크/라이트/실패·재시도 및 미동의 원격지도 차단"
+    },
+    {
+      "path": "tests/components/run-preparation.test.tsx",
+      "reason": "전환 버튼 위치·준비모드 왕복·시작 전달·GPS상태 유지"
+    },
+    {
+      "path": "tests/components/live-running.test.tsx",
+      "reason": "실행 중 지도/심플 전환과 잠금 유지"
+    },
+    {
+      "path": "tests/components/run-recording-refresh.test.tsx",
+      "reason": "실제 시작 시 선택 모드 저장 및 기존옵션 보존"
+    },
+    {
+      "path": "tests/components/running-simulation-screen.test.tsx",
+      "reason": "모의 러닝의 명시적 선택과 기존 음성 옵션 보존"
+    },
+    {
+      "path": "tests/components/running-preparation.test.tsx",
+      "reason": "준비 안내창 닫기와 시뮬레이션 분리 유지"
+    }
+  ],
+  "visual": {
+    "status": "changed",
+    "reason": "피그마542:3009·24:3951의 중앙32x112 버튼/원본30x48 화살표·투명도/20반경 적용. SM-A600N 기존 완주 다크 타일 및 준비 지도→심플→지도 왕복 실물 확인. 개인 화면은 Git제외 로컬 build에 보관.",
+    "evidence": [
+      "docs/history/executed-plans/2026-12-13-running-map-mode.md",
+      "assets/running/mode-20261213/README.md"
+    ]
+  },
+  "native": "Handset49068585305 성공. 앱fdf5efa/219300755 SM-A600N 자료유지 설치 성공, UID·최초설치시각 유지. 실제 시작 없이 모드 왕복, 서비스 없음. GPS/모의 시작 전달은 자동검사만 수행."
+}

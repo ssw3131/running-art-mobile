@@ -129,3 +129,19 @@ test('an invalid course is rejected without using road data',async()=>{
  expect(screen.queryByTestId('run-preparation-confirm')).toBeNull();
  expect(screen.getByTestId('run-course-start')).toBeDisabled();expect(onStart).not.toHaveBeenCalled();expect(mockPlan).not.toHaveBeenCalled();
 });
+
+
+test('preparation switches between map and simple without starting and passes the choice to start',async()=>{
+ const onStart=jest.fn();await render(<CourseRunPreparation id="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" busy={false} onStart={onStart}/>);
+ await fireEvent.press(screen.getByTestId('run-preparation-confirm'));
+ expect(screen.getByRole('button',{name:'심플 모드로 전환'})).toHaveStyle({right:0,top:'50%',zIndex:20});
+ await fireEvent.press(screen.getByTestId('run-guidance-mode'));
+ expect(screen.getByTestId('run-preparation-focus')).toBeVisible();expect(screen.queryByTestId('preparation-map')).toBeNull();
+ expect(onStart).not.toHaveBeenCalled();expect(screen.getByText('러닝을 준비하고 있어요')).toBeVisible();
+ await fireEvent.press(screen.getByTestId('run-course-start'));
+ expect(onStart.mock.calls[0][0].read().mode).toBe('focus');
+ await fireEvent.press(screen.getByRole('button',{name:'지도 모드로 전환'}));
+ expect(screen.getByTestId('preparation-map')).toBeVisible();
+ await fireEvent.press(screen.getByTestId('run-course-start'));
+ expect(onStart.mock.calls[1][0].read().mode).toBe('map');
+});

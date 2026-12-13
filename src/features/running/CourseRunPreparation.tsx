@@ -4,7 +4,7 @@ import { AppAlert as Alert } from '@/components/ui/app-alert';
 import { useCallback, useRef, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
 import * as Location from 'expo-location';
-import { AppState, BackHandler, View } from 'react-native';
+import { AppState, BackHandler, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { locationProviderFor } from '@/modules/location/expo-provider';
@@ -15,10 +15,12 @@ import GuidanceMap from '@/features/guidance/GuidanceMap';
 import { isStartFix, validateRunCourse, type RunCourse, type RunPreparation } from '@/modules/running/guidance';
 import type { Fix } from '@/modules/running/model';
 import { AppText as Text, AppModal, Button } from '@/components/ui';
-import { RunningControls } from './RunningControls';
+import { ModeSwitch, RunningControls } from './RunningControls';
 
 export default function CourseRunPreparation({ id, busy, onStart }: { id: string; busy: boolean; onStart(prepared: RunPreparation): void }) {
   const insets=useSafeAreaInsets();
+  const [focus,setFocus]=useState(false),chosenMode=useRef<'map'|'focus'|undefined>(undefined);
+  const changeMode=()=>{const next=!focus;setFocus(next);chosenMode.current=next?'focus':'map';};
   const [notice,setNotice]=useState(false),[course,setCourse]=useState<RunCourse|null>(null),[fix,setFix]=useState<Fix|null>(null),[error,setError]=useState('');
   const disclosure=useRef<AbortController|null>(null);
   const allowed=useRef(false);
@@ -68,13 +70,23 @@ export default function CourseRunPreparation({ id, busy, onStart }: { id: string
     if(fix)preview.position=[fix.longitude,fix.latitude];
   }
   const finish=()=>Alert.alert('러닝 준비를 마칠까요?','코스 선택 화면으로 돌아갑니다.',[{text:'취소',style:'cancel'},{text:'확인',onPress:()=>router.setParams({courseId:undefined})}]);
-  return <View style={{flex:1}}>
-    {course&&preview&&<View style={{position:'absolute',inset:0}}><GuidanceMap route={course.snapshot.route} state={preview} positionLabel="현재 위치로 이동" showPosition={!!fix} recenterAtBottom onRecenter={()=>{if(!fix)void locate();}} recenterBottom={180+insets.bottom}/></View>}
-    <View pointerEvents="box-none" style={{flex:1,paddingTop:insets.top+12,paddingHorizontal:26}}>
+  return <View style={{flex:1,backgroundColor:focus?'#059C54':undefined}}>
+    {!focus&&course&&preview&&<View style={{position:'absolute',inset:0}}><GuidanceMap route={course.snapshot.route} state={preview} positionLabel="현재 위치로 이동" showPosition={!!fix} recenterAtBottom onRecenter={()=>{if(!fix)void locate();}} recenterBottom={180+insets.bottom}/></View>}
+    {focus&&<ScrollView testID="run-preparation-focus" contentContainerStyle={{flexGrow:1,padding:32,gap:20,alignItems:'center',justifyContent:'center'}}>
+      <Text weight="bold" style={{fontSize:24,color:'#FFFFFF',textAlign:'center'}}>러닝을 준비하고 있어요</Text>
+      <Text style={{color:'#FFFFFF',textAlign:'center'}}>{course?.name}</Text>
+      <Text style={{color:'#FFFFFF'}}>현재 페이스</Text><Text weight="black" style={{fontSize:56,color:'#FFFFFF'}}>—</Text>
+      <View style={{flexDirection:'row',gap:16}}>{[['러닝 시간','00:00:00'],['이동 거리','0.00 km']].map(([label,value])=><View key={label} style={{flex:1,borderRadius:16,padding:12,backgroundColor:'#FFFFFF1A',gap:4}}><Text style={{color:'#FFFFFF',textAlign:'center'}}>{label}</Text><Text weight="bold" style={{color:'#FFFFFF',fontSize:24,textAlign:'center'}}>{value}</Text></View>)}</View>
+      <Text weight="bold" style={{color:'#FFFFFF',fontSize:24}}>남은 거리 {course?.snapshot.lengthKm.toFixed(2)??'—'} km</Text>
+      <View style={{width:128,height:128,borderRadius:64,backgroundColor:'#026234',alignItems:'center',justifyContent:'center'}}><Image source={require('../../../assets/running/locate.svg')} tintColor="#FFFFFF" style={{width:80,height:80}} contentFit="contain"/></View>
+      <Text weight="bold" style={{color:'#FFFFFF',fontSize:20,textAlign:'center'}}>시작 버튼을 누르면 안내를 시작해요.</Text>
+    </ScrollView>}
+    <View pointerEvents="box-none" style={{...(focus?{}:{flex:1}),paddingTop:focus?0:insets.top+12,paddingHorizontal:26}}>
       {!!error&&<Button compact variant="outline" label={error} onPress={()=>void locate()}/>}
     </View>
-    <View style={{paddingHorizontal:26,paddingBottom:8}}><Button testID="run-simulation-open" compact variant="outline" label="러닝 시뮬레이션 · 30배속" disabled={busy||!course} onPress={()=>{router.setParams({courseId:undefined});router.push({pathname:'/run-simulation',params:{courseId:id}});}}/></View>
-    <View style={{paddingBottom:insets.bottom}}><RunningControls busy={busy} paused preparation canStart={!!course} onSettings={()=>router.push('/run-settings')} onStartPause={()=>onStart({courseId:id,read:()=>({fix:latestFix.current})})} onFinish={finish}/></View>
+    <View style={{paddingHorizontal:26,paddingBottom:8}}><Button testID="run-simulation-open" compact variant="outline" label="러닝 시뮬레이션 · 30배속" disabled={busy||!course} onPress={()=>{router.setParams({courseId:undefined});router.push({pathname:'/run-simulation',params:{courseId:id,...(chosenMode.current?{mode:chosenMode.current}:{})}});}}/></View>
+    <View style={{paddingBottom:insets.bottom}}><RunningControls busy={busy} paused preparation canStart={!!course} onSettings={()=>router.push('/run-settings')} onStartPause={()=>onStart({courseId:id,read:()=>({fix:latestFix.current,...(chosenMode.current?{mode:chosenMode.current}:{})})})} onFinish={finish}/></View>
+    <ModeSwitch focus={focus} disabled={busy||!course} onChange={changeMode}/>
     <AppModal icon={<Image source={require('../../../assets/generation/run.svg')} tintColor="#FC5602" style={{width:34,height:34}}/>} visible={notice} title="원하는 곳에서 러닝을 시작해요." onClose={cancelPreparation} footer={<Button testID="run-preparation-confirm" compact variant="outline" label="확인" disabled={busy} style={{width:212,alignSelf:'center'}} onPress={()=>setNotice(false)}/>}><Text style={{textAlign:'center',fontSize:13,color:'#828387'}}>코스까지 자유롭게 이동하세요. 합류하면 자동으로 안내를 시작해요.</Text></AppModal>
   </View>;
 }

@@ -1,23 +1,20 @@
-import { angle, bearing, positionAt, turnsFor, type PreparedRoute } from './geometry.ts';
+import { turnsFor, type PreparedRoute } from './geometry.ts';
 
-/** Distances follow the route, including gentle bends; IDs persist with the run. */
+/** Recorded cues in route-distance blocks; IDs survive pause/restore and GPS jitter. */
 export function straightAnnouncements(route: PreparedRoute, progress: number, emitted: ReadonlySet<string>, prefix = '') {
   const turns = turnsFor(route), next = turns.find(turn => turn.meters > progress + 3);
-  if (!next) return [];
+  const end = next?.meters ?? route.totalMeters;
   const start = turns.findLast(turn => turn.meters <= progress + 3)?.meters ?? 0;
-  const length = Math.round((next.meters - start) * 1000) / 1000, remaining = next.meters - progress;
-  if (length < 200 || remaining <= 30) return [];
-  const id = `${prefix}${next.id}-straight`, middle = `${id}-200`;
-  if (emitted.has(id) && (length < 400 || remaining > 200 || emitted.has(middle))) return [];
-  const headings: number[] = [];
-  for (let m = start; m < next.meters - 1; m += 10) {
-    headings.push(bearing(positionAt(route, m), positionAt(route, Math.min(m + 10, next.meters))));
-  }
-  const curved = headings.some(h => Math.abs(angle(h - headings[0])) > 15);
-  const meters = Math.max(1, Math.round(remaining));
-  const more = emitted.has(id);
-  const text = curved ? `이 길을 따라 약 ${meters}미터${more ? ' 더' : ''} 가세요.`
-    : `${more ? '' : '앞으로 '}약 ${meters}미터${more ? ' 더' : ''} 직진하세요.`;
-  if (!more) return [{ id, text }, ...(length >= 400 && remaining <= 200 ? [{ id: middle, text: '' }] : [])];
-  return length >= 400 && remaining <= 200 && !emitted.has(middle) ? [{ id: middle, text }] : [];
+  const remaining = end - progress;
+  if (remaining <= 30) return [];
+  const traveled = Math.max(0, progress - start), block = Math.floor((traveled + 0.001) / 200);
+  const base = `${prefix}${next?.id ?? 'finish'}-straight`;
+  const id = block === 0 ? base : `${base}-${block * 200}`;
+  // An old or delayed fix must not replay a block already superseded by a later one.
+  if (emitted.has(id) || [...emitted].some(key => key.startsWith(`${base}-`) && Number(key.slice(base.length + 1)) > block * 200)) return [];
+  // Skip a stale distance cue rather than promise 200m when less remains.
+  const text = remaining >= 199.999 ? (block === 0 ? '200미터 직진하세요.' : '200미터 더 직진하세요.') : '다음 안내까지 직진하세요.';
+  // Do not repeat the short-tail cue if a delayed update spans multiple blocks.
+  if (text === '다음 안내까지 직진하세요.' && emitted.has(`${base}-short`)) return [];
+  return [{ id, text }, ...(text === '다음 안내까지 직진하세요.' ? [{ id: `${base}-short`, text: '' }] : [])];
 }

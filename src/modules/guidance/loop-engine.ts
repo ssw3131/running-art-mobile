@@ -1,3 +1,4 @@
+import { readAnnouncement, rememberAnnouncement } from './current-instruction.ts';
 import { straightAnnouncements } from './straight-announcements.ts';
 import { GUIDANCE_LIMITS as L, type GuidanceState, type GuidanceFix, type GuidanceEvent } from './engine.ts';
 import { prepareRoute, positionAt, project, turnsFor, distance, type Coordinate, type PreparedRoute } from './geometry.ts';
@@ -6,6 +7,7 @@ import type { ApproachPlan } from '../running/approach.ts';
 type Phase = NonNullable<GuidanceState['phase']>;
 type Hypothesis = { origin: number; direction: 1 | -1; meters: number; score: number; samples: number };
 export type LoopCheckpoint = {
+  announcement?: GuidanceEvent;
   version: 2; phase: Phase; origin: number | null; direction: 1 | -1 | null;
   progress: number; cursor: number; traveled: number; now: number; lastInput: number;
   last: GuidanceFix | null; current: Coordinate; weak: boolean; separation: number;
@@ -44,6 +46,7 @@ export function createLoopGuidance(coordinates:readonly Coordinate[],saved?:Loop
     ![s.progress,s.cursor,s.traveled,s.now,s.targetM,s.navigationProgress,s.episode].every(n=>Number.isFinite(n)&&n>=0)||s.progress>original.totalMeters+0.1||s.cursor>original.totalMeters+0.1||s.targetM>original.totalMeters+0.1||
     (s.origin!==null&&(!Number.isFinite(s.origin)||s.origin<0||s.origin>original.totalMeters))||![null,1,-1].includes(s.direction)||
     !Array.isArray(s.current)||s.current.length!==2||!s.current.every(Number.isFinite)||!Array.isArray(s.hypotheses)||!Array.isArray(s.emitted))throw new Error('안내 복원 상태를 확인할 수 없어요.');
+  s.announcement = readAnnouncement(s.announcement);
   // Old v2 checkpoints may contain an initial approach route. Discard it on
   // the cloned execution state; return routes and persisted records stay intact.
   if(s.phase==='approach'){
@@ -54,14 +57,14 @@ export function createLoopGuidance(coordinates:readonly Coordinate[],saved?:Loop
   let events:GuidanceEvent[]=[];
   let trace:Coordinate[][]=[[]];
   const hypothesisRoutes=new Map<string,PreparedRoute>();
-  function emit(kind:GuidanceEvent['kind'],id:string,text:string){if(s.emitted.includes(id))return;s.emitted.push(id);events.push({id,kind,text,timestamp:s.now,vibrate:kind==='off-route'});events=events.slice(-100);}
+  function emit(kind:GuidanceEvent['kind'],id:string,text:string){if(s.emitted.includes(id))return;const cue={id,kind,text,timestamp:s.now,vibrate:kind==='off-route'};s.announcement=rememberAnnouncement(s.announcement,cue);s.emitted.push(id);events.push(cue);events=events.slice(-100);}
   function returnTarget(){return lap&&s.origin!==null&&s.direction?mod(s.origin+s.direction*s.cursor,original.totalMeters):s.targetM;}
   function navigationRequest(){
     if(s.phase==='return'&&distance(s.current,positionAt(original,s.targetM))<=L.returnMeters)return null;
     return s.phase==='return'&&!s.navigation?{key:`${s.phase}:${s.episode}:${s.targetM}`,targetM:s.targetM,position:[...s.current] as Coordinate}:null;
   }
   function setNavigation(plan:ApproachPlan|null,error:string|null=null){if(s.phase!=='return')return;s.navigation=plan?copy(plan):null;s.navigationProgress=0;s.navigationError=error;if(plan)s.targetM=plan.targetM;}
-  function beginReturn(){s.phase='return';s.targetM=returnTarget();s.navigation=null;s.navigationProgress=0;s.navigationError=null;s.episode++;s.joinSince=null;s.offSince=null;s.finishSince=null;emit('off-route',`off-${s.episode}`,'코스를 벗어났어요. 마지막 진행 지점으로 돌아가는 경로를 확인할게요.');}
+  function beginReturn(){s.phase='return';s.targetM=returnTarget();s.navigation=null;s.navigationProgress=0;s.navigationError=null;s.episode++;s.joinSince=null;s.offSince=null;s.finishSince=null;emit('off-route',`off-${s.episode}`,'코스를 벗어났어요. 화면에서 돌아가는 경로를 확인해 주세요.');}
   function directionCandidates(position:Coordinate){
     const matches:{meters:number;separation:number}[]=[];
     for(let i=0;i<original.points.length-1;i++){
@@ -84,19 +87,20 @@ export function createLoopGuidance(coordinates:readonly Coordinate[],saved?:Loop
       if(!s.navigation)return {direction:'unknown' as const,instruction:s.navigationError??'보행 도로 경로를 확인하고 있어요.',instructionM:0};
       if(s.navigation.distanceM<0.01)return {direction:'straight' as const,instruction:'코스 위치를 확인하고 있어요.',instructionM:0};
       const r=prepareRoute(s.navigation.path),next=turnsFor(r).find(t=>t.meters>s.navigationProgress+3);
-      return next?{direction:next.kind,instruction:next.label,instructionId:`nav-${s.episode}-${next.id}`,instructionM:next.meters-s.navigationProgress}:{direction:'straight' as const,instruction:'마지막 진행 지점으로 돌아가세요.',instructionM:Math.max(0,r.totalMeters-s.navigationProgress)};
+      return next?{direction:next.kind,instruction:next.label,instructionId:`nav-${s.episode}-${next.id}`,instructionM:next.meters-s.navigationProgress}:{direction:'straight' as const,instruction:'마지막 진행 지점으로 돌아가세요.',instructionId:`nav-${s.episode}-finish`,instructionM:Math.max(0,r.totalMeters-s.navigationProgress)};
     }
     if(s.cursor<s.progress-12)return {direction:'uturn' as const,instruction:'처음 달리던 방향으로 코스를 이어가세요.',instructionM:s.progress-s.cursor};
     const next=lap&&turnsFor(lap).find(t=>t.meters>s.cursor+3);
-    return next?{direction:next.kind,instruction:next.label,instructionId:next.id,instructionM:next.meters-s.cursor}:{direction:'straight' as const,instruction:'코스를 따라 달리세요.',instructionM:Math.max(0,original.totalMeters-s.cursor)};
+    return next?{direction:next.kind,instruction:next.label,instructionId:next.id,instructionM:next.meters-s.cursor}:{direction:'straight' as const,instruction:'코스를 따라 달리세요.',instructionId:'finish',instructionM:Math.max(0,original.totalMeters-s.cursor)};
   }
   function snapshot():GuidanceState{
     const remaining=s.navigation?Math.max(0,s.navigation.distanceM-s.navigationProgress):0;
     return {phase:s.phase,lapStart:s.origin===null?null:positionAt(original,s.origin),navigationError:s.navigationError,
       status:s.phase==='arrived'?'arrived':s.weak?'weak':s.phase==='return'?'off-route':'normal',position:[...s.current],progressM:s.progress,totalM:original.totalMeters,distanceM:s.traveled,
-      remainingM:Math.max(0,original.totalMeters-s.progress),returnM:remaining,returnPath:s.navigation?copy(s.navigation.path):[],trace,separationM:s.separation,elapsedMs:s.now,events,...nextInstruction()};
+      remainingM:Math.max(0,original.totalMeters-s.progress),returnM:remaining,returnPath:s.navigation?copy(s.navigation.path):[],trace,separationM:s.separation,elapsedMs:s.now,events,announcement:readAnnouncement(s.announcement),...nextInstruction()};
   }
   function resume(){
+    s.announcement=undefined;
     if(s.finished){s.phase='continued';s.weak=true;}else if(s.phase==='lap'||s.phase==='return'){s.targetM=returnTarget();s.phase='return';s.episode++;s.navigation=null;}
     else {s.phase='approach';s.navigation=null;s.hypotheses=[];s.origin=null;s.direction=null;}
     s.last=null;s.joinSince=null;s.offSince=null;s.finishSince=null;s.weak=true;return snapshot();
@@ -132,7 +136,7 @@ export function createLoopGuidance(coordinates:readonly Coordinate[],saved?:Loop
         if(s.navigation&&s.now>0){
           for(const cue of straightAnnouncements(r,s.navigationProgress,new Set(s.emitted),`nav-${s.episode}-`)){if(cue.text)emit('straight',cue.id,cue.text);else s.emitted.push(cue.id);}
           const next=turnsFor(r).find(t=>t.meters>s.navigationProgress+3);
-          if(next&&next.meters-s.navigationProgress<=30)emit('turn',`nav-${s.episode}-${next.id}-30`,`약 ${Math.max(5,Math.round((next.meters-s.navigationProgress)/5)*5)}미터 앞에서 ${next.label}`);
+          if(next&&next.meters-s.navigationProgress<=30)emit('turn',`nav-${s.episode}-${next.id}-30`,`잠시 후 ${next.label}.`);
         }
       }
       return snapshot();
@@ -171,9 +175,9 @@ export function createLoopGuidance(coordinates:readonly Coordinate[],saved?:Loop
     if(s.phase==='lap'){
       if(s.cursor>=s.progress-12)for(const cue of straightAnnouncements(lap,s.cursor,new Set(s.emitted))){if(cue.text)emit('straight',cue.id,cue.text);else s.emitted.push(cue.id);}
       const next=turnsFor(lap).find(t=>t.meters>s.cursor+3);
-      if(next&&next.meters-s.cursor<=30)emit('turn',`${next.id}-30`,`약 ${Math.max(5,Math.round((next.meters-s.cursor)/5)*5)}미터 앞에서 ${next.label}`);
+      if(next&&next.meters-s.cursor<=30)emit('turn',`${next.id}-30`,`잠시 후 ${next.label}.`);
       const eligible=s.cursor>=lap.totalMeters-L.finishRemaining&&s.progress>=lap.totalMeters-L.finishRemaining&&distance(s.current,lap.points[0])<=L.finishRadius&&matched.separation<=L.returnMeters;
-      if(eligible){s.finishSince??=s.now;if(s.now-s.finishSince>=L.finishMs){s.phase='arrived';s.finished=true;s.progress=original.totalMeters;emit('arrival','arrival','코스를 완주했어요. 완주 결과를 확인해 주세요.');}}else s.finishSince=null;
+      if(eligible){s.finishSince??=s.now;if(s.now-s.finishSince>=L.finishMs){s.phase='arrived';s.finished=true;s.progress=original.totalMeters;emit('arrival','arrival','코스를 완주했어요. 축하합니다!');}}else s.finishSince=null;
     }
     return snapshot();
   }

@@ -7,7 +7,7 @@ import { guidanceActivity } from './activity';
 import { demoCourse, type Scenario, type SimulationCommand } from './simulator';
 import type { Coordinate } from './geometry';
 
-type Options = { mode: 'map' | 'focus'; voice: boolean; background: boolean };
+type Options = { mode: 'map' | 'focus'; voice: boolean; voiceGender?: 'female'|'male'; background: boolean };
 type View = { state: SimulationSnapshot | null; name: string; courseId: string | null; scenario: Scenario; options: Options; error: string; native: NativeStatus | null; ended: boolean };
 let session: SimulationSession | null = null, token = '';
 let lastFeedback = -Infinity;
@@ -44,6 +44,7 @@ function tick() {
     const eligible = eligibleVoiceEvents(fresh, state);
     const latest = eligible.findLast(e => e.kind !== 'turn' && e.kind !== 'straight') ?? selectVoiceCue(eligible);
     if (latest && ((latest.kind !== 'turn' && latest.kind !== 'straight') || clock() - lastFeedback >= 3500)) {
+      native.selectVoice?.(view.options.voiceGender??'female');
       native.feedback(latest.id, view.options.voice ? latest.text : '', latest.vibrate); lastFeedback = clock();
     }
     native.publish(`${state.instruction} · ${(state.distanceM / 1000).toFixed(2)}km`, `${state.status}|time=${state.elapsedMs}|distance=${state.distanceM.toFixed(1)}|progress=${state.progressM.toFixed(1)}|events=${state.events.map(e => e.id).join(',')}`);

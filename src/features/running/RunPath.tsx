@@ -1,23 +1,29 @@
 import { useMapTransfer } from '@/modules/map/use-map-transfer';
 import { Camera, GeoJSONSource, Layer, Map, type CameraRef } from '@maplibre/maplibre-react-native';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import type { FeatureCollection, LineString } from 'geojson';
 import type { RunPoint } from '@/modules/running/model';
-import { mapStyleUrl } from '@/modules/map/config';
+import { useThemeColors } from '@/theme/ThemeProvider';
+import { mapStyleUrl, themedMapStyle } from '@/modules/map/config';
 import { MapCredits } from '@/features/course-generation/MapCredits';
 import type { CourseSnapshot } from '@/modules/courses/model';
 import { COURSE_GUIDE_COLOR,RECORDED_TRAIL_COLOR } from '@/modules/running/route-colors';
 
-const offlineStyle = { version: 8 as const, sources: {}, layers: [{ id: 'background', type: 'background' as const, paint: { 'background-color': '#E8EDE7' } }] };
 const padding = { top: 30, bottom: 30, left: 30, right: 30 };
 export default function RunPath({ points, background = false,course }: { points: RunPoint[]; background?: boolean;course?:CourseSnapshot }) {
-  const allowed = useMapTransfer().allowed;
-  const styleUrl = allowed && background ? mapStyleUrl(process.env.EXPO_PUBLIC_MAPTILER_API_KEY) : null;
-  const [failed,setFailed]=useState(false),[loaded,setLoaded]=useState(false);
+  const allowed = useMapTransfer().allowed,c=useThemeColors(),dark=c.background==='#121212';
+  const baseUrl = allowed && background ? mapStyleUrl(process.env.EXPO_PUBLIC_MAPTILER_API_KEY) : null;
+  const styleUrl=baseUrl?themedMapStyle(baseUrl,dark):null;
+  const fallback=dark?c.navigation:'#E8EDE7';
+  const offlineStyle=useMemo(()=>({version:8 as const,sources:{},layers:[{id:'background',type:'background' as const,paint:{'background-color':fallback}}]}),[fallback]);
+  const [status,setStatus]=useState({styleUrl,failed:false,loaded:false});
+  const failed=status.styleUrl===styleUrl&&status.failed,loaded=status.styleUrl===styleUrl&&status.loaded;
+  const currentStyle=useRef(styleUrl);
+  useLayoutEffect(()=>{currentStyle.current=styleUrl;},[styleUrl]);
   useEffect(()=>{
     if(!styleUrl||failed||loaded)return;
-    const timer=setTimeout(()=>setFailed(true),12000);return()=>clearTimeout(timer);
+    const timer=setTimeout(()=>setStatus({styleUrl,failed:true,loaded:false}),12000);return()=>clearTimeout(timer);
   },[styleUrl,failed,loaded]);
   const camera = useRef<CameraRef>(null);
   const drawing = useMemo(() => {
@@ -38,11 +44,11 @@ export default function RunPath({ points, background = false,course }: { points:
   }, [points,course]);
   useEffect(() => { if (points.length||course) camera.current?.fitBounds(drawing.bounds, { padding, duration: 0 }); }, [drawing, points.length,course]);
   const last = points[points.length - 1];
-  if (!last&&!course) return <View style={{ height: 180, backgroundColor: '#E8EDE7', padding: 24, justifyContent: 'center' }}><Text>GPS 위치를 받으면 이곳에 궤적을 표시해요.</Text></View>;
+  if (!last&&!course) return <View style={{ height: 180, backgroundColor: fallback, padding: 24, justifyContent: 'center' }}><Text style={{color:c.text}}>GPS 위치를 받으면 이곳에 궤적을 표시해요.</Text></View>;
   return <View style={{ height: background ? course?416:360 : 260, borderRadius: background ? 0 : 16, overflow: 'hidden' }}>
-    <Map key={!styleUrl || failed?'offline':'background'} style={{ flex: 1 }} mapStyle={!failed&&styleUrl || offlineStyle} attribution={false} logo={false}
-      onDidFailLoadingMap={()=>setFailed(true)}
-      onDidFinishLoadingMap={() => {setLoaded(true);camera.current?.fitBounds(drawing.bounds, { padding, duration: 0 });}}>
+    <Map testID="record-path-map" key={`${dark?'dark':'light'}-${!styleUrl||failed?'offline':'background'}`} style={{ flex: 1 }} mapStyle={!failed&&styleUrl || offlineStyle} attribution={false} logo={false}
+      onDidFailLoadingMap={()=>{if(currentStyle.current===styleUrl)setStatus({styleUrl,failed:true,loaded:false});}}
+      onDidFinishLoadingMap={() => {if(currentStyle.current!==styleUrl)return;setStatus(previous=>({styleUrl,failed:previous.styleUrl===styleUrl&&previous.failed,loaded:true}));camera.current?.fitBounds(drawing.bounds, { padding, duration: 0 });}}>
       <Camera ref={camera} initialViewState={{ center: last?[last.longitude,last.latitude]:course!.route[0], zoom: 16 }} />
       {course&&<GeoJSONSource id="record-course" data={{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:course.route}}}><Layer id="record-course-line" type="line" layout={{'line-cap':'round','line-join':'round'}} paint={{'line-color':COURSE_GUIDE_COLOR,'line-width':10,'line-opacity':.7}}/></GeoJSONSource>}
       <GeoJSONSource id="running-track" data={drawing.data}>
@@ -53,6 +59,6 @@ export default function RunPath({ points, background = false,course }: { points:
       </GeoJSONSource>}
     </Map>
     {!!styleUrl && !failed && <MapCredits/>}
-    {failed && <Text style={{padding:6,fontSize:12}}>배경 지도 연결 없이 기록된 경로를 표시합니다.</Text>}
+    {failed && <Text style={{padding:6,fontSize:12,color:c.muted,backgroundColor:c.surface}}>배경 지도 연결 없이 기록된 경로를 표시합니다.</Text>}
   </View>;
 }

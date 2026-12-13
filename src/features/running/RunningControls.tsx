@@ -2,10 +2,10 @@ import { Pressable, View } from 'react-native';
 import { Image } from 'expo-image';
 import { AppText } from '@/components/ui';
 
-export function ModeSwitch({ focus, onChange }: { focus: boolean; onChange(): void }) {
-  return <Pressable testID="run-guidance-mode" accessibilityRole="button" accessibilityLabel={focus?'지도 모드로 전환':'집중 모드로 전환'} onPress={onChange}
-    style={{position:'absolute',top:'44%',...(focus?{left:0}:{right:0}),width:32,height:112,borderTopLeftRadius:focus?0:12,borderBottomLeftRadius:focus?0:12,borderTopRightRadius:focus?12:0,borderBottomRightRadius:focus?12:0,backgroundColor:'#0D213C',justifyContent:'center',alignItems:'center'}}>
-    <Image source={require('../../../assets/running/mode-chevron.svg')} style={{width:30,height:48,transform:focus?[{scaleX:-1}]:[]}} accessible={false}/>
+export function ModeSwitch({ focus, onChange, disabled=false }: { focus: boolean; disabled?:boolean; onChange(): void }) {
+  return <Pressable testID="run-guidance-mode" accessibilityRole="button" accessibilityLabel={focus?'지도 모드로 전환':'심플 모드로 전환'} accessibilityState={{disabled}} disabled={disabled} onPress={onChange} hitSlop={focus?{right:12}:{left:12}}
+    style={{position:'absolute',zIndex:20,top:'50%',transform:[{translateY:-56}],...(focus?{left:0}:{right:0}),width:32,height:112,borderTopLeftRadius:focus?0:20,borderBottomLeftRadius:focus?0:20,borderTopRightRadius:focus?20:0,borderBottomRightRadius:focus?20:0,backgroundColor:focus?'#0000004D':'#00000080',justifyContent:'center',alignItems:'center'}}>
+    <Image source={focus?require('../../../assets/running/mode-20261213/focus-chevron.svg'):require('../../../assets/running/mode-20261213/map-chevron.svg')} style={{width:30,height:48,transform:focus?[{scaleX:-1}]:[]}} accessible={false}/>
   </Pressable>;
 }
 export function RunningControls({ busy, paused, preparation=false, canStart=true, onSettings, onStartPause, onFinish }: {

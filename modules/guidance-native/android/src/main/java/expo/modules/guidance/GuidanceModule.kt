@@ -54,10 +54,14 @@ class GuidanceModule : Module() {
     Function("publish") { text: String, diagnostic: String -> GuidanceService.instance?.publish(text, diagnostic) }
     Function("feedback") { id: String, text: String, vibrate: Boolean -> GuidanceService.instance?.feedback(id, text, vibrate) }
     Function("silence") { GuidanceService.instance?.silence() }
+    Function("selectVoice") { value: String ->
+      liveFeedback?.selectVoice(value); GuidanceService.instance?.selectVoice(value)
+    }
     Function("prepareLive") {
       if (liveFeedback == null) liveFeedback = GuidanceFeedback(appContext.reactContext ?: error("앱 실행 환경을 확인할 수 없어요."))
     }
     Function("feedbackLive") { id: String, text: String, vibrate: Boolean -> liveFeedback?.feedback(id, text, vibrate) }
+    Function("finishLive") { liveFeedback?.finish() }
     Function("silenceLive") { liveFeedback?.silence() }
     // A redelivered Expo service can outlive its TaskManager registration.
     // Run after unregister, even when no task exists, to cancel that orphan.

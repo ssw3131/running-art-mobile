@@ -87,7 +87,12 @@ export default function RunScreen() {
   async function startOrResume(prepared?: RunPreparation) {
     if(!await requestLocationUse('running')) return;
     Alert.alert('화면이 잠겨도 러닝 기록', 'GPS 경로를 이 기기에 저장합니다. 다음 위치 설정에서 정확한 위치와 항상 허용을 선택해 주세요. 러닝 중에는 지속 알림이 표시되며 일시정지·종료하면 위치 수집을 멈춥니다.', [
-      { text: '취소', style: 'cancel' }, { text: '계속', onPress: () => void act(() => run ? running.resume(run.id) : running.start(courseId, prepared, setPreparationMessage)) },
+      { text: '취소', style: 'cancel' }, { text: '계속', onPress: () => void act(async () => {
+        if(run)return running.resume(run.id);
+        const created=await running.start(courseId,prepared,setPreparationMessage);
+        const mode=prepared?.read().mode;
+        if(mode){const repo=(await getStorage()).runs,guide=await repo.guidance(created.id);if(guide)await repo.setGuidanceOptions(created.id,{...guide.options,mode});}
+      }) },
     ]);
   }
   function finish() {
@@ -99,7 +104,7 @@ export default function RunScreen() {
   }
   function options(value: GuidanceOptions) {
     if (!run) return;
-    void act(async () => { await (await getStorage()).runs.setGuidanceOptions(run.id, value); if (!value.voice) guidanceNative?.silenceLive(); });
+    void act(async () => { await (await getStorage()).runs.setGuidanceOptions(run.id, value); guidanceNative?.selectVoice?.(value.voiceGender??'female'); if (!value.voice) guidanceNative?.silenceLive(); });
   }
   const immersive=!!courseId||!!(run&&guide&&loadedOwner===owner);
   const screenOptions=<><Tabs.Screen options={{headerShown:!immersive,tabBarStyle:immersive?{display:'none'}:undefined}}/><GenerationLoadingModal visible={finishing} title="러닝 기록을 저장하고 있어요." message="달린 경로와 완주 기록을 저장하고 있어요."/></>;

@@ -1,0 +1,3 @@
+# 현재 안내 직진 원본
+
+Figma QYRGII8OdvQB1SrtH3BA08의24:3951 심플모드에서사용하는 Component12의 직진변형24:4264.2026-12-13 get_design_context로코드와스크린샷을확인하고명시된asset URL에서원본SVG를다운로드했다.48x48·해시65b28ab8419f6cac3ff0c7a3e9c974250b4c3692d09d96d7364c37c833a1ad16. LiveGuidancePanel의지도48px/심플기존반응형중앙슬롯에서사용, root48x48을유지하고심플은wrapper내scale로확대한다. 심플흰색/지도녹색은기존테마규칙을따른다. 그외화살표/제어/통계는기존자산과레이아웃을유지한다.
