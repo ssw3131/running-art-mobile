@@ -56,10 +56,6 @@
       "reason": "실제화면의완주저장성공/실패·음성끄기·정지"
     },
     {
-      "path": "scripts/qa/recorded-voice/VoiceRecordings.java",
-      "reason": "새 기록 없이 실제 네이티브9자산 재생완료·완주꼬리·중단"
-    },
-    {
       "path": "tests/components/running-voice.test.tsx",
       "reason": "GPS9종녹음 전달과음성Off/진동독립"
     },
@@ -80,5 +76,5 @@
       "tests/components/running-simulation-screen.test.tsx"
     ]
   },
-  "native": "최종fdef3c4/219312835·빌드49085726562 성공. APK9리소스명/실제바이트/독립전사 일치, SM-A600N설치전체SHA 일치·9종재생/중단통과.4코스/7러닝/2887좌표전체해시보존·QA도구삭제·서비스없음. 지도/음성동기화는제품모듈/화면자동검사, 새실기기러닝/야외/잠금은미검증."
+  "native": "실기기 진단 도구 scripts/qa/recorded-voice/VoiceRecordings.java로 새 기록 없이 실제 네이티브9자산 재생완료·완주꼬리·중단 확인. 최종fdef3c4/219312835·빌드49085726562 성공. APK9리소스명/실제바이트/독립전사 일치, SM-A600N설치전체SHA 일치·9종재생/중단통과.4코스/7러닝/2887좌표전체해시보존·QA도구삭제·서비스없음. 지도/음성동기화는제품모듈/화면자동검사, 새실기기러닝/야외/잠금은미검증."
 }

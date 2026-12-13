@@ -66,10 +66,6 @@
     {
       "path": "tests/components/running-simulation-screen.test.tsx",
       "reason": "시뮬레이션선택/완주음원전달"
-    },
-    {
-      "path": "scripts/qa/recorded-voice/VoiceRecordings.java",
-      "reason": "18종네이티브재생과목소리전환/같은선택/기본여성"
     }
   ],
   "visual": {
@@ -81,5 +77,5 @@
       "tests/components/run-settings.test.tsx"
     ]
   },
-  "native": "Handset49105372661/d261711/219325588 SM-A600N 기존서명자료유지설치. APK18음원/3SVG바이트대조·네이티브18종/기본/전환/꼬리통과. 기기radio저장/재진입/복원확인,기존3테이블전체해시동일. 야외/새실기기러닝미실행."
+  "native": "실기기 진단 도구 scripts/qa/recorded-voice/VoiceRecordings.java로 18종네이티브재생과목소리전환/같은선택/기본여성 확인. Handset49105372661/d261711/219325588 SM-A600N 기존서명자료유지설치. APK18음원/3SVG바이트대조·네이티브18종/기본/전환/꼬리통과. 기기radio저장/재진입/복원확인,기존3테이블전체해시동일. 야외/새실기기러닝미실행."
 }
