@@ -51,3 +51,15 @@ test('failed completion save never plays a success recording',async()=>{
  mockSave.mockRejectedValue(new Error('저장 실패'));await completeSimulation();
  expect(mockFeedback.mock.calls.filter(c=>c[1]==='코스를 완주했어요. 축하합니다!')).toHaveLength(0);
 });
+
+test('screen couples recorded turn playback to the visible map at simulation 1x',async()=>{
+ mockContinuation=null;await render(<RunSimulationScreen/>);await waitFor(()=>expect(mockPanel?.simulationState).toBeTruthy());
+ for(let i=0;i<350&&!mockFeedback.mock.calls.some(c=>/잠시 후/.test(c[1]));i++)await act(()=>jest.advanceTimersByTime(100));
+ expect(mockFeedback.mock.calls.some(c=>/잠시 후/.test(c[1]))).toBe(true);
+ const turn=mockPanel.simulationState.instructionId,elapsed=mockPanel.simulationState.elapsedMs;
+ for(let i=0;i<20;i++)await act(()=>jest.advanceTimersByTime(100));
+ expect(mockPanel.simulationState.instructionId).toBe(turn);
+ expect(mockPanel.simulationState.instructionM).toBeGreaterThan(5);
+ expect(mockPanel.simulationState.elapsedMs-elapsed).toBeLessThanOrEqual(3000);
+ expect(mockPanel.simulationState.voicePaced).toBe(true);
+});

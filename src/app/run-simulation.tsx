@@ -1,4 +1,5 @@
 import { GenerationLoadingModal } from '@/features/course-generation/GenerationLoadingModal';
+import { recordedCuePacingMs } from '@/modules/guidance/recorded-cues';
 import { eligibleVoiceEvents, selectVoiceCue } from '@/modules/guidance/voice-events';
 import { AppAlert as Alert } from '@/components/ui/app-alert';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -73,14 +74,17 @@ export default function RunSimulationScreen(){
   const spoken=useRef(new Set<string>());
   useEffect(()=>{spoken.current.clear();return()=>{guidanceNative?.finishLive?.();};},[active]);
   useEffect(()=>{
-    if(!options.voice){guidanceNative?.silenceLive();return;}
+    if(!options.voice){active?.paceVoice(0,clock());guidanceNative?.silenceLive();return;}
     if(state?.status==='arrived')return;
     if(!state?.playing||!focused.current){guidanceNative?.silenceLive();return;}
     const fresh=state.events.filter(event=>!spoken.current.has(event.id));fresh.forEach(event=>spoken.current.add(event.id));
     const event=selectVoiceCue(eligibleVoiceEvents(fresh,state));
     if(!event||state.elapsedMs-event.timestamp>5000)return;
-    guidanceNative?.prepareLive();guidanceNative?.feedbackLive(`${settingsId}:${event.id}:${performance.now()}`,event.text,event.vibrate);
-  },[state,options.voice,settingsId]);
+    if(guidanceNative){
+      active?.paceVoice(recordedCuePacingMs(event.text),clock());
+      guidanceNative.prepareLive();guidanceNative.feedbackLive(`${settingsId}:${event.id}:${performance.now()}`,event.text,event.vibrate);
+    }
+  },[state,options.voice,settingsId,active]);
   const request=state&&active?.navigationRequest(),requestKey=request?.key;
   useEffect(()=>{
     if(!request||!course||!session.current)return;
@@ -99,11 +103,11 @@ export default function RunSimulationScreen(){
   const command=(value:'depart'|'return'|'normal')=>{active.command(value);setState(active.play(clock()));};
   return <View style={{flex:1}}>
     <GenerationLoadingModal visible={saving} title="러닝 기록을 저장하고 있어요." message="달린 경로와 완주 기록을 저장하고 있어요."/>
-    <LiveGuidancePanel headerAccessory={<View style={{marginHorizontal:8,backgroundColor:'#FFF0E8',borderRadius:10,paddingHorizontal:8,paddingVertical:4,gap:2}}><AppText style={{fontSize:11,color:'#9C4308',textAlign:'center'}}>{saving?'시뮬레이션 기록 저장 중…':`시뮬레이션 ${state.speed}배속 · 모의 기록 저장`}</AppText><View style={{flexDirection:'row',gap:8,justifyContent:'center'}}>{planning&&<Button compact variant="outline" label="종료" onPress={confirmFinish}/>}<Button compact label="이탈" testID="running-simulation-depart" disabled={planning||saving} onPress={()=>command('depart')}/><Button compact label="복귀" testID="running-simulation-return" disabled={planning||saving} onPress={()=>command('return')}/><Button compact variant="outline" label="배속·다시 시작" disabled={planning||saving} onPress={()=>{setState(active.pause(clock()));setSettings(true);}}/></View></View>} onRetryNavigation={()=>setRetry(n=>n+1)} run={run} guide={{course,checkpoint:active.checkpoint(),options,state}} points={[]} now={state.elapsedMs} busy={planning||saving} error={error||(options.voice?voiceError:'')} simulationState={state} simulationPace={state.playing&&state.status!=='weak'?'6:00 /km':'—'} onOptions={setOptions} onSettings={()=>{setState(active.pause(clock()));simulationSettings.set(settingsId,owner??'',options);router.push({pathname:'/run-settings',params:{simulation:settingsId}});}} onPauseResume={()=>setState(state.playing?active.pause(clock()):active.play(clock()))} onFinish={confirmFinish}/>
+    <LiveGuidancePanel headerAccessory={<View style={{marginHorizontal:8,backgroundColor:'#FFF0E8',borderRadius:10,paddingHorizontal:8,paddingVertical:4,gap:2}}><AppText style={{fontSize:11,color:'#9C4308',textAlign:'center'}}>{saving?'시뮬레이션 기록 저장 중…':(state.voicePaced?`음성 안내 중 1배속 · 이후 ${state.speed}배속`:`시뮬레이션 ${state.speed}배속 · 모의 기록 저장`)}</AppText><View style={{flexDirection:'row',gap:8,justifyContent:'center'}}>{planning&&<Button compact variant="outline" label="종료" onPress={confirmFinish}/>}<Button compact label="이탈" testID="running-simulation-depart" disabled={planning||saving} onPress={()=>command('depart')}/><Button compact label="복귀" testID="running-simulation-return" disabled={planning||saving} onPress={()=>command('return')}/><Button compact variant="outline" label="배속·다시 시작" disabled={planning||saving} onPress={()=>{setState(active.pause(clock()));setSettings(true);}}/></View></View>} onRetryNavigation={()=>setRetry(n=>n+1)} run={run} guide={{course,checkpoint:active.checkpoint(),options,state}} points={[]} now={state.elapsedMs} busy={planning||saving} error={error||(options.voice?voiceError:'')} simulationState={state} simulationPace={state.playing&&state.status!=='weak'?'6:00 /km':'—'} onOptions={setOptions} onSettings={()=>{setState(active.pause(clock()));simulationSettings.set(settingsId,owner??'',options);router.push({pathname:'/run-settings',params:{simulation:settingsId}});}} onPauseResume={()=>setState(state.playing?active.pause(clock()):active.play(clock()))} onFinish={confirmFinish}/>
 
     <AppModal visible={settings} title="러닝 시뮬레이션" onClose={()=>setSettings(false)} footer={<Button compact label="계속 보기" onPress={()=>{setSettings(false);setState(active.play(clock()));}}/>}>
-      <AppText>기준 페이스 6분/km의 가상 위치를 실제 러닝 안내 로직에 전달해요. 지도·집중 모드와 이탈·복귀를 시험할 수 있어요.</AppText>
-      <View style={{flexDirection:'row',gap:8}}>{[5,10,30].map(speed=><Button key={speed} compact label={`${speed}배속`} variant={state.speed===speed?'primary':'outline'} onPress={()=>setState(active.speed(speed,clock()))}/>)}</View>
+      <AppText>기준 페이스 6분/km의 가상 위치를 실제 러닝 안내 로직에 전달해요. 지도·집중 모드와 이탈·복귀를 시험할 수 있어요. 음성 안내 중에는 1배속으로 이동하고 안내가 끝나면 선택한 배속으로 돌아가요.</AppText>
+      <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{[1,5,10,30].map(speed=><Button key={speed} compact label={`${speed}배속`} variant={state.speed===speed?'primary':'outline'} onPress={()=>setState(active.speed(speed,clock()))}/>)}</View>
       <Button compact variant="outline" label="처음부터 다시 시작" onPress={()=>{if(savingRef.current)return;session.current=createRunningSimulation(course.snapshot.route);setState(session.current.snapshot());setSettings(false);setActive(session.current);setState(session.current.play(clock()));}}/>
       <Button compact variant="outline" label="시뮬레이션 종료" onPress={confirmFinish}/>
     </AppModal>

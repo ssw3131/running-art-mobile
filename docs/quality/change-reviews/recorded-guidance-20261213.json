@@ -25,12 +25,15 @@
     "tests/components/running-simulation-screen.test.tsx",
     "scripts/qa/recorded-voice/VoiceRecordings.java",
     "scripts/qa/recorded-voice/AndroidManifest.xml",
-    "tests/components/running-voice.test.tsx"
+    "tests/components/running-voice.test.tsx",
+    "src/modules/guidance/recorded-cues.ts",
+    "src/modules/running/simulation.ts",
+    "tests/simulation-voice-sync.test.mjs"
   ],
   "behavior": "changed",
   "decision": "사용자 녹음9종과200m 단위 안내",
   "before": "가변거리 Android TTS, 안전/완주 일부음성 누락",
-  "after": "오프라인9녹음, 반복200m·짧은꼬리·잠시후회전 및 이탈/복귀/완주",
+  "after": "오프라인9녹음, 반복200m·짧은꼬리·잠시후회전 및 이탈/복귀/완주; 시뮬레이션에서녹음길이동안1배속후선택배속복귀와직접1배속선택",
   "invariants": [
     "음성끄기·일시정지·종료시 정지",
     "약한GPS/지난회전/지연안내 제외·회전우선",
@@ -57,13 +60,18 @@
     {
       "path": "tests/components/running-voice.test.tsx",
       "reason": "GPS9종녹음 전달과음성Off/진동독립"
+    },
+    {
+      "path": "tests/simulation-voice-sync.test.mjs",
+      "reason": "30배속불일치재현·녹음길이와좌/우/유턴진행통합·감속경계/해제"
     }
   ],
   "visual": {
-    "status": "unchanged",
-    "reason": "UI배치변경없음, 음원과안내문구만변경",
+    "status": "changed",
+    "reason": "기존시뮬레이션상태문구에음성중1배속/복귀배속표시,설정1배속버튼과설명추가",
     "evidence": [
-      "docs/development/running-voice-policy.md"
+      "docs/history/executed-plans/2026-12-13-recorded-guidance.md",
+      "tests/components/running-simulation-screen.test.tsx"
     ]
   },
   "native": "앱b61d537/219307072 빌드49077401976 성공·SM-A600N 자료유지 설치, 설치APK SHA 및9WAV바이트 일치. 동일서명 임시검사로9종 완료·완주꼬리·중단 확인 후 도구삭제. 데이터/설정/음량 접근없음. 실제GPS/잠금/청취 품질은 미검증."
