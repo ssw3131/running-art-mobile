@@ -26,3 +26,16 @@ test('return-route turn IDs retain their episode and safety alerts still pass', 
  assert.deepEqual(eligibleVoiceEvents([turn],{...state,status:'off-route',phase:'return',instructionId:'nav-3-turn-2'}),[turn]);
  assert.deepEqual(eligibleVoiceEvents([alert],{...state,status:'off-route'}),[alert]);
 });
+
+test('all distance blocks and terminal straight are eligible but marker IDs are not',()=>{
+ for(const id of ['turn-2-straight-400','turn-2-straight-1200']){
+  const e=cue('straight',id);assert.deepEqual(eligibleVoiceEvents([e],{...state,instructionM:250}),[e]);
+ }
+ const e=cue('straight','finish-straight-400');assert.deepEqual(eligibleVoiceEvents([e],{...state,instructionId:'finish',instructionM:150}),[e]);
+ assert.deepEqual(eligibleVoiceEvents([cue('straight','turn-2-straight-short')],{...state,instructionM:150}),[]);
+});
+test('safety and arrival recordings take priority over directions',()=>{
+ for(const kind of ['off-route','returned','arrival']){
+  const event=cue(kind,kind);assert.equal(selectVoiceCue([event,cue('turn','turn-2-30')]),event);
+ }
+});

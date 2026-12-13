@@ -58,10 +58,11 @@ export default function RunSimulationScreen(){
       if(session.current!==current||authentication.getSnapshot().account?.id!==owner)return;
       finishedRef.current=true;
       const destination=runFinishDestination(saved);
+      if(destination.pathname==='/run-result'&&options.voice){guidanceNative?.prepareLive();guidanceNative?.feedbackLive(`${settingsId}:arrival`,'코스를 완주했어요. 축하합니다!',false);}
       if(destination.pathname==='/run-result')router.replace(destination);else openServiceTab(destination);
     }catch(cause){if(session.current===current)setError(cause instanceof Error?cause.message:'기록을 저장하지 못했어요. 종료 버튼으로 다시 시도해 주세요.');}
     finally{savingRef.current=false;setSaving(false);}
-  },[courseId,owner]);
+  },[courseId,owner,options.voice,settingsId]);
   useEffect(()=>{finishRef.current=()=>{void persist();};},[persist]);
   const confirmFinish=()=>{if(savingRef.current)return;Alert.alert('러닝을 마칠까요?','시뮬레이션 기록을 저장하고 종료해요.',[{text:'취소',style:'cancel'},{text:'종료',onPress:()=>void persist()}]);};
   useEffect(()=>{if(state?.status==='arrived')void persist();},[state?.status,persist]);
@@ -70,9 +71,11 @@ export default function RunSimulationScreen(){
     return()=>{back.remove();focused.current=false;if(session.current)setState(session.current.pause(clock()));};},[courseId,owner]));
   useEffect(()=>{if(!options.voice)return;guidanceNative?.prepareLive();const timer=setInterval(()=>setVoiceError(guidanceNative?.liveStatus().voiceError??''),1000);return()=>clearInterval(timer);},[options.voice]);
   const spoken=useRef(new Set<string>());
-  useEffect(()=>{spoken.current.clear();return()=>{guidanceNative?.silenceLive();};},[active]);
+  useEffect(()=>{spoken.current.clear();return()=>{guidanceNative?.finishLive?.();};},[active]);
   useEffect(()=>{
-    if(!state?.playing||!options.voice||!focused.current){guidanceNative?.silenceLive();return;}
+    if(!options.voice){guidanceNative?.silenceLive();return;}
+    if(state?.status==='arrived')return;
+    if(!state?.playing||!focused.current){guidanceNative?.silenceLive();return;}
     const fresh=state.events.filter(event=>!spoken.current.has(event.id));fresh.forEach(event=>spoken.current.add(event.id));
     const event=selectVoiceCue(eligibleVoiceEvents(fresh,state));
     if(!event||state.elapsedMs-event.timestamp>5000)return;

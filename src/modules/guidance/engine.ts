@@ -67,7 +67,7 @@ export function createGuidance(coordinates: readonly Coordinate[], saved?: Guida
     }
     const next = turns.find(t => t.meters > progress + 3);
     return next ? { direction: next.kind, instruction: next.label, instructionId: next.id, instructionM: Math.max(0, next.meters - progress) }
-      : { direction: 'straight' as const, instruction: '코스를 따라 달리세요', instructionM: Math.max(0, route.totalMeters - progress) };
+      : { direction: 'straight' as const, instruction: '코스를 따라 달리세요', instructionId: 'finish', instructionM: Math.max(0, route.totalMeters - progress) };
   }
   function returnDistance() {
     if (!off || !continuous) return 0;
@@ -128,7 +128,7 @@ export function createGuidance(coordinates: readonly Coordinate[], saved?: Guida
         if (continuous && (!breadcrumbs.length || distance(breadcrumbs.at(-1)!, current) >= 1)) breadcrumbs.push(current);
         if (separation > GUIDANCE_LIMITS.offMeters) {
           offSince ??= now;
-          if (now - offSince >= GUIDANCE_LIMITS.offMs) { off = true; episode++; emit('off-route', `off-${episode}`, '코스를 벗어났어요. 지나온 길로 돌아가세요.'); }
+          if (now - offSince >= GUIDANCE_LIMITS.offMs) { off = true; episode++; emit('off-route', `off-${episode}`, '코스를 벗어났어요. 화면에서 돌아가는 경로를 확인해 주세요.'); }
         } else offSince = null;
       }
     } else {
@@ -143,7 +143,7 @@ export function createGuidance(coordinates: readonly Coordinate[], saved?: Guida
         if (now - returnSince >= GUIDANCE_LIMITS.returnMs) {
           off = false; continuous = true; offSince = null; returnSince = null;
           progress = anchor; breadcrumbs = [positionAt(route, anchor)];
-          emit('returned', `returned-${episode}`, '코스로 돌아왔어요. 코스를 따라 달려보세요.');
+          emit('returned', `returned-${episode}`, '코스로 돌아왔어요. 남은 코스를 이어가세요.');
         }
       } else returnSince = null;
     }
@@ -153,13 +153,13 @@ export function createGuidance(coordinates: readonly Coordinate[], saved?: Guida
       }
       const next = turns.find(t => t.meters > progress + 3);
       if (next && next.meters - progress <= 30) {
-        emit('turn', `${next.id}-30`, `약 ${Math.max(5, Math.round((next.meters - progress) / 5) * 5)}미터 앞에서 ${next.label}`);
+        emit('turn', `${next.id}-30`, `잠시 후 ${next.label}.`);
       }
       const lastSegment = route.cumulative.findLastIndex((v, i) => i < route.points.length - 1 && route.cumulative[i + 1] > v);
       const eligible = !arrivalSuppressedAt && progress >= route.cumulative[Math.max(0, lastSegment)] && progress >= route.totalMeters - GUIDANCE_LIMITS.finishRemaining && distance(current, route.points.at(-1)!) <= GUIDANCE_LIMITS.finishRadius;
       if (eligible) {
         finishSince ??= now;
-        if (now - finishSince >= GUIDANCE_LIMITS.finishMs) { arrived = true; progress = route.totalMeters; emit('arrival', 'arrival', '코스를 완주했어요. 완주 결과를 확인해 주세요.'); }
+        if (now - finishSince >= GUIDANCE_LIMITS.finishMs) { arrived = true; progress = route.totalMeters; emit('arrival', 'arrival', '코스를 완주했어요. 축하합니다!'); }
       } else finishSince = null;
     } else finishSince = null;
     return snapshot();

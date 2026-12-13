@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "modules/guidance-native/android/src/main/res/raw/runpen_voice_uturn.wav",
+    "modules/guidance-native/android/src/main/res/raw/runpen_voice_straight_short.wav",
+    "modules/guidance-native/android/src/main/res/raw/runpen_voice_returned.wav",
+    "modules/guidance-native/android/src/main/res/raw/runpen_voice_right.wav",
+    "modules/guidance-native/android/src/main/res/raw/runpen_voice_straight_more.wav",
+    "modules/guidance-native/android/src/main/res/raw/runpen_voice_arrival.wav",
+    "modules/guidance-native/android/src/main/res/raw/runpen_voice_straight_200.wav",
+    "modules/guidance-native/android/src/main/res/raw/runpen_voice_off_route.wav",
+    "modules/guidance-native/android/src/main/res/raw/runpen_voice_left.wav",
+    "modules/guidance-native/android/src/main/java/expo/modules/guidance/GuidanceFeedback.kt",
+    "modules/guidance-native/android/src/main/java/expo/modules/guidance/GuidanceModule.kt",
+    "modules/guidance-native/android/src/main/java/expo/modules/guidance/GuidanceService.kt",
+    "src/modules/guidance/engine.ts",
+    "src/modules/guidance/loop-engine.ts",
+    "src/modules/guidance/native.ts",
+    "src/modules/guidance/straight-announcements.ts",
+    "src/modules/guidance/voice-events.ts",
+    "src/modules/running/native-driver.ts",
+    "src/app/run-simulation.tsx",
+    "tests/straight-announcements.test.mjs",
+    "tests/voice-events.test.mjs",
+    "tests/components/running-simulation-screen.test.tsx"
+  ],
+  "behavior": "changed",
+  "decision": "사용자 녹음9종과200m 단위 안내",
+  "before": "가변거리 Android TTS, 안전/완주 일부음성 누락",
+  "after": "오프라인9녹음, 반복200m·짧은꼬리·잠시후회전 및 이탈/복귀/완주",
+  "invariants": [
+    "음성끄기·일시정지·종료시 정지",
+    "약한GPS/지난회전/지연안내 제외·회전우선",
+    "저장실패 성공음성없음·기존기록보존",
+    "main미병합·에뮬레이터없음"
+  ],
+  "tests": [
+    {
+      "path": "tests/straight-announcements.test.mjs",
+      "reason": "거리경계/지연/재개/마지막구간"
+    },
+    {
+      "path": "tests/voice-events.test.mjs",
+      "reason": "안전/회전우선·다중블록"
+    },
+    {
+      "path": "tests/components/running-simulation-screen.test.tsx",
+      "reason": "실제화면의완주저장성공/실패·음성끄기·정지"
+    }
+  ],
+  "visual": {
+    "status": "unchanged",
+    "reason": "UI배치변경없음, 음원과안내문구만변경",
+    "evidence": [
+      "docs/development/running-voice-policy.md"
+    ]
+  },
+  "native": "Android녹음재생기·자원해제·오디오포커스 변경. APK빌드와실기기설치예정."
+}

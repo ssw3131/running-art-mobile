@@ -6,32 +6,20 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.media.AudioAttributes
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.speech.tts.TextToSpeech
-import android.speech.tts.UtteranceProgressListener
 import android.util.Log
 import com.facebook.react.HeadlessJsTaskService
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.jstasks.HeadlessJsTaskConfig
 import expo.modules.kotlin.Promise
-import java.util.Locale
 import java.util.concurrent.ConcurrentLinkedQueue
 
-class GuidanceService : HeadlessJsTaskService(), TextToSpeech.OnInitListener {
+class GuidanceService : HeadlessJsTaskService() {
   private val handler = Handler(Looper.getMainLooper())
-  private var tts: TextToSpeech? = null
-  private var voiceReady = false
-  private var voiceError = "한국어 음성을 준비하고 있어요."
-  private var pending: Pair<String, String>? = null
-  private var utterances = 0
-  private var spoken = 0
-  private var vibrations = 0
+  private lateinit var voice: GuidanceFeedback
   private var activeToken: String? = null
   private var pendingTick: Promise? = null
   private var notificationText = "모의 주행 준비 중 · 실제 GPS를 사용하지 않아요"
@@ -57,7 +45,7 @@ class GuidanceService : HeadlessJsTaskService(), TextToSpeech.OnInitListener {
     lastPublish = SystemClock.elapsedRealtime()
     if (Build.VERSION.SDK_INT >= 34) startForeground(ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
     else startForeground(ID, notification())
-    tts = TextToSpeech(this, this)
+    voice = GuidanceFeedback(this)
     handler.postDelayed(watchdog, 5000)
     Log.i(TAG, "service_created")
   }
@@ -85,36 +73,6 @@ class GuidanceService : HeadlessJsTaskService(), TextToSpeech.OnInitListener {
     return START_NOT_STICKY
   }
 
-  override fun onInit(status: Int) {
-    handler.post {
-      val engine = tts ?: return@post
-      if (status != TextToSpeech.SUCCESS || engine.setLanguage(Locale.KOREAN) < TextToSpeech.LANG_AVAILABLE) {
-        voiceError = "한국어 음성이 없어요. Android 음성 출력 설정에서 한국어를 설치해 주세요."
-        Log.w(TAG, "tts_korean_unavailable")
-        return@post
-      }
-      val offline = engine.voices?.firstOrNull { it.locale.language == "ko" && !it.isNetworkConnectionRequired }
-      if (offline == null) {
-        voiceError = "오프라인 한국어 음성이 없어요. 음성 데이터를 설치해 주세요."
-        Log.w(TAG, "tts_offline_unavailable")
-        return@post
-      }
-      engine.voice = offline
-      engine.setSpeechRate(1f)
-      engine.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
-      engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-        override fun onStart(id: String?) { Log.i(TAG, "tts_start id=$id") }
-        override fun onDone(id: String?) { spoken++; Log.i(TAG, "tts_done id=$id") }
-        @Deprecated("Deprecated in Java") override fun onError(id: String?) { voiceError = "음성을 재생하지 못했어요. 문자 안내를 확인해 주세요."; Log.e(TAG, "tts_error id=$id") }
-      })
-      voiceReady = true
-      voiceError = ""
-      Log.i(TAG, "tts_ready locale=ko offline=true")
-      pending?.let { speak(it.first, it.second) }
-      pending = null
-    }
-  }
-
   fun nextTick(token: String, promise: Promise) {
     // Invoked on the main queue, serialized with onDestroy so no wait is lost.
     if (instance !== this || token != activeToken) {
@@ -131,27 +89,8 @@ class GuidanceService : HeadlessJsTaskService(), TextToSpeech.OnInitListener {
     }, 250)
   }
 
-  fun feedback(id: String, text: String, vibrate: Boolean) {
-    handler.post {
-      if (instance !== this) return@post
-      if (text.isNotBlank()) {
-        if (voiceReady) speak(id, text) else pending = id to text
-      }
-      if (vibrate) {
-        val vibrator = getSystemService(VIBRATOR_SERVICE) as Vibrator
-        if (Build.VERSION.SDK_INT >= 26) vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 180, 120, 180), -1))
-        else @Suppress("DEPRECATION") vibrator.vibrate(longArrayOf(0, 180, 120, 180), -1)
-        vibrations++
-        Log.i(TAG, "vibration id=$id supported=${vibrator.hasVibrator()}")
-      }
-    }
-  }
-  private fun speak(id: String, text: String) {
-    utterances++
-    val result = tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, id)
-    if (result == TextToSpeech.ERROR) voiceError = "음성 재생에 실패했어요. 문자 안내를 확인해 주세요."
-  }
-  fun silence() { handler.post { pending = null; tts?.stop(); (getSystemService(VIBRATOR_SERVICE) as Vibrator).cancel() } }
+  fun feedback(id: String, text: String, vibrate: Boolean) { if (instance === this) voice.feedback(id, text, vibrate) }
+  fun silence() { voice.silence() }
   fun publish(text: String, diagnostic: String) {
     handler.post {
       if (instance !== this) return@post
@@ -182,12 +121,10 @@ class GuidanceService : HeadlessJsTaskService(), TextToSpeech.OnInitListener {
   override fun onDestroy() {
     handler.removeCallbacksAndMessages(null)
     pendingTick?.resolve(false); pendingTick = null
-    pending = null
-    tts?.stop(); tts?.shutdown(); tts = null
-    (getSystemService(VIBRATOR_SERVICE) as Vibrator).cancel()
+    voice.shutdown()
     if (instance === this) instance = null
     stopForeground(STOP_FOREGROUND_REMOVE)
-    Log.i(TAG, "service_destroyed utterances=$utterances completed=$spoken vibrations=$vibrations")
+    Log.i(TAG, "service_destroyed voice=${voice.status()}")
     super.onDestroy()
   }
   companion object {
@@ -197,7 +134,7 @@ class GuidanceService : HeadlessJsTaskService(), TextToSpeech.OnInitListener {
     @Volatile var instance: GuidanceService? = null
     private val commands = ConcurrentLinkedQueue<String>()
     fun drainCommands(): List<String> { val result = mutableListOf<String>(); while (true) { result.add(commands.poll() ?: break) }; return result }
-    fun status(): Map<String, Any> = instance?.let { mapOf("running" to true, "voiceReady" to it.voiceReady, "voiceError" to it.voiceError, "utterances" to it.utterances, "spoken" to it.spoken, "vibrations" to it.vibrations) }
+    fun status(): Map<String, Any> = instance?.let { it.voice.status() + mapOf("running" to true) }
       ?: mapOf("running" to false, "voiceReady" to false, "voiceError" to "", "utterances" to 0, "spoken" to 0, "vibrations" to 0)
   }
 }
