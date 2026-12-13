@@ -23,7 +23,8 @@ test('real accelerated simulation resolves overlapping origins into a focus arro
  const moving=simulation.update(1000);
  await view.rerender(<LiveGuidancePanel {...p} simulationState={moving}/>);
  expect(screen.getByTestId('run-direction-arrow')).toBeVisible();
- expect(screen.getByTestId('run-instruction')).toHaveTextContent(moving.instruction);
+ expect(screen.getByTestId('run-instruction')).toHaveTextContent('200미터 직진하세요.');
+ expect(screen.getByTestId('run-direction-straight')).toBeVisible();
  simulation.command('lost');
  await view.rerender(<LiveGuidancePanel {...p} simulationState={simulation.update(2000)}/>);
  expect(screen.queryByTestId('run-direction-arrow')).toBeNull();
@@ -69,7 +70,7 @@ test('the recenter button stays above a growing return card through accessory an
  const p=props();
  const approach={...mockState,phase:'return',returnPath:[[127,37],[127.001,37]],returnM:730} as any;
  await render(<LiveGuidancePanel {...p} run={{...run,status:'paused'}} guide={{...guide,options:{...guide.options,mode:'map'}}} simulationState={approach}/>);
- expect(screen.getByTestId('run-turn-distance')).toBeVisible();
+ expect(screen.queryByTestId('run-turn-distance')).toBeNull();
  expect(screen.getByTestId('run-return-distance')).toHaveTextContent(/730m/);
  const layout=async(id:string,y:number,height:number)=>fireEvent(screen.getByTestId(id),'layout',{nativeEvent:{layout:{x:0,y,width:360,height}}});
  await layout('run-map-background',0,800);
@@ -130,4 +131,26 @@ test.each(['map','focus'])('%s approach displays free joining without path, turn
  expect(screen.queryByTestId('run-direction-arrow')).toBeNull();expect(screen.queryByTestId('run-turn-distance')).toBeNull();
  expect(screen.queryByTestId('run-return-distance')).toBeNull();expect(screen.queryByTestId('run-navigation-retry')).toBeNull();
  if(mode==='map')expect(screen.getByTestId('live-map').props.state.position).toEqual([126.999,37]);
+});
+
+test.each(['map','focus'])('%s banner keeps the spoken straight action and changes together with the 30m turn cue',async mode=>{
+ const p=props();const options={...guide.options,mode};
+ const straight={...mockState,instructionId:'turn-4',instruction:'우회전하세요',direction:'right',instructionM:250,elapsedMs:30000,events:[],announcement:{id:'turn-4-straight',kind:'straight',text:'200미터 직진하세요.',timestamp:1000,vibrate:false}} as any;
+ const view=await render(<LiveGuidancePanel {...p} guide={{...guide,options}} simulationState={straight}/>);
+ expect(screen.getByTestId('run-instruction')).toHaveTextContent('200미터 직진하세요.');
+ expect(screen.getByTestId('run-direction-straight')).toBeVisible();expect(screen.queryByTestId('run-turn-distance')).toBeNull();
+ const turning={...straight,instructionM:28,announcement:{id:'turn-4-30',kind:'turn',text:'잠시 후 우회전하세요.',timestamp:30000,vibrate:false}};
+ await view.rerender(<LiveGuidancePanel {...p} guide={{...guide,options}} simulationState={turning}/>);
+ expect(screen.getByTestId('run-instruction')).toHaveTextContent('잠시 후 우회전하세요.');
+ expect(screen.queryByTestId('run-direction-straight')).toBeNull();expect(screen.getByTestId('run-turn-distance')).toHaveTextContent(/30m/);
+ expect(screen.getByTestId('run-direction-arrow').props.style.transform).toEqual([{scaleX:-1}]);
+});
+test('Figma straight uses its original 48px root and scales inside the existing focus slot',async()=>{
+ const ReactNative=require('react-native');const dimensions=jest.spyOn(ReactNative,'useWindowDimensions').mockReturnValue({width:412,height:917,scale:1,fontScale:1});
+ try{
+  await render(<LiveGuidancePanel {...props()} simulationState={{...mockState,instructionM:250,direction:'right',events:[]} as any}/>);
+  const image=screen.getByTestId('run-direction-arrow');expect(image.props.source).toEqual([require('../../assets/running/banner-20261213/straight.svg')]);
+  expect(image.props.style).toMatchObject({width:48,height:48,transform:[{scale:125/48}]});
+  expect(image.props.tintColor).toBe(ReactNative.processColor('#FFFFFF'));expect(screen.getByTestId('run-direction-straight').props.style).toMatchObject({width:125,height:125});
+ }finally{dimensions.mockRestore();}
 });

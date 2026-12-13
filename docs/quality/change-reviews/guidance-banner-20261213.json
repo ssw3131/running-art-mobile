@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "src/modules/guidance/current-instruction.ts",
+    "src/modules/guidance/engine.ts",
+    "src/modules/guidance/loop-engine.ts",
+    "src/features/running/LiveGuidancePanel.tsx",
+    "tests/guidance-current-instruction.test.mjs",
+    "tests/components/live-running.test.tsx",
+    "assets/running/banner-20261213/straight.svg"
+  ],
+  "behavior": "changed",
+  "decision": "현재음성안내와배너의문구/방향을같게하고피그마직진원본표시",
+  "before": "음성은직진이지만배너는먼다음회전문구와방향표시",
+  "after": "현재안내를선택필드로보존해지도/심플배너에동일문구와직진아이콘표시,30m회전시함께전환. 다음회전매칭/카메라는기존데이터유지",
+  "invariants": [
+    "기존체크포인트호환·DB스키마/서버변경없음",
+    "GPS/복귀경로/카메라진행불변·재개중복방지유지",
+    "음성Off에도시각안내유지·약한GPS때지난화살표제거",
+    "main미병합·에뮬레이터/새러닝기록/동의변경없음"
+  ],
+  "tests": [
+    {
+      "path": "tests/guidance-current-instruction.test.mjs",
+      "reason": "실제GPS/시뮬레이션음성문구일치·30m전환·복원/과거호환·안전상태"
+    },
+    {
+      "path": "tests/components/live-running.test.tsx",
+      "reason": "지도/심플직진배너와회전전환·Figma원본48px/확대/색상"
+    },
+    {
+      "path": "tests/components/running-simulation-screen.test.tsx",
+      "reason": "음성재생·배속동기화·저장성공/실패유지"
+    }
+  ],
+  "visual": {
+    "status": "changed",
+    "reason": "피그마24:3951과직진변형24:4264의원본48x48을지도48px/심플기존중앙슬롯으로사용. 음성직진중먼회전거리줄을숨김. 다른배치불변. 자동검사로원본/위치슬롯/유효크기/색상검증.",
+    "evidence": [
+      "assets/running/banner-20261213/README.md",
+      "docs/history/executed-plans/2026-12-13-guidance-banner.md",
+      "tests/components/live-running.test.tsx"
+    ]
+  },
+  "native": "APK빌드·자료유지설치예정. 새실기기러닝생성없음."
+}

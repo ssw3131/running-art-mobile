@@ -1,3 +1,4 @@
+import { readAnnouncement, rememberAnnouncement } from './current-instruction.ts';
 import { straightAnnouncements } from './straight-announcements.ts';
 import { angle, bearing, distance, positionAt, prepareRoute, project, turnsFor, type Coordinate } from './geometry.ts';
 
@@ -5,6 +6,7 @@ export const GUIDANCE_LIMITS = { offMeters: 25, offMs: 5000, returnMeters: 12, r
 export type GuidanceFix = { position: Coordinate; timestamp: number; accuracy: number };
 export type GuidanceEvent = { id: string; kind: 'straight' | 'turn' | 'off-route' | 'returned' | 'arrival'; text: string; timestamp: number; vibrate: boolean };
 export type GuidanceState = {
+  announcement?: GuidanceEvent;
   phase?: 'approach' | 'direction' | 'lap' | 'return' | 'arrived' | 'continued';
   lapStart?: Coordinate | null; navigationError?: string | null;
   status: 'normal' | 'off-route' | 'weak' | 'arrived'; position: Coordinate; progressM: number; totalM: number;
@@ -13,6 +15,7 @@ export type GuidanceState = {
   separationM: number; elapsedMs: number; events: GuidanceEvent[];
 };
 export type GuidanceCheckpoint = {
+  announcement?: GuidanceEvent;
   version: 1; progress: number; traveled: number; last: GuidanceFix | null; lastAccepted: GuidanceFix | null;
   now: number; lastInput: number; offSince: number | null; returnSince: number | null; finishSince: number | null;
   off: boolean; weak: boolean; arrived: boolean; separation: number; episode: number; anchor: number; continuous: boolean;
@@ -26,6 +29,7 @@ export function createGuidance(coordinates: readonly Coordinate[], saved?: Guida
   let off = false, weak = false, arrived = false, separation = 0, episode = 0, anchor = 0, continuous = true;
   let heading: number | null = null;
   let breadcrumbs: Coordinate[] = [], trace: Coordinate[][] = [[]], events: GuidanceEvent[] = [];
+  let announcement: GuidanceEvent | undefined;
   const emitted = new Set<string>();
   let current = [...route.points[0]] as Coordinate;
   let rejoin = false, arrivalSuppressedAt: Coordinate | null = null;
@@ -37,14 +41,16 @@ export function createGuidance(coordinates: readonly Coordinate[], saved?: Guida
     const s: GuidanceCheckpoint = JSON.parse(JSON.stringify(saved));
     ({ progress, traveled, last, lastAccepted, now, lastInput, offSince, returnSince, finishSince, off, weak, arrived,
       separation, episode, anchor, continuous, heading, breadcrumbs, current, rejoin, arrivalSuppressedAt } = s);
+    announcement = readAnnouncement(s.announcement);
     for (const id of s.emitted) emitted.add(id);
   }
   function checkpoint(): GuidanceCheckpoint {
     return JSON.parse(JSON.stringify({ version: 1, progress, traveled, last, lastAccepted, now, lastInput, offSince, returnSince,
       finishSince, off, weak, arrived, separation, episode, anchor, continuous, heading, breadcrumbs, emitted: [...emitted], current,
-      rejoin, arrivalSuppressedAt }));
+      rejoin, arrivalSuppressedAt, announcement }));
   }
   function resume() {
+    announcement = undefined;
     if (arrived) { arrived = false; arrivalSuppressedAt = [...current]; emitted.delete('arrival'); }
     last = null; lastAccepted = null; heading = null; finishSince = null; offSince = null; returnSince = null;
     rejoin = true; weak = true; continuous = false;
@@ -53,7 +59,9 @@ export function createGuidance(coordinates: readonly Coordinate[], saved?: Guida
   }
   function emit(kind: GuidanceEvent['kind'], id: string, text: string) {
     if (emitted.has(id)) return;
-    emitted.add(id); events.push({ id, kind, text, timestamp: now, vibrate: kind === 'off-route' });
+    const cue = { id, kind, text, timestamp: now, vibrate: kind === 'off-route' };
+    announcement = rememberAnnouncement(announcement, cue);
+    emitted.add(id); events.push(cue);
     events = events.slice(-100);
   }
   function instruction() {
@@ -77,7 +85,7 @@ export function createGuidance(coordinates: readonly Coordinate[], saved?: Guida
     const back = returnDistance();
     return { status: arrived ? 'arrived' : weak || (off && !continuous) ? 'weak' : off ? 'off-route' : 'normal', position: current,
       progressM: progress, totalM: route.totalMeters, distanceM: traveled, remainingM: Math.max(0, route.totalMeters - progress) + back,
-      returnM: back, returnPath: off && continuous ? [...breadcrumbs].reverse() : [], trace, ...instruction(), separationM: separation, elapsedMs: now, events };
+      returnM: back, returnPath: off && continuous ? [...breadcrumbs].reverse() : [], trace, announcement: readAnnouncement(announcement), ...instruction(), separationM: separation, elapsedMs: now, events };
   }
   function tick(timestamp: number) {
     now = Math.max(now, timestamp);
