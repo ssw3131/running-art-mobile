@@ -154,3 +154,9 @@ test('Figma straight uses its original 48px root and scales inside the existing 
   expect(image.props.tintColor).toBe(ReactNative.processColor('#FFFFFF'));expect(screen.getByTestId('run-direction-straight').props.style).toMatchObject({width:125,height:125});
  }finally{dimensions.mockRestore();}
 });
+
+test('touch-lock overlay also shows the current straight cue rather than the future turn',async()=>{
+ const p=props();const state={...mockState,direction:'right',instruction:'우회전하세요',instructionId:'turn-2',elapsedMs:1000,announcement:{id:'turn-2-straight',kind:'straight',text:'200미터 직진하세요.',timestamp:1000,vibrate:false}} as any;
+ await render(<LiveGuidancePanel {...p} guide={{...guide,options:{...guide.options,touchLock:true}}} simulationState={state}/>);
+ expect(screen.getByTestId('run-locked-instruction')).toHaveTextContent('200미터 직진하세요.');
+});
