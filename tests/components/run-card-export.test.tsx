@@ -2,6 +2,7 @@ import React from 'react';
 import { Image as NativeImage } from 'react-native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import RunCardScreen from '../../src/app/run-card';
+import { AlertHost } from '../../src/components/ui/AlertHost';
 
 const mockCapture = jest.fn(), mockRetain = jest.fn(), mockShare = jest.fn(), mockRelease = jest.fn();
 const mockMap = jest.fn(() => ({pending:false})), mockAddress = jest.fn();
@@ -45,11 +46,15 @@ test('shows image preparation, retries a failed canvas, then shares the retained
   expect(screen.getByTestId('card-png-preview')).toBeTruthy();
 });
 
-test('a failed native share can retry the same PNG without recapturing', async () => {
+test('Kakao failure uses the shared alert and can retry the same PNG without recapturing', async () => {
   mockShare.mockRejectedValueOnce(new Error('no activity'));
-  await render(<RunCardScreen/>); await fireEvent(screen.getByTestId('canvas'), 'ready');
+  await render(<><RunCardScreen/><AlertHost/></>); await fireEvent(screen.getByTestId('canvas'), 'ready');
   await fireEvent.press(screen.getByTestId('card-share'));
-  await waitFor(() => expect(screen.getByTestId('card-message')).toHaveTextContent(/카카오톡을 열지 못했어요/));
+  await waitFor(() => expect(screen.getByText('카카오톡 공유 안내')).toBeVisible());
+  expect(screen.getByText('카카오톡을 열지 못했어요. 카카오톡 설치 여부를 확인해 주세요.')).toBeVisible();
+  expect(screen.queryByTestId('card-message')).toBeNull();
+  await fireEvent.press(screen.getByTestId('app-alert-action-0'));
+  expect(screen.queryByText('카카오톡 공유 안내')).toBeNull();
   await fireEvent.press(screen.getByTestId('card-share'));
   await waitFor(() => expect(mockShare).toHaveBeenCalledTimes(2));
   expect(mockCapture).toHaveBeenCalledTimes(1);
@@ -127,4 +132,22 @@ test('dark sharing keeps the save icon visible, clips circular SNS art and clear
   for(const platform of ['instagram','story'])expect(screen.getByTestId(`share-platform-icon-${platform}`)).toHaveStyle({borderRadius:12,overflow:'hidden'});
   expect(screen.getByTestId('run-card-content').props.contentContainerStyle.paddingBottom).toBe(64);
  }finally{spy.mockRestore();}
+});
+
+
+test('dark selected SNS, ratio and checked options use dark surfaces while light art is preserved',async()=>{
+ const {ThemeProvider}=require('../../src/theme/ThemeProvider');const {darkColors,colors}=require('../../src/theme/tokens');
+ const view=await render(<ThemeProvider palette={darkColors}><RunCardScreen/></ThemeProvider>);
+ expect(screen.getByTestId('share-platform-kakao')).toHaveStyle({backgroundColor:darkColors.selectedSurface});
+ expect(screen.getByTestId('card-option-nickname-art').props.source).toBe(require('../../assets/achievements/sharing-20261213/checkbox-on-dark.svg'));
+ await fireEvent.press(screen.getByTestId('card-option-nickname'));
+ expect(screen.queryByTestId('card-option-nickname-art')).toBeNull();
+ expect(screen.getByTestId('card-option-nickname').props.accessibilityState.checked).toBe(false);
+ await fireEvent.press(screen.getByTestId('card-option-nickname'));
+ await fireEvent.press(screen.getByTestId('share-platform-save'));
+ expect(screen.getByTestId('card-format-square')).toHaveStyle({backgroundColor:darkColors.selectedSurface});
+ expect(screen.getByText('정사각형 1:1')).toHaveStyle({color:darkColors.selected});
+ await view.rerender(<ThemeProvider palette={colors}><RunCardScreen/></ThemeProvider>);
+ expect(screen.getByTestId('card-option-nickname-art').props.source).toBe(require('../../assets/ui/checkbox-on.svg'));
+ expect(screen.getByTestId('card-format-square')).toHaveStyle({backgroundColor:'#FFF1E9'});
 });

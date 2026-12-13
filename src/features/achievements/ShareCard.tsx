@@ -23,6 +23,7 @@ export function ShareCard({ content, format, canvasRef, onReady, onError }: Prop
     if (!done.current && required.every(key => loaded.current.has(key))) { done.current = true; callbacks.current.onReady(); }
   }
   const portrait = format === 'story', scale = 360 / (portrait ? 234 : 316), px = (n:number) => n*scale;
+  const logoWidth=px(portrait?59:76);
   const badge = content.badgeId ? badgeImages[content.badgeId] : undefined;
   return <View ref={canvasRef} testID="share-export-canvas" collapsable={false} onLayout={() => ready('layout')}
     style={{width:360,height:cardSize(format).height/3,borderRadius:px(14),overflow:'hidden',backgroundColor:'#FC3F80'}}>
@@ -34,9 +35,9 @@ export function ShareCard({ content, format, canvasRef, onReady, onError }: Prop
       </View>
       <Text testID="share-course-title" allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{fontFamily:fonts.noto.bold,color:'white',fontSize:px(portrait?19:22),lineHeight:px(portrait?24:27)}}>{content.title}</Text>
     </View>
-    <View style={{position:'absolute',left:px(portrait?158:220),top:px(portrait?39:18),width:px(portrait?59:76),height:px(portrait?35.603:45.862),alignItems:'center'}}>
-      <Image source={require('../../../assets/achievements/brand-runner.png')} onDisplay={() => ready('runner')} onError={fail} contentFit="contain" style={{width:px(portrait?46:58),height:px(portrait?20.65:26.59)}}/>
-      <Image source={require('../../../assets/achievements/brand-name.png')} onDisplay={() => ready('brand')} onError={fail} contentFit="cover" contentPosition="bottom" style={{width:px(portrait?59:76),height:px(portrait?14.96:19.27)}}/>
+    <View style={{position:'absolute',left:px(portrait?158:220),top:px(portrait?39:18),width:logoWidth,height:logoWidth*76/125,alignItems:'center'}}>
+      <Image source={require('../../../assets/achievements/brand-runner.png')} onDisplay={() => ready('runner')} onError={fail} contentFit="cover" style={{width:logoWidth*88.61972045898438/125,height:logoWidth*44.30986022949219/125}}/>
+      <Image source={require('../../../assets/achievements/brand-name.png')} onDisplay={() => ready('brand')} onError={fail} contentFit="fill" contentPosition="bottom" style={{width:logoWidth,height:logoWidth*31.690141677856445/125}}/>
     </View>
     {content.pathUri ? <Image testID="share-course-outline" source={{uri:content.pathUri}} onDisplay={()=>ready('path')} onError={fail} contentFit="contain"
       style={{position:'absolute',left:px(portrait?23:38),top:px(portrait?130:93),width:px(portrait?185:205.44),height:px(portrait?142.612:158.368)}}/>

@@ -79,8 +79,19 @@ test('capture stays locked until course outline and actual badge pixels display'
 });
 
 
-test('brand wordmark uses the original Figma bottom-aligned cover crop',async()=>{
+test('brand wordmark shows the full original Figma image without cropping',async()=>{
  await render(<ShareCard content={content} format="square" canvasRef={null} onReady={jest.fn()} onError={jest.fn()}/>);
  const brand=screen.getAllByTestId('card-image').find(image=>image.props.source===require('../../assets/achievements/brand-name.png'))!;
- expect(brand.props.contentFit).toBe('cover');expect(brand.props.contentPosition).toBe('bottom');
+ expect(brand.props.contentFit).toBe('fill');expect(brand.props.contentPosition).toBe('bottom');
+});
+
+
+test.each(['square','story'] as const)('Figma logo retains both exact layer proportions in %s',async format=>{
+ await render(<ShareCard content={content} format={format} canvasRef={null} onReady={jest.fn()} onError={jest.fn()}/>);
+ const images=screen.getAllByTestId('card-image');const flat=require('react-native').StyleSheet.flatten;
+ const runner=flat(images.find(image=>image.props.source===require('../../assets/achievements/brand-runner.png'))!.props.style);
+ const brand=flat(images.find(image=>image.props.source===require('../../assets/achievements/brand-name.png'))!.props.style);
+ expect(runner.width/brand.width).toBeCloseTo(88.61972045898438/125);
+ expect(runner.height/brand.width).toBeCloseTo(44.30986022949219/125);
+ expect(brand.height/brand.width).toBeCloseTo(31.690141677856445/125);
 });

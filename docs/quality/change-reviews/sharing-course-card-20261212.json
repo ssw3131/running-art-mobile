@@ -7,12 +7,13 @@
     "src/modules/achievements/card.ts",
     "tests/achievement-card.test.mjs",
     "tests/components/run-card-export.test.tsx",
-    "tests/components/share-card-readiness.test.tsx"
+    "tests/components/share-card-readiness.test.tsx",
+    "assets/achievements/sharing-20261213/checkbox-on-dark.svg"
   ],
   "behavior": "changed",
   "decision": "피그마1041:4174의5화면을 기존 공유 기능에 반영한다.",
   "before": "통계만 표시한 카드와 문자 체크박스/큰 간격.",
-  "after": "실제 코스명·지도 없는 윤곽·이번 첫 완주 뱃지와 거리/시간/페이스3열. 닉네임·날짜 표시 선택 및 정사각/세로형 미리보기·내보내기 일치.",
+  "after": "실제 코스명·지도 없는 윤곽·이번 첫 완주 뱃지와 거리/시간/페이스3열. 닉네임·날짜 표시 선택 및 정사각/세로형 미리보기·내보내기 일치. 다크 선택은 selectedSurface/selected 색을 적용하고 체크박스 원본의 배경만 어둡게 변경. Figma1044:3531의 두 로고 레이어 비율 및 글자fill 표시로 크롭 제거. 카카오 실행 실패는 공통 AppAlert 확인1개로 표시하며 PNG 재시도 유지.",
   "invariants": [
     "공개 링크·지도·주소 요청 없이 본인 저장 기록만 로컬 투영",
     "계정 변경 시 진행중 내보내기와 공유 차단",
@@ -27,16 +28,16 @@
     },
     {
       "path": "tests/components/share-card-readiness.test.tsx",
-      "reason": "윤곽/뱃지/로고/배경 표시 완료와 실패·재시도"
+      "reason": "윤곽/뱃지/로고/배경 표시 완료와 실패·재시도 로고 양쪽 비율의125x76 레이어 치수 및 글자전체fill."
     },
     {
       "path": "tests/components/run-card-export.test.tsx",
-      "reason": "비율/선택 변경 PNG 무효화·캡처 실패·계정변경 공유차단"
+      "reason": "비율/선택 변경 PNG 무효화·캡처 실패·계정변경 공유차단 다크/라이트 배경·체크 선택 유지, 실제 AlertHost 확인과 재시도."
     }
   ],
   "visual": {
     "status": "changed",
-    "reason": "피그마5화면과 실제 SM-A600N의 코스 윤곽·이번 첫 완주 뱃지·3열수치·로고·원형SNS/다크 저장 아이콘·표시 숨김을 확인. 개인화된 화면은 로컬에만 보관.",
+    "reason": "피그마5화면과 실제 SM-A600N의 코스 윤곽·이번 첫 완주 뱃지·3열수치·로고·원형SNS/다크 저장 아이콘·표시 숨김을 확인. 개인화된 화면은 로컬에만 보관. 후속: 사용자01/02와 Figma125x76의 레이어 치수/기본fill 대조, 로고 두 원본은 기존동일자산 재사용. 새 실기기 검증 예정.",
     "evidence": [
       "docs/history/executed-plans/2026-12-12-sharing-course-card.md",
       "assets/achievements/sharing-20261212/README.md"
