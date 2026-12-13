@@ -36,7 +36,7 @@ export function ExhaustedAllowanceSheet({ visible, kind, data, onClose, exhauste
     <AppText style={{ fontSize: 12, lineHeight: 18, textAlign: 'center', color: c.subtle }}>{kind === 'generation' ? '이 설정으로 코스를 생성하려면 생성 횟수를 추가해 주세요.' : '이 코스를 저장하려면 저장 횟수를 추가해 주세요.'}</AppText>
     <View style={{ width: '100%', maxWidth: 328, gap: 19, alignItems: 'center', marginTop: 13 }}>
       <View style={{ width: 244, maxWidth: '100%', minHeight: 48, borderRadius: 16, backgroundColor: c.background === '#FFFFFF' ? '#FFEDE8' : c.navigation, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}><AppText weight="bold" style={{ fontSize: 14 }}>현재</AppText><AppText testID="allowance-exhausted-count" weight="bold" style={{ fontSize: 22, color: c.selected }}>{row ? `${row.used} / ${row.total}` : '—'}</AppText><AppText weight="bold" style={{ fontSize: 14 }}>회 사용</AppText></View>
-      <AppText weight="semibold" style={{ fontSize: 14, lineHeight: 24, color: c.muted }}>{`· ${freeAllowanceNotice}\n· 이용권에는 코스 생성·저장 횟수가 함께 포함돼요.\n· 추가 이용권 구매는 준비 중입니다.`}</AppText>
+      <AppText weight="semibold" style={{ fontSize: 14, lineHeight: 24, color: c.muted }}>{`· ${freeAllowanceNotice}\n· 이용권에는 코스 생성·저장 횟수가 함께 포함돼요.\n· 추가 이용권은 팩 선택 화면에서 확인해 주세요.`}</AppText>
     </View>
   </AppModal>;
 }

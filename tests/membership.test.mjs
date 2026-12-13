@@ -241,3 +241,13 @@ test('signup shows the server cooldown in Korean time and writes no profile or c
   assert.equal(saved, 1);
   assert.equal(f.calls.length, 1);
 });
+
+test('returning member sees why the new policy requires consent before purchasing',async()=>{
+  const {controller,calls}=fixture({remote:{membership:async owner=>({...complete(owner),policyId:'previous'})}});
+  controller.start();
+  await tick();
+  assert.equal(controller.getSnapshot().status,'required');
+  assert.match(controller.getSnapshot().message,/다시 동의/);
+  assert.equal(calls.length,0);
+  controller.stop();
+});

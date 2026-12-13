@@ -9,7 +9,7 @@ export type BillingProduct = Readonly<{ productId: string; packId: 'basic' | 'pl
 export type VerifiedReceipt = Readonly<{
   tokenHash: string; accountId: string; productId: string; packId: BillingProduct['packId'];
   state: 'pending' | 'verified' | 'cancelled'; purchasedAt: string | null;
-  orderId: string | null; consumed: boolean;
+  priceKrw?: number; orderId: string | null; consumed: boolean;
 }>;
 export const isUuid = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(value);
 export function validPurchaseToken(value: unknown): value is string {

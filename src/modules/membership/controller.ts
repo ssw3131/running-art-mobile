@@ -64,7 +64,11 @@ export function createMembershipController(deps: { auth: AuthSource; remote: Mem
         if (current(owner, generation)) update({ status: 'error', message: '가입 상태를 확인하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.' });
       }
     })()]);
-    if (current(owner, generation) && state.status !== 'error') update({ status: resolvedStatus(state.membership, state.policy) });
+    if (current(owner, generation) && state.status !== 'error') {
+      const status = resolvedStatus(state.membership, state.policy);
+      const renewal = status === 'required' && state.policy && state.membership?.completedAt;
+      update({ status, ...(renewal ? { message: '가입 약관이 변경되었어요. 내용을 확인하고 다시 동의해 주세요.' } : {}) });
+    }
   };
   const observe = () => {
     const auth = deps.auth.getSnapshot();

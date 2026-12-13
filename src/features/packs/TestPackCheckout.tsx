@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { router } from 'expo-router';
 import { useAuth } from '@/features/auth/use-auth';
 import { packCatalog, type PackId, type ConfirmedPackPurchase } from '@/modules/packs/catalog';
-import { buyPack, checkoutContext } from '@/modules/packs/play';
+import { buyPack, checkoutContext, playProduction } from '@/modules/packs/play';
 import { backFromPacks } from './PackFrame';
 import { PackSelection } from './PackSelection';
 import { PackPurchaseComplete } from './PackPurchaseComplete';
@@ -19,7 +19,7 @@ function Checkout({owner}:{owner:string}) {
   useEffect(()=>{
     active.current=true;
     void checkoutContext(owner).then(ctx=>{if(active.current)setAvailable([...ctx.products.keys()]);})
-      .catch(()=>{if(active.current)setMessage('테스트 구매 권한과 연결을 확인해 주세요.');});
+      .catch(()=>{if(active.current)setMessage(playProduction?'현재 구매할 수 없어요. 잠시 후 다시 시도해 주세요.':'테스트 구매 권한과 연결을 확인해 주세요.');});
     return ()=>{active.current=false;};
   },[owner]);
   async function act(id:PackId) {
@@ -30,7 +30,7 @@ function Checkout({owner}:{owner:string}) {
       if(!pack) return;
       const receipt=await buyPack(owner,pack);
       if(!active.current)return;
-      if(receipt.state==='verified' && receipt.grant && receipt.purchasedAt) {
+      if(receipt.state==='verified' && !receipt.refundHeld && receipt.grant && receipt.purchasedAt) {
         setCompleted({state:'confirmed',purchaseId:receipt.purchaseId,purchasedAt:receipt.purchasedAt,orderId:receipt.orderId??undefined,
           pack:{...pack,priceKrw:receipt.grant.priceKrw,generation:receipt.grant.generation,save:receipt.grant.save}});
       } else {
@@ -50,5 +50,5 @@ function Checkout({owner}:{owner:string}) {
     router.push('/purchase-history');
   };
   if(completed) return <PackPurchaseComplete purchase={completed} onHistory={history} onCreate={()=>router.navigate('/route-lab')} onSaved={()=>router.navigate('/courses')} />;
-  return <PackSelection onBack={backFromPacks} onHistory={history} checkout={{available,busy,recovery,message,buy:id=>{void act(id);},restore:history}} />;
+  return <PackSelection onBack={backFromPacks} onHistory={history} checkout={{production:playProduction,available,busy,recovery,message,buy:id=>{void act(id);},restore:history}} />;
 }

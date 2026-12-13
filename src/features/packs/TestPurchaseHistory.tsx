@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { View } from 'react-native';
 import { AppText, Button } from '@/components/ui';
 import { useAuth } from '@/features/auth/use-auth';
@@ -33,9 +33,13 @@ function History({owner}:{owner:string}) {
     {!busy && !error && !rows.length && <AppText>구매 기록이 없어요.</AppText>}
     {rows.map(row=><View key={row.purchaseId}><AppText weight="bold">{packCatalog.find(p=>p.id===row.packId)?.name}</AppText>
       <AppText>{purchaseStateLabel(row)}</AppText>
+      {row.purchasedAt && <AppText>{new Date(row.purchasedAt).toLocaleDateString('ko-KR')}</AppText>}
+      {row.orderId && <AppText selectable>주문번호 {row.orderId}</AppText>}
+      {row.grant && <AppText>{row.grant.priceKrw.toLocaleString('ko-KR')}원</AppText>}
       {row.state==='verified' && row.grant && <AppText>생성 {row.grant.remainingGeneration}/{row.grant.generation}회 · 저장 {row.grant.remainingSave}/{row.grant.save}회 남음</AppText>}
     </View>)}
     <Button label={busy?'확인 중':'구매 복구 및 새로고침'} disabled={busy} onPress={()=>{void read(null);}} />
+    <Button label="고객문의" variant="outline" onPress={()=>router.push('/service-inquiry')} />
     {next && <Button label="이전 구매 보기" disabled={busy} onPress={()=>{void read(next);}} />}
   </PackPage>;
 }

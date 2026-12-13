@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "modules/play-billing/android/build.gradle",
+    "modules/play-billing/android/src/main/java/expo/modules/runpenbilling/PlayBillingModule.kt",
+    "scripts/ci/prepare-play-db.mjs",
+    "scripts/release/play-bundle.sh",
+    "scripts/release/play-cron.sql",
+    "src/app/_layout.tsx",
+    "src/app/packs.tsx",
+    "src/app/payment-refunds.tsx",
+    "src/app/purchase-history.tsx",
+    "src/features/packs/PackSelection.tsx",
+    "src/features/packs/TestPackCheckout.tsx",
+    "src/features/packs/TestPurchaseHistory.tsx",
+    "src/features/usage/AllowanceSheets.tsx",
+    "src/features/usage/UsagePanel.tsx",
+    "src/modules/membership/controller.ts",
+    "src/modules/packs/play.ts",
+    "src/modules/packs/purchases.ts",
+    "src/modules/support/content.ts",
+    "src/modules/usage/model.ts",
+    "supabase/functions/_shared/billing-backend.ts",
+    "supabase/functions/_shared/billing-consumption.ts",
+    "supabase/functions/_shared/billing-google.ts",
+    "supabase/functions/_shared/billing-handler.ts",
+    "supabase/functions/_shared/billing-model.ts",
+    "supabase/functions/billing/index.ts",
+    "supabase/migrations/20261212132500_play_production.sql",
+    "tests/components/test-play-checkout.test.tsx",
+    "tests/membership.test.mjs",
+    "tests/play-production.test.mjs",
+    "tests/visual/android-linux-api36/account.png",
+    "tests/visual/android-linux-api36/baseline.json"
+  ],
+  "behavior": "changed",
+  "decision": "사용자가 승인한 Google Play 국내 일회성 이용권 상용화와 웹 탈퇴·수동 환불 운영 방식을 적용한다.",
+  "before": "격리 회원의 시험 영수증만 처리했고 일반 앱의 구매와 내역은 준비 화면이었다.",
+  "after": "정식 빌드·운영 DB·서버의 명시적 판매 허용이 모두 맞을 때만 Play 상품을 구매하고 실제 주문 금액으로 지급한다. 신규 판매 중지 중에도 복구한다.",
+  "invariants": [
+    "시험 주문과 실주문은 별도 프로젝트에 둔다. 동일 주문 재시도는 다시 지급하지 않는다.",
+    "기존 무료 사용량과 추가 생성·저장권 및 코스 결과 만료, 기존 회원과 개인 기록을 유지한다."
+  ],
+  "tests": [
+    {
+      "path": "tests/play-production.test.mjs",
+      "reason": "실제 전환 SQL과 신규 테스트 DB, 지급·만료·환불·파기, Google 영수증 및 주문 유형 분리를 검사한다."
+    },
+    {
+      "path": "tests/components/test-play-checkout.test.tsx",
+      "reason": "실판매 버튼 문구와 응답 유실 시 복구 경로 및 구매 내역 표시를 검사한다."
+    },
+    {
+      "path": "tests/membership.test.mjs",
+      "reason": "변경된 정책이 있을 때 기존 회원 안내와 자동 동의 방지를 확인한다."
+    }
+  ],
+  "visual": {
+    "status": "changed",
+    "reason": "실판매 구매 라벨과 금액·주문번호·날짜, 약관 안내와 이용권 문구를 변경한다.",
+    "evidence": [
+      "tests/components/test-play-checkout.test.tsx에서 정식 구매 버튼과 테스트 안내 미표시를 검사한다.",
+      "CI 48982633323의 마이페이지 음성 아이콘과 스위치 중앙 정렬 7,816픽셀을 직접 대조해 account.png만 원본으로 갱신했다. 비교 범위와 허용 오차는 유지한다."
+    ]
+  },
+  "native": "Android 29·36 필수 검사에서 네이티브 모듈 컴파일과 기본 비활성 앱 흐름을 확인한다. 서명 AAB 실주문은 운영 설정 후 별도다."
+}
