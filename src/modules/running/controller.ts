@@ -11,7 +11,7 @@ export interface TrackingDriver {
   healthy(): Promise<boolean>;
   authorized?(): Promise<boolean>;
   locate?(signal?: AbortSignal): Promise<Fix>;
-  feedback?(events: readonly GuidanceEvent[], voice: boolean): void;
+  feedback?(events: readonly GuidanceEvent[], voice: boolean, voiceGender?: 'female'|'male'): void;
   silence?(): void;
   foreground?(): boolean;
 }
@@ -140,7 +140,7 @@ export function createRunController(repository: () => Promise<RunRepository>, dr
         // Effects follow the transaction, so a failed write never announces a
         // successful arrival. Stopping the GPS service does not discard the run.
         if (result.paused) await stop();
-        driver.feedback?.(result.events, result.voice);
+        if(result.voiceGender)driver.feedback?.(result.events,result.voice,result.voiceGender);else driver.feedback?.(result.events,result.voice);
         if(!result.paused)await scheduleNavigation(repo);
       } catch {
         failure = 'GPS 기록 저장에 실패해 추적을 중단했어요. 저장 공간을 확인한 뒤 재개해 주세요.';

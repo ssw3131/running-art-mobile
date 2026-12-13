@@ -104,7 +104,7 @@ export default function RunScreen() {
   }
   function options(value: GuidanceOptions) {
     if (!run) return;
-    void act(async () => { await (await getStorage()).runs.setGuidanceOptions(run.id, value); if (!value.voice) guidanceNative?.silenceLive(); });
+    void act(async () => { await (await getStorage()).runs.setGuidanceOptions(run.id, value); guidanceNative?.selectVoice?.(value.voiceGender??'female'); if (!value.voice) guidanceNative?.silenceLive(); });
   }
   const immersive=!!courseId||!!(run&&guide&&loadedOwner===owner);
   const screenOptions=<><Tabs.Screen options={{headerShown:!immersive,tabBarStyle:immersive?{display:'none'}:undefined}}/><GenerationLoadingModal visible={finishing} title="러닝 기록을 저장하고 있어요." message="달린 경로와 완주 기록을 저장하고 있어요."/></>;

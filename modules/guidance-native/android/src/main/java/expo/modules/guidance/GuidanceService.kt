@@ -91,6 +91,7 @@ class GuidanceService : HeadlessJsTaskService() {
 
   fun feedback(id: String, text: String, vibrate: Boolean) { if (instance === this) voice.feedback(id, text, vibrate) }
   fun silence() { voice.silence() }
+  fun selectVoice(value: String) { if (::voice.isInitialized) voice.selectVoice(value) }
   fun publish(text: String, diagnostic: String) {
     handler.post {
       if (instance !== this) return@post

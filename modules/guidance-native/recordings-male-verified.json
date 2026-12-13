@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "verification": "Independent local transcription of each male clip; no text prompt",
+  "tool": "ggml-org/whisper.cpp v1.9.6",
+  "model": "small-q5_1",
+  "language": "ko",
+  "sourceSha256": "da950e2a0fe9c410fc1ca65df8d517711a29d7ec4e883956f26b0401052c7d43",
+  "clips": [
+    {
+      "file": "runpen_voice_male_arrival.wav",
+      "sha256": "71fe59acf93f59812ea261d927030f2d90902c653587470a1480e9a94e262102",
+      "recognizedText": "코스를 완주했어요! 축하합니다!",
+      "durationMs": 2667
+    },
+    {
+      "file": "runpen_voice_male_left.wav",
+      "sha256": "f479b72b96295d0f4f4b1177ca98f00b4f2de075d042341b2ad9abfbabf5a1d8",
+      "recognizedText": "잠시 후 좌회전하세요.",
+      "durationMs": 2050
+    },
+    {
+      "file": "runpen_voice_male_off_route.wav",
+      "sha256": "569196c548d2e448744ff97c6224059f3ace284caf59c93fc762d27ef4b7cde1",
+      "recognizedText": "코스를 벗어났어요. 화면에서 돌아가는 경로를 확인해주세요.",
+      "durationMs": 4520
+    },
+    {
+      "file": "runpen_voice_male_returned.wav",
+      "sha256": "270007c442c1c278dd501dba027d2c6143292a97cd85d9a903a41398b3f54abb",
+      "recognizedText": "코스로 돌아왔어요. 남은 코스를 이어가세요.",
+      "durationMs": 3640
+    },
+    {
+      "file": "runpen_voice_male_right.wav",
+      "sha256": "d2f4e4228cbc5ce5d3317ec0aa1aee6ba2ec6d9632138b894cd4da715c593b35",
+      "recognizedText": "잠시 후 우회전하세요.",
+      "durationMs": 2060
+    },
+    {
+      "file": "runpen_voice_male_straight_200.wav",
+      "sha256": "07d4c3d668c4b5d82c1498190790dca2fbd9faa9b610b5aa8f41227b640ac7e0",
+      "recognizedText": "200m 직진하세요.",
+      "durationMs": 1960
+    },
+    {
+      "file": "runpen_voice_male_straight_more.wav",
+      "sha256": "c13e8d518b3a32d7640307dab157323a8c3b33d47429f7ffd654dd8d991c4558",
+      "recognizedText": "200m 더 직진하세요",
+      "durationMs": 2220
+    },
+    {
+      "file": "runpen_voice_male_straight_short.wav",
+      "sha256": "69d6c3c16ccebf37662027b885eb0993d84b21d524da34f5ba564838a25269de",
+      "recognizedText": "다음 안내까지 직진하세요!",
+      "durationMs": 1940
+    },
+    {
+      "file": "runpen_voice_male_uturn.wav",
+      "sha256": "c777a3fb2d1ece437e837d1d33aab4c165c093c251db8ddbe40e436d4507898d",
+      "recognizedText": "잠시 후 뒤로 돌아가세요.",
+      "durationMs": 2180
+    }
+  ]
+}

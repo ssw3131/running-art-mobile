@@ -5,18 +5,18 @@ import RunSimulationScreen from '../../src/app/run-simulation';
 import { createRunningSimulation } from '../../src/modules/running/simulation';
 const mockRoute:[number,number][]=[[127,37],[127.005,37],[127.005,37.005],[127,37.005],[127,37]];
 const mockSnapshot={schemaVersion:1,engineVersion:'0.2',source:'osm',shape:'heart',origin:{lat:37,lng:127},targetKm:2,lengthKm:2,score:80,route:mockRoute,target:mockRoute};
-let mockContinuation:any,mockPanel:any,mockMode:string|undefined,mockVoice=true;
+let mockContinuation:any,mockPanel:any,mockMode:string|undefined,mockVoice=true,mockGender:string|undefined;
 const mockSave=jest.fn();const mockFinishVoice=jest.fn();
-const mockFeedback=jest.fn();
+const mockFeedback=jest.fn(),mockSelectVoice=jest.fn();
 jest.mock('expo-router',()=>({router:{push:jest.fn(),replace:jest.fn()},useLocalSearchParams:()=>({courseId:'a'.repeat(32),mode:mockMode}),useFocusEffect:(f:any)=>require('react').useEffect(f,[f])}));
 jest.mock('../../src/features/auth/use-auth',()=>({useAuth:()=>({account:{id:'owner'}})}));
 jest.mock('../../src/modules/auth/runtime',()=>({authentication:{getSnapshot:()=>({account:{id:'owner'}})}}));
-jest.mock('../../src/modules/storage/database',()=>({getStorage:async()=>({courses:{get:async()=>({id:'a'.repeat(32),name:'코스',snapshot:mockSnapshot})},account:{preferences:async()=>({guidance:{voice:mockVoice,background:true,mode:'map'}})},runs:{active:async()=>null,simulationContinuation:async()=>mockContinuation,newSimulationId:async()=>'c'.repeat(32),saveSimulation:(...args:any[])=>mockSave(...args)}})}));
-jest.mock('../../src/modules/guidance/native',()=>({guidanceNative:{prepareLive:jest.fn(),finishLive:()=>mockFinishVoice(),silenceLive:jest.fn(),liveStatus:()=>({voiceReady:true,voiceError:''}),feedbackLive:(...args:any[])=>mockFeedback(...args)}}));
+jest.mock('../../src/modules/storage/database',()=>({getStorage:async()=>({courses:{get:async()=>({id:'a'.repeat(32),name:'코스',snapshot:mockSnapshot})},account:{preferences:async()=>({guidance:{voice:mockVoice,voiceGender:mockGender,background:true,mode:'map'}})},runs:{active:async()=>null,simulationContinuation:async()=>mockContinuation,newSimulationId:async()=>'c'.repeat(32),saveSimulation:(...args:any[])=>mockSave(...args)}})}));
+jest.mock('../../src/modules/guidance/native',()=>({guidanceNative:{selectVoice:(...args:any[])=>mockSelectVoice(...args),prepareLive:jest.fn(),finishLive:()=>mockFinishVoice(),silenceLive:jest.fn(),liveStatus:()=>({voiceReady:true,voiceError:''}),feedbackLive:(...args:any[])=>mockFeedback(...args)}}));
 jest.mock('../../src/modules/guidance/activity',()=>({guidanceActivity:{active:()=>false,set:jest.fn()}}));
 jest.mock('../../src/modules/running/navigation',()=>({planApproach:jest.fn()}));
 jest.mock('../../src/features/running/LiveGuidancePanel',()=>({__esModule:true,default:(p:any)=>{mockPanel=p;return require('react').createElement(require('react-native').Text,{},'지도');}}));
-beforeEach(()=>{mockVoice=true;mockSave.mockReset();mockSave.mockResolvedValue({id:'c'.repeat(32),courseOutcome:'finished'});mockFinishVoice.mockClear();mockMode=undefined;AppState.currentState='active';jest.useFakeTimers();mockFeedback.mockClear();const player=createRunningSimulation(mockRoute);player.play(0);player.update(2000);player.pause(2000);mockContinuation={recordId:'b'.repeat(32),checkpoint:player.checkpoint(),trace:player.snapshot().trace,...player.recording()};});
+beforeEach(()=>{mockGender=undefined;mockSelectVoice.mockClear();mockVoice=true;mockSave.mockReset();mockSave.mockResolvedValue({id:'c'.repeat(32),courseOutcome:'finished'});mockFinishVoice.mockClear();mockMode=undefined;AppState.currentState='active';jest.useFakeTimers();mockFeedback.mockClear();const player=createRunningSimulation(mockRoute);player.play(0);player.update(2000);player.pause(2000);mockContinuation={recordId:'b'.repeat(32),checkpoint:player.checkpoint(),trace:player.snapshot().trace,...player.recording()};});
 afterEach(()=>jest.useRealTimers());
 test('real simulation screen loads committed continuation before play and inherits voice preferences through spoken turns',async()=>{
  await render(<RunSimulationScreen/>);await waitFor(()=>expect(mockPanel?.guide.options.voice).toBe(true));
@@ -62,4 +62,10 @@ test('screen couples recorded turn playback to the visible map at simulation 1x'
  expect(mockPanel.simulationState.instructionM).toBeGreaterThan(5);
  expect(mockPanel.simulationState.elapsedMs-elapsed).toBeLessThanOrEqual(3000);
  expect(mockPanel.simulationState.voicePaced).toBe(true);
+});
+
+test('simulation inherits male choice for guidance and the saved completion recording',async()=>{
+ mockGender='male';await completeSimulation();
+ expect(mockSelectVoice).toHaveBeenCalledWith('male');expect(mockSelectVoice.mock.calls.every(c=>c[0]==='male')).toBe(true);
+ expect(mockFeedback.mock.calls.filter(c=>c[1]==='코스를 완주했어요. 축하합니다!')).toHaveLength(1);
 });

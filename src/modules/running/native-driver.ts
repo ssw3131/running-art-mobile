@@ -67,10 +67,11 @@ export const trackingDriver: TrackingDriver = {
     if (result.kind !== 'located') throw new RunError('출발 위치를 확인하지 못했어요. GPS 상태를 확인하고 다시 시작해 주세요.');
     return result.position;
   },
-  feedback(events, voice) {
+  feedback(events, voice, voiceGender = 'female') {
     // Late batched events are persisted for de-duplication but never queued as
     // obsolete speech. Keep the latest instruction; preserve an off-route buzz.
     const latest = selectVoiceCue(events)??events.findLast(event=>event.vibrate);
+    if (latest) guidanceNative?.selectVoice?.(voiceGender);
     if (latest) guidanceNative?.feedbackLive(latest.id, voice ? latest.text : '', events.some(event => event.vibrate));
   },
   silence() { guidanceNative?.silenceLive(); },

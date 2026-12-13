@@ -19,6 +19,7 @@ class GuidanceFeedback(private val context: Context) {
   private var player: MediaPlayer? = null
   private var closed = false
   private var completing = false
+  @Volatile private var voiceGender = "female"
   private var focusRequest: AudioFocusRequest? = null
   @Volatile private var error = ""
   @Volatile private var spoken = 0
@@ -29,18 +30,25 @@ class GuidanceFeedback(private val context: Context) {
     if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) handler.post { stopPlayer() }
   }
 
-  private fun clip(text: String): Int? = when (text) {
-    "잠시 후 좌회전하세요." -> R.raw.runpen_voice_left
-    "잠시 후 우회전하세요." -> R.raw.runpen_voice_right
-    "잠시 후 뒤로 돌아가세요." -> R.raw.runpen_voice_uturn
-    "다음 안내까지 직진하세요." -> R.raw.runpen_voice_straight_short
-    "200미터 직진하세요." -> R.raw.runpen_voice_straight_200
-    "200미터 더 직진하세요." -> R.raw.runpen_voice_straight_more
-    "코스를 벗어났어요. 화면에서 돌아가는 경로를 확인해 주세요." -> R.raw.runpen_voice_off_route
-    "코스로 돌아왔어요. 남은 코스를 이어가세요." -> R.raw.runpen_voice_returned
-    "코스를 완주했어요. 축하합니다!" -> R.raw.runpen_voice_arrival
-    else -> null
+  private fun clip(text: String): Int? {
+    val pair = when (text) {
+      "잠시 후 좌회전하세요." -> R.raw.runpen_voice_left to R.raw.runpen_voice_male_left
+      "잠시 후 우회전하세요." -> R.raw.runpen_voice_right to R.raw.runpen_voice_male_right
+      "잠시 후 뒤로 돌아가세요." -> R.raw.runpen_voice_uturn to R.raw.runpen_voice_male_uturn
+      "다음 안내까지 직진하세요." -> R.raw.runpen_voice_straight_short to R.raw.runpen_voice_male_straight_short
+      "200미터 직진하세요." -> R.raw.runpen_voice_straight_200 to R.raw.runpen_voice_male_straight_200
+      "200미터 더 직진하세요." -> R.raw.runpen_voice_straight_more to R.raw.runpen_voice_male_straight_more
+      "코스를 벗어났어요. 화면에서 돌아가는 경로를 확인해 주세요." -> R.raw.runpen_voice_off_route to R.raw.runpen_voice_male_off_route
+      "코스로 돌아왔어요. 남은 코스를 이어가세요." -> R.raw.runpen_voice_returned to R.raw.runpen_voice_male_returned
+      "코스를 완주했어요. 축하합니다!" -> R.raw.runpen_voice_arrival to R.raw.runpen_voice_male_arrival
+      else -> return null
+    }
+    return if (voiceGender == "male") pair.second else pair.first
   }
+  fun selectVoice(value: String) { handler.post {
+    val next = if (value == "male") "male" else "female"
+    if (voiceGender != next) { stopPlayer(); voiceGender = next; error = "" }
+  } }
   @Suppress("DEPRECATION")
   private fun requestFocus(): Boolean {
     return if (Build.VERSION.SDK_INT >= 26) {
@@ -68,7 +76,7 @@ class GuidanceFeedback(private val context: Context) {
       next.setAudioAttributes(attributes)
       context.resources.openRawResourceFd(resource).use { source -> next.setDataSource(source.fileDescriptor, source.startOffset, source.length) }
       next.setOnPreparedListener {
-        if (!closed && player === it) { utterances++; error = ""; it.start(); Log.i(TAG, "recording_start id=$id") }
+        if (!closed && player === it) { utterances++; error = ""; it.start(); Log.i(TAG, "recording_start id=$id voice=$voiceGender") }
       }
       next.setOnCompletionListener { if (player === it) { spoken++; Log.i(TAG, "recording_done id=$id"); stopPlayer() } }
       next.setOnErrorListener { mp, _, _ -> if (player === mp) { error = "음성을 재생하지 못했어요. 화면 안내를 확인해 주세요."; stopPlayer() }; true }
@@ -90,6 +98,6 @@ class GuidanceFeedback(private val context: Context) {
   fun silence() { handler.post { stopPlayer(); (context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator).cancel() } }
   fun finish() { handler.post { if (!completing) stopPlayer() } }
   fun shutdown() { handler.post { closed = true; stopPlayer(); (context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator).cancel() } }
-  fun status(): Map<String, Any> = mapOf("voiceReady" to !closed, "voiceError" to error, "utterances" to utterances, "spoken" to spoken, "vibrations" to vibrations)
+  fun status(): Map<String, Any> = mapOf("voiceReady" to !closed, "voiceGender" to voiceGender, "voiceError" to error, "utterances" to utterances, "spoken" to spoken, "vibrations" to vibrations)
   companion object { const val TAG = "RunPenGpsGuidance" }
 }

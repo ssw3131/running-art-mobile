@@ -1,3 +1,4 @@
+import type { VoiceGender } from '../guidance/recorded-cues.ts';
 import { eligibleVoiceEvents } from '../guidance/voice-events.ts';
 import type { SqlExecutor, StorageDatabase } from '../storage/types.ts';
 import { serialDatabase } from '../storage/serial-database.ts';
@@ -184,7 +185,7 @@ export function createRunRepository(db: StorageDatabase, now = Date.now, scope: 
     append: (fixes: readonly Fix[]) => transaction(async tx => {
       const owner=scope();
       const run = await tx.getFirstAsync<Run>(`SELECT ${columns} FROM running_sessions WHERE status='running' AND owner_id=?`, owner);
-      if (!run) return { events: [] as GuidanceEvent[], paused: false, voice: false };
+      if (!run) return { events: [] as GuidanceEvent[], paused: false, voice: false, voiceGender: undefined as VoiceGender | undefined };
       const at = now();
       const saved = run.courseId ? readRunGuidance((await tx.getFirstAsync<GuidanceRow>(`SELECT ${guidanceColumns} FROM running_sessions WHERE id=?`, run.id))!) : null;
       const engine = saved ? createRunGuidance(saved.course.snapshot.route, saved.checkpoint) : null;
@@ -227,7 +228,7 @@ export function createRunRepository(db: StorageDatabase, now = Date.now, scope: 
         await tx.runAsync('UPDATE running_sessions SET guidance_json=? WHERE id=?', JSON.stringify(engine.checkpoint()), run.id);
         if (arrivedAt !== null) await tx.runAsync("UPDATE running_sessions SET status='paused',course_outcome='arrival-pending',break_pending=1,reason='완주를 감지해 일시정지했어요. 종료·저장하거나 계속 달릴 수 있어요.' WHERE id=?", run.id);
       }
-      return { events, paused: arrivedAt !== null, voice: saved?.options.voice ?? false };
+      return { events, paused: arrivedAt !== null, voice: saved?.options.voice ?? false, voiceGender: saved?.options.voiceGender };
     }),
     checkpoint: (id: string) => transaction(async tx => {
       const run = await read(tx, id, scope()), at = now();

@@ -5,6 +5,7 @@ export const guidanceNative = requireOptionalNativeModule<{
   nextTick(token: string): Promise<boolean>;
   status(): NativeStatus; publish(text: string, diagnostic: string): void;
   feedback(id: string, text: string, vibrate: boolean): void; silence(): void;
+  selectVoice?(gender: 'female'|'male'): void;
   prepareLive(): void; feedbackLive(id: string, text: string, vibrate: boolean): void;
   finishLive(): void; silenceLive(): void; liveStatus(): Omit<NativeStatus, 'running'>;
   shareKakaoImage(uri: string): Promise<void>;
