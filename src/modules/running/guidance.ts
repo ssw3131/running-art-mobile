@@ -5,7 +5,7 @@ import { assertClosed, courseProjection, createLoopGuidance, type LoopCheckpoint
 
 export type CourseOutcome = 'active' | 'arrival-pending' | 'finished' | 'stopped';
 export type RunCourse = { id: string; name: string; snapshot: CourseSnapshot };
-export type RunPreparation = { courseId: string; read(): { fix: Fix | null } };
+export type RunPreparation = { courseId: string; read(): { fix: Fix | null; mode?:GuidanceOptions['mode'] } };
 // Keep background for stored-option compatibility; live runs always track in the background.
 export type GuidanceOptions = { voice: boolean; background: boolean; mode: 'map' | 'focus'; touchLock?: boolean };
 export const defaultGuidanceOptions: GuidanceOptions = { voice: true, background: true, mode: 'map' };

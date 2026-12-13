@@ -87,7 +87,12 @@ export default function RunScreen() {
   async function startOrResume(prepared?: RunPreparation) {
     if(!await requestLocationUse('running')) return;
     Alert.alert('화면이 잠겨도 러닝 기록', 'GPS 경로를 이 기기에 저장합니다. 다음 위치 설정에서 정확한 위치와 항상 허용을 선택해 주세요. 러닝 중에는 지속 알림이 표시되며 일시정지·종료하면 위치 수집을 멈춥니다.', [
-      { text: '취소', style: 'cancel' }, { text: '계속', onPress: () => void act(() => run ? running.resume(run.id) : running.start(courseId, prepared, setPreparationMessage)) },
+      { text: '취소', style: 'cancel' }, { text: '계속', onPress: () => void act(async () => {
+        if(run)return running.resume(run.id);
+        const created=await running.start(courseId,prepared,setPreparationMessage);
+        const mode=prepared?.read().mode;
+        if(mode){const repo=(await getStorage()).runs,guide=await repo.guidance(created.id);if(guide)await repo.setGuidanceOptions(created.id,{...guide.options,mode});}
+      }) },
     ]);
   }
   function finish() {

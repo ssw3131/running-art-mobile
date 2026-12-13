@@ -20,7 +20,7 @@ import { runFinishDestination } from '@/modules/running/finish-destination';
 import { openServiceTab } from '@/features/service/open-service-tab';
 
 export default function RunSimulationScreen(){
-  const {courseId}=useLocalSearchParams<{courseId?:string}>(),auth=useAuth(),owner=auth.account?.id;
+  const {courseId,mode}=useLocalSearchParams<{courseId?:string;mode?:string}>(),auth=useAuth(),owner=auth.account?.id;
   const session=useRef<ReturnType<typeof createRunningSimulation>|null>(null),ticket=useRef(0),ownsActivity=useRef(false),focused=useRef(false),settingsToken=useRef('');
   const [settingsId,setSettingsId]=useState(''),[loadedKey,setLoadedKey]=useState('');
   const recordId=useRef(''),savingRef=useRef(false),finishedRef=useRef(false),finishRef=useRef<()=>void>(()=>{});
@@ -38,7 +38,7 @@ export default function RunSimulationScreen(){
       if(closed||authentication.getSnapshot().account?.id!==owner)return;
       const value=validateRunCourse({id:saved.id,name:saved.name,snapshot:saved.snapshot});
       const continuation=await db.runs.simulationContinuation(courseId??'');
-      const preferences=await db.account.preferences();const initialOptions={...preferences.guidance,background:false};
+      const preferences=await db.account.preferences();const initialOptions:GuidanceOptions={...preferences.guidance,background:false,...(mode==='map'||mode==='focus'?{mode}:{})};
       recordId.current=await db.runs.newSimulationId();savingRef.current=false;finishedRef.current=false;
       if(closed||authentication.getSnapshot().account?.id!==owner)return;
       guidanceActivity.set(true);ownsActivity.current=true;setLoadedKey(sessionKey);setCourse(value);session.current=createRunningSimulation(value.snapshot.route,continuation??undefined);setActive(session.current);const token=simulationSettings.create(owner??'',initialOptions);settingsToken.current=token;setSettingsId(token);setOptions(initialOptions);setState(continuation?session.current.snapshot():session.current.play(clock()));
@@ -46,7 +46,7 @@ export default function RunSimulationScreen(){
     const timer=setInterval(()=>{if(!closed&&focused.current&&AppState.currentState==='active'&&session.current?.snapshot().playing)setState(session.current.update(clock()));},100);
     const lifecycle=AppState.addEventListener('change',value=>{if(value!=='active'&&session.current)setState(session.current.pause(clock()));});
     return()=>{closed=true;simulationSettings.clear(settingsToken.current);ticket.current=current+1;clearInterval(timer);lifecycle.remove();session.current?.pause(clock());session.current=null;if(ownsActivity.current){guidanceActivity.set(false);ownsActivity.current=false;}};
-  },[courseId,owner,sessionKey]);
+  },[courseId,owner,sessionKey,mode]);
   const persist=useCallback(async()=>{
     if(savingRef.current||finishedRef.current||!session.current||!recordId.current||!courseId)return;
     savingRef.current=true;setSaving(true);setError('');
