@@ -55,11 +55,11 @@
   ],
   "visual": {
     "status": "changed",
-    "reason": "피그마542:3009·24:3951의 중앙32x112 버튼/원본30x48 화살표·투명도/20반경 확인. 실기기 확인 예정.",
+    "reason": "피그마542:3009·24:3951의 중앙32x112 버튼/원본30x48 화살표·투명도/20반경 적용. SM-A600N 기존 완주 다크 타일 및 준비 지도→심플→지도 왕복 실물 확인. 개인 화면은 Git제외 로컬 build에 보관.",
     "evidence": [
       "docs/history/executed-plans/2026-12-13-running-map-mode.md",
       "assets/running/mode-20261213/README.md"
     ]
   },
-  "native": "APK 및 SM-A600N 자료유지 설치 예정."
+  "native": "Handset49068585305 성공. 앱fdf5efa/219300755 SM-A600N 자료유지 설치 성공, UID·최초설치시각 유지. 실제 시작 없이 모드 왕복, 서비스 없음. GPS/모의 시작 전달은 자동검사만 수행."
 }
