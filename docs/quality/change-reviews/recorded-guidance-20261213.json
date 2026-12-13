@@ -22,7 +22,10 @@
     "src/app/run-simulation.tsx",
     "tests/straight-announcements.test.mjs",
     "tests/voice-events.test.mjs",
-    "tests/components/running-simulation-screen.test.tsx"
+    "tests/components/running-simulation-screen.test.tsx",
+    "scripts/qa/recorded-voice/VoiceRecordings.java",
+    "scripts/qa/recorded-voice/AndroidManifest.xml",
+    "tests/components/running-voice.test.tsx"
   ],
   "behavior": "changed",
   "decision": "사용자 녹음9종과200m 단위 안내",
@@ -46,6 +49,14 @@
     {
       "path": "tests/components/running-simulation-screen.test.tsx",
       "reason": "실제화면의완주저장성공/실패·음성끄기·정지"
+    },
+    {
+      "path": "scripts/qa/recorded-voice/VoiceRecordings.java",
+      "reason": "새 기록 없이 실제 네이티브9자산 재생완료·완주꼬리·중단"
+    },
+    {
+      "path": "tests/components/running-voice.test.tsx",
+      "reason": "GPS9종녹음 전달과음성Off/진동독립"
     }
   ],
   "visual": {
