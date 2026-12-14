@@ -216,3 +216,13 @@ test('a completed course starts a fresh challenge rather than copying a finished
  const at=before.checkpointAt-BASE+10000;f.time(at);const next=await f.runs.start(f.course.id,gps(at));
  assert.equal(next.activeMs,0);assert.equal(next.distanceM,0);assert.equal(next.pointCount,0);assert.equal((await f.runs.guidance(next.id)).state.progressM,0);assert.equal((await f.runs.get(run.id)).courseOutcome,'finished');
 });
+
+test('explicit fresh start skips all committed continuation without altering the previous run',async t=>{
+ const f=await fixture(t),first=await f.runs.start(f.course.id,gps(0)),source=createSimulator(route,'normal');
+ for(let i=0;i<45;i++){const sample=source.step();f.time(sample.timestamp);await f.runs.append([gps(sample.timestamp,sample.position)]);}
+ await f.runs.transition(first.id,'completed');const before=await f.runs.get(first.id),points=await f.runs.points(first.id);
+ assert.ok(before.pointCount>10);f.time(60000);
+ const fresh=await f.runs.start(f.course.id,gps(60000),true),guide=await f.runs.guidance(fresh.id);
+ assert.equal(guide.state.progressM,0);assert.equal(fresh.distanceM,0);assert.equal(fresh.activeMs,0);assert.equal(fresh.pointCount,0);
+ assert.deepEqual(await f.runs.get(first.id),before);assert.deepEqual(await f.runs.points(first.id),points);
+});

@@ -57,7 +57,7 @@ export function createRunController(repository: () => Promise<RunRepository>, dr
     cancelPreparation: () => { preparing?.abort(); },
     retryNavigation: () => queue(async()=>{navigating?.abort();navigating=null;nextNavigation=0;await scheduleNavigation(await repository(),true);}),
     recover: () => queue(async () => { const repo = await repository(); await recover(repo); }),
-    start: (courseId?: string, prepared?: RunPreparation, progress?: (message: string) => void) => queue(async () => {
+    start: (courseId?: string, prepared?: RunPreparation, progress?: (message: string) => void, restart = false) => queue(async () => {
       const cancel=new AbortController();preparing=cancel;
       const check=()=>{if(cancel.signal.aborted)throw new RunError('러닝 준비를 취소했어요.');};
       try {
@@ -81,7 +81,7 @@ export function createRunController(repository: () => Promise<RunRepository>, dr
       const fix = courseId ? await locate() : undefined;
       check();
       progress?.('GPS 기록을 시작하고 있어요.');
-      const run = await repo.start(courseId, fix);
+      const run = restart ? await repo.start(courseId, fix, true) : await repo.start(courseId, fix);
       try { await driver.start(); failure = null; }
       catch { await fail(repo, 'GPS 추적을 시작하지 못했어요. 위치 권한을 확인하고 재개해 주세요.'); throw new RunError(failure!); }
       return run;

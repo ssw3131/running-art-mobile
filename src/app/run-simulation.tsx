@@ -21,12 +21,12 @@ import { runFinishDestination } from '@/modules/running/finish-destination';
 import { openServiceTab } from '@/features/service/open-service-tab';
 
 export default function RunSimulationScreen(){
-  const {courseId,mode}=useLocalSearchParams<{courseId?:string;mode?:string}>(),auth=useAuth(),owner=auth.account?.id;
+  const {courseId,mode,restart}=useLocalSearchParams<{courseId?:string;mode?:string;restart?:string}>(),auth=useAuth(),owner=auth.account?.id;
   const session=useRef<ReturnType<typeof createRunningSimulation>|null>(null),ticket=useRef(0),ownsActivity=useRef(false),focused=useRef(false),settingsToken=useRef('');
   const [settingsId,setSettingsId]=useState(''),[loadedKey,setLoadedKey]=useState('');
   const recordId=useRef(''),savingRef=useRef(false),finishedRef=useRef(false),finishRef=useRef<()=>void>(()=>{});
   const [saving,setSaving]=useState(false),[voiceError,setVoiceError]=useState('');
-  const sessionKey=`${owner??''}/${courseId??''}`;
+  const sessionKey=`${owner??''}/${courseId??''}/${restart??''}`;
   const [active,setActive]=useState<ReturnType<typeof createRunningSimulation>|null>(null),[retry,setRetry]=useState(0),[planning,setPlanning]=useState(false);
   const [course,setCourse]=useState<RunCourse|null>(null),[state,setState]=useState<ReturnType<ReturnType<typeof createRunningSimulation>['snapshot']>|null>(null),[error,setError]=useState(''),[settings,setSettings]=useState(false),[options,setOptions]=useState<GuidanceOptions>({...defaultGuidanceOptions,voice:false,background:false});
   const clock=()=>performance.now();
@@ -38,7 +38,7 @@ export default function RunSimulationScreen(){
       const saved=await db.courses.get(courseId??'');
       if(closed||authentication.getSnapshot().account?.id!==owner)return;
       const value=validateRunCourse({id:saved.id,name:saved.name,snapshot:saved.snapshot});
-      const continuation=await db.runs.simulationContinuation(courseId??'');
+      const continuation=restart==='1'?null:await db.runs.simulationContinuation(courseId??'');
       const preferences=await db.account.preferences();const initialOptions:GuidanceOptions={...preferences.guidance,background:false,...(mode==='map'||mode==='focus'?{mode}:{})};
       recordId.current=await db.runs.newSimulationId();savingRef.current=false;finishedRef.current=false;
       if(closed||authentication.getSnapshot().account?.id!==owner)return;
@@ -47,7 +47,7 @@ export default function RunSimulationScreen(){
     const timer=setInterval(()=>{if(!closed&&focused.current&&AppState.currentState==='active'&&session.current?.snapshot().playing)setState(session.current.update(clock()));},100);
     const lifecycle=AppState.addEventListener('change',value=>{if(value!=='active'&&session.current)setState(session.current.pause(clock()));});
     return()=>{closed=true;simulationSettings.clear(settingsToken.current);ticket.current=current+1;clearInterval(timer);lifecycle.remove();session.current?.pause(clock());session.current=null;if(ownsActivity.current){guidanceActivity.set(false);ownsActivity.current=false;}};
-  },[courseId,owner,sessionKey,mode]);
+  },[courseId,owner,sessionKey,mode,restart]);
   const persist=useCallback(async()=>{
     if(savingRef.current||finishedRef.current||!session.current||!recordId.current||!courseId)return;
     savingRef.current=true;setSaving(true);setError('');

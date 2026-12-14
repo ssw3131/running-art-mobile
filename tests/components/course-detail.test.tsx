@@ -35,7 +35,7 @@ test('unsaved candidate name survives leaving detail and reopening without using
 test('saved course starts without saving again, unfinished active session returns to that run',async()=>{
  const view=await render(<CourseDetailScreen/>);
  await waitFor(()=>expect(screen.getByTestId('course-run')).toHaveTextContent('실시간 러닝 시작하기'));
- await fireEvent.press(screen.getByTestId('course-run'));await waitFor(()=>expect(mockNavigate).toHaveBeenCalledWith({pathname:'/run',params:{courseId:mockSaved}}));
+ await fireEvent.press(screen.getByTestId('course-run'));await waitFor(()=>expect(mockNavigate).toHaveBeenCalledWith({pathname:'/run',params:{courseId:mockSaved,restart:''}}));
  expect(mockSave).not.toHaveBeenCalled();await view.unmount();
  mockLast={id:'session',status:'paused',courseOutcome:'active'};mockActive={id:'session'};
  await render(<CourseDetailScreen/>);await waitFor(()=>expect(screen.getByTestId('course-run')).toHaveTextContent('이 코스 러닝 이어하기'));
@@ -44,7 +44,7 @@ test('saved course starts without saving again, unfinished active session return
 test('ended unfinished attempt continues through preparation; another active run cannot be replaced',async()=>{
  const alert=jest.spyOn(Alert,'alert');mockLast={id:'ended',status:'completed',courseOutcome:'stopped'};
  const view=await render(<CourseDetailScreen/>);await waitFor(()=>screen.getByTestId('course-run'));
- await fireEvent.press(screen.getByTestId('course-run'));await waitFor(()=>expect(mockNavigate).toHaveBeenCalledWith({pathname:'/run',params:{courseId:'a'.repeat(32)}}));
+ await fireEvent.press(screen.getByTestId('course-run'));await waitFor(()=>expect(mockNavigate).toHaveBeenCalledWith({pathname:'/run',params:{courseId:'a'.repeat(32),restart:''}}));
  expect(alert).not.toHaveBeenCalled();await view.unmount();mockActive={id:'other'};
  await render(<CourseDetailScreen/>);await waitFor(()=>screen.getByTestId('course-run'));await fireEvent.press(screen.getByTestId('course-run'));
  await waitFor(()=>expect(alert).toHaveBeenLastCalledWith('진행 중인 러닝이 있어요',expect.any(String),expect.any(Array)));expect(mockSave).not.toHaveBeenCalled();alert.mockRestore();
@@ -64,7 +64,7 @@ test('unsaved run saves once then navigates; a failed save never starts running'
  await render(<CourseDetailScreen/>);await waitFor(()=>screen.getByTestId('course-run'));
  await fireEvent.press(screen.getByTestId('course-run'));
  await waitFor(()=>screen.getByTestId('save-allowance-confirm'));await fireEvent.press(screen.getByTestId('save-allowance-confirm'));
- await waitFor(()=>expect(mockNavigate).toHaveBeenCalledWith({pathname:'/run',params:{courseId:'b'.repeat(32)}}));
+ await waitFor(()=>expect(mockNavigate).toHaveBeenCalledWith({pathname:'/run',params:{courseId:'b'.repeat(32),restart:''}}));
  expect(mockSave).toHaveBeenCalledTimes(1);
 });
 test('save failure keeps the draft and does not navigate to running',async()=>{
@@ -114,4 +114,20 @@ test('unfinished saved detail shows the latest owned run segments over its full 
  mockPoints.mockResolvedValue([{segment:0,longitude:127,latitude:37},{segment:0,longitude:127.001,latitude:37},{segment:1,longitude:127.002,latitude:37}]);
  await render(<CourseDetailScreen/>);await waitFor(()=>expect(screen.getByTestId('detail-map').props.recordedPaths).toEqual([[[127,37],[127.001,37]],[[127.002,37]]]));
  expect(mockPoints).toHaveBeenCalledWith(mockLast.id);expect(mockNavigate).not.toHaveBeenCalled();
+});
+
+test('unfinished detail offers a secondary restart without saving or replacing its old attempt',async()=>{
+ mockLast={id:'ended',status:'completed',courseOutcome:'stopped'};
+ await render(<CourseDetailScreen/>);await waitFor(()=>screen.getByTestId('course-restart'));
+ expect(screen.getByTestId('course-run')).toHaveTextContent('이 코스 러닝 이어하기');
+ await fireEvent.press(screen.getByTestId('course-restart'));
+ await waitFor(()=>expect(mockNavigate).toHaveBeenCalledWith({pathname:'/run',params:{courseId:mockSaved,restart:mockSaved}}));
+ expect(mockSave).not.toHaveBeenCalled();
+});
+test('restart never replaces an active attempt and is absent for completed courses',async()=>{
+ mockLast={id:'ended',status:'completed',courseOutcome:'stopped'};mockActive={id:'live'};
+ const alert=jest.spyOn(Alert,'alert');const view=await render(<CourseDetailScreen/>);await waitFor(()=>screen.getByTestId('course-restart'));
+ await fireEvent.press(screen.getByTestId('course-restart'));await waitFor(()=>expect(alert).toHaveBeenCalledWith('진행 중인 러닝이 있어요',expect.any(String),expect.any(Array)));expect(mockNavigate).not.toHaveBeenCalled();alert.mockRestore();await view.unmount();
+ mockLast={id:'finished',status:'completed',courseOutcome:'finished'};mockActive=null;
+ await render(<CourseDetailScreen/>);await waitFor(()=>screen.getByTestId('course-run'));expect(screen.queryByTestId('course-restart')).toBeNull();
 });
