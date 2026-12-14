@@ -54,5 +54,5 @@
       "docs/development/running-gps-policy.md"
     ]
   },
-  "native": "JS안내/MapLibre카메라변경. 타입/린트·Node134/UI49통과. Android서명APK빌드/실기기설치후속. 야외재검증미실행."
+  "native": "타입/린트·Node134/UI49·PR빠른CI49414256830 통과. Handset49414253341/a160137/219452411 SM-A600N 기존서명자료유지설치·설치APK전체SHA·5코스/12러닝/5232좌표전체해시보존·홈로그인/코스표시확인. 임시도구삭제·서비스없음. 실제야외/새GPS러닝/잠금미검증·에뮬레이터없음."
 }
