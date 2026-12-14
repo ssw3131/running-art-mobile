@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "src/features/guidance/GuidanceMap.tsx",
+    "src/features/running/LiveGuidancePanel.tsx",
+    "src/features/running/navigation-bearing.ts",
+    "src/modules/guidance/engine.ts",
+    "src/modules/guidance/loop-engine.ts",
+    "src/modules/running/guidance.ts",
+    "tests/components/guidance-trail.test.tsx",
+    "tests/components/navigation-bearing.test.tsx",
+    "tests/free-loop-guidance.test.mjs",
+    "tests/running-guidance.test.mjs",
+    "src/modules/guidance/tracking-tolerance.ts",
+    "tests/gps-running-tolerance.test.mjs"
+  ],
+  "behavior": "changed",
+  "decision": "2026-12-15 사용자 실제 인도/GPS 오판·완주실패·지도회전 수정 요청",
+  "before": "12m 밖에서 진행률 정지,25m/5초 이탈,끝10m/반경15m 동시요구·코스접선우선·지도제스처추적해제",
+  "after": "정확도별20~30m진행허용/35~42m이탈8초·끝20m와반경25~35m3초·실제이동기준선우선/짧은회전과중앙추적",
+  "invariants": [
+    "원본GPS/기존기록/권한/동의/음량 보존·DB/서버/API변경 없음",
+    "큰누락/역주행/교차/반복구간 순서 보호·부정확한GPS완주확정금지",
+    "main미병합·에뮬레이터/새개인러닝기록 없음"
+  ],
+  "tests": [
+    {
+      "path": "tests/gps-running-tolerance.test.mjs",
+      "reason": "18/25m측방·GPS불량/회복·실제이탈/짧은이탈·결승통과/미통과"
+    },
+    {
+      "path": "tests/free-loop-guidance.test.mjs",
+      "reason": "양방향/교차/반복구간/역주행/공백/복원순서 보존,새허용범위 기대정리"
+    },
+    {
+      "path": "tests/running-guidance.test.mjs",
+      "reason": "8초이탈·3초완주연속관찰과공백 초기화"
+    },
+    {
+      "path": "tests/components/navigation-bearing.test.tsx",
+      "reason": "실제이동우선·인접GPS흔들림/약한GPS방향보류"
+    },
+    {
+      "path": "tests/components/guidance-trail.test.tsx",
+      "reason": "중앙추적유지·북쪽경계짧은회전·약한GPS방향유지·주황경로갱신"
+    }
+  ],
+  "visual": {
+    "status": "changed",
+    "reason": "화면요소디자인은유지하고러닝지도회전/중앙추적동작변경. 준비/일반탐색유지",
+    "evidence": [
+      "tests/components/guidance-trail.test.tsx",
+      "tests/components/navigation-bearing.test.tsx",
+      "docs/development/running-gps-policy.md"
+    ]
+  },
+  "native": "JS안내/MapLibre카메라변경. 타입/린트·Node134/UI49통과. Android서명APK빌드/실기기설치후속. 야외재검증미실행."
+}

@@ -15,34 +15,34 @@ test('recorded segments keep their GPS gaps and render orange above the blue cou
  expect(course.props.paint['line-color']).toBe('#1F6BFF');expect(trail.props.paint['line-color']).toBe('#FC5602');expect(trail.props.paint['line-width']).toBeGreaterThan(course.props.paint['line-width']);expect(trail.props.afterId).toBe(course.props.id??'guidance-course-line');
  expect(screen.getByTestId('source-guidance-paths').props.data.features.filter((f:any)=>f.properties.role==='trace').map((f:any)=>f.geometry.coordinates)).toEqual(state.trace);
 });
-test('navigation follows GPS until a gesture, keeps updating the trail while exploring, and recenters on the latest fix',async()=>{
+test('navigation stays centered after gestures and keeps painting the latest trail',async()=>{
  const route=[[127,37],[127.01,37]],onRecenter=jest.fn();
  const view=await render(<GuidanceMap route={route} state={state} navigationMode heading={90} onRecenter={onRecenter}/>);
  const map=screen.getByTestId('guidance-map');
- expect(map.props.dragPan).toBe(true);expect(map.props.touchZoom).toBe(true);
+ expect(map.props.dragPan).toBe(false);expect(map.props.touchZoom).toBe(true);
  expect(map.props.touchRotate).toBe(false);expect(map.props.touchPitch).toBe(false);
  await fireEvent(map,'didFinishLoadingStyle');await fireEvent(map,'didFinishLoadingMap');
- expect(mockJump).toHaveBeenLastCalledWith({center:state.position,bearing:90,zoom:16.5});
+ expect(mockEase).toHaveBeenLastCalledWith({center:state.position,bearing:90,zoom:16.5,duration:300});
  await fireEvent(map,'regionWillChange',{nativeEvent:{userInteraction:false}});
  const moving={...state,position:[127.004,37],trace:[...state.trace,[[127.004,37]]]};
  await view.rerender(<GuidanceMap route={route} state={moving} navigationMode heading={120} onRecenter={onRecenter}/>);
- expect(mockJump).toHaveBeenLastCalledWith({center:moving.position,bearing:120,zoom:16.5});
+ expect(mockEase).toHaveBeenLastCalledWith({center:moving.position,bearing:120,zoom:16.5,duration:300});
  await fireEvent(map,'regionWillChange',{nativeEvent:{userInteraction:true}});
  mockJump.mockClear();mockEase.mockClear();
  const latest={...moving,position:[127.005,37],trace:[...state.trace,[[127.004,37],[127.005,37]]]};
  await view.rerender(<GuidanceMap route={route} state={latest} navigationMode heading={180} onRecenter={onRecenter}/>);
- expect(mockJump).not.toHaveBeenCalled();expect(mockEase).not.toHaveBeenCalled();
+ expect(mockJump).not.toHaveBeenCalled();expect(mockEase).toHaveBeenLastCalledWith(expect.objectContaining({center:latest.position,duration:300}));
  expect(screen.getByTestId('source-guidance-position').props.data.geometry.coordinates).toEqual(latest.position);
  expect(screen.getByTestId('source-guidance-paths').props.data.features.filter((f:any)=>f.properties.role==='trace').map((f:any)=>f.geometry.coordinates)).toEqual(latest.trace);
  await fireEvent.press(screen.getByTestId('guidance-recenter'));
- expect(mockJump).toHaveBeenLastCalledWith({center:latest.position,bearing:180,zoom:16.5});
+ expect(mockEase).toHaveBeenLastCalledWith({center:latest.position,bearing:180,zoom:16.5,duration:300});
  expect(onRecenter).toHaveBeenCalledTimes(1);
  await fireEvent(screen.getByTestId('guidance-map'),'regionWillChange',{nativeEvent:{userInteraction:false}});
  await view.rerender(<GuidanceMap route={route} state={{...latest,position:[127.006,37]}} navigationMode heading={210} onRecenter={onRecenter}/>);
- expect(mockJump).toHaveBeenLastCalledWith({center:[127.006,37],bearing:210,zoom:16.5});
+ expect(mockEase).toHaveBeenLastCalledWith({center:[127.006,37],bearing:210,zoom:16.5,duration:300});
 });
 
-test('touch locking prevents gestures without stopping navigation updates, and unlocking allows exploration',async()=>{
+test('touch locking prevents zoom without stopping navigation and unlocking retains central tracking',async()=>{
  const route=[[127,37],[127.01,37]];
  const view=await render(<GuidanceMap route={route} state={state} navigationMode gesturesEnabled={false} heading={90}/>);
  const map=screen.getByTestId('guidance-map');
@@ -51,13 +51,13 @@ test('touch locking prevents gestures without stopping navigation updates, and u
  await fireEvent(map,'regionWillChange',{nativeEvent:{userInteraction:true}});
  const latest={...state,position:[127.002,37]};
  await view.rerender(<GuidanceMap route={route} state={latest} navigationMode gesturesEnabled={false} heading={180}/>);
- expect(mockJump).toHaveBeenLastCalledWith({center:latest.position,bearing:180,zoom:16.5});
+ expect(mockEase).toHaveBeenLastCalledWith({center:latest.position,bearing:180,zoom:16.5,duration:300});
  await view.rerender(<GuidanceMap route={route} state={latest} navigationMode heading={180}/>);
- expect(screen.getByTestId('guidance-map').props.dragPan).toBe(true);
+ expect(screen.getByTestId('guidance-map').props.dragPan).toBe(false);
  await fireEvent(screen.getByTestId('guidance-map'),'regionWillChange',{nativeEvent:{userInteraction:true}});
  mockJump.mockClear();mockEase.mockClear();
  await view.rerender(<GuidanceMap route={route} state={{...latest,position:[127.003,37]}} navigationMode heading={210}/>);
- expect(mockJump).not.toHaveBeenCalled();expect(mockEase).not.toHaveBeenCalled();
+ expect(mockJump).not.toHaveBeenCalled();expect(mockEase).toHaveBeenLastCalledWith(expect.objectContaining({center:[127.003,37],duration:300}));
 });
 
 test('preparation maps retain rotation and animated recentering',async()=>{
@@ -123,4 +123,14 @@ test('production React Compiler also updates the map while the simulator is movi
  const moving=player.update(1000);
  await view.rerender(<CompiledMap route={route} state={moving}/>);
  expect(screen.getByTestId('source-guidance-paths').props.data.features.filter((f:any)=>f.properties.role==='trace')[0].geometry.type).toBe('LineString');
+});
+
+
+test('north crossing uses the short rotation and weak GPS holds the previous camera bearing',async()=>{
+ const route=[[127,37],[127.01,37]],view=await render(<GuidanceMap route={route} state={state} navigationMode heading={359}/>);
+ await fireEvent(screen.getByTestId('guidance-map'),'didFinishLoadingStyle');await fireEvent(screen.getByTestId('guidance-map'),'didFinishLoadingMap');
+ await view.rerender(<GuidanceMap route={route} state={{...state,position:[127.001,37]}} navigationMode heading={5}/>);
+ expect(mockEase).toHaveBeenLastCalledWith(expect.objectContaining({bearing:365,duration:300}));
+ await view.rerender(<GuidanceMap route={route} state={{...state,status:'weak'}} navigationMode/>);
+ expect(mockEase).toHaveBeenLastCalledWith(expect.objectContaining({bearing:365}));
 });

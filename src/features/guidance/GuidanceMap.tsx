@@ -7,7 +7,7 @@ import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 import { mapStyleUrl, themedMapStyle } from '@/modules/map/config';
 import { useThemeColors } from '@/theme/ThemeProvider';
 import { hideMapBuildings } from '@/modules/map/buildings';
-import type { Coordinate } from '@/modules/guidance/geometry';
+import { angle, type Coordinate } from '@/modules/guidance/geometry';
 import type { GuidanceState } from '@/modules/guidance/engine';
 import { RouteTrailLayers } from '@/modules/map/RouteTrailLayers';
 
@@ -19,12 +19,19 @@ export default function GuidanceMap({ route, state, positionLabel = '가상 위�
   const c = useThemeColors(), styleUrl = allowed && baseStyleUrl ? themedMapStyle(baseStyleUrl, c.background === '#121212') : null;
   const camera = useRef<CameraRef>(null);
   const map = useRef<MapRef>(null);
+  const lastBearing = useRef<number | undefined>(undefined);
   const buildingUpdate = useRef<Promise<boolean>>(Promise.resolve(true));
   const [follow, setFollow] = useState(true), [background, setOnline] = useState(!!baseStyleUrl), [ready, setReady] = useState(false);
   const online = background && !!styleUrl;
   useEffect(() => {
-    if (!ready || !follow) return;
-    if(navigationMode)camera.current?.jumpTo({center:state.position,...(heading===undefined?{}:{bearing:heading}),zoom:16.5});else camera.current?.easeTo({center:state.position,...(heading===undefined?{}:{bearing:heading}),zoom:16.5,duration:200});
+    if (!ready || (!follow&&!navigationMode)) return;
+    if(heading!==undefined&&Number.isFinite(heading)){
+      const previous=lastBearing.current;
+      // Keep angles continuous at north and suppress a tiny oscillation.
+      const delta=previous===undefined?0:angle(heading-previous);
+      lastBearing.current=previous===undefined?heading:Math.abs(delta)<3?previous:previous+delta;
+    }
+    camera.current?.easeTo({center:state.position,...(lastBearing.current===undefined?{}:{bearing:lastBearing.current}),zoom:16.5,duration:navigationMode?300:200});
   }, [follow, ready, state.position,heading,navigationMode]);
   useEffect(() => {
     if (ready || !online) return;
@@ -32,7 +39,7 @@ export default function GuidanceMap({ route, state, positionLabel = '가상 위�
     return () => clearTimeout(timeout);
   }, [ready, online]);
   return <View style={styles.fill}>
-    <Map ref={map} key={online ? 'online' : 'offline'} testID="guidance-map" style={styles.fill} mapStyle={online && styleUrl ? styleUrl : basicStyle} attribution logo={false} dragPan={gesturesEnabled} touchZoom={gesturesEnabled} touchRotate={gesturesEnabled&&!navigationMode} touchPitch={false}
+    <Map ref={map} key={online ? 'online' : 'offline'} testID="guidance-map" style={styles.fill} mapStyle={online && styleUrl ? styleUrl : basicStyle} attribution logo={false} dragPan={gesturesEnabled&&!navigationMode} touchZoom={gesturesEnabled} touchRotate={gesturesEnabled&&!navigationMode} touchPitch={false}
       compass={compassTop!==undefined} compassHiddenFacingNorth={false} compassPosition={compassTop===undefined?undefined:{top:compassTop,right:32}}
       onDidFinishLoadingStyle={() => {
         buildingUpdate.current = (online && styleUrl ? hideMapBuildings(map.current) : Promise.resolve())
@@ -41,7 +48,7 @@ export default function GuidanceMap({ route, state, positionLabel = '가상 위�
       onDidFinishLoadingMap={() => {
         void buildingUpdate.current.then(applied => { if (applied) setReady(true); });
       }} onDidFailLoadingMap={() => { setReady(false); setOnline(false); }}
-      onRegionWillChange={event => { if (gesturesEnabled&&event.nativeEvent.userInteraction) setFollow(false); }}>
+      onRegionWillChange={event => { if (!navigationMode&&gesturesEnabled&&event.nativeEvent.userInteraction) setFollow(false); }}>
       <Camera ref={camera} initialViewState={{ center: route[0], zoom: 16 }} />
       <RouteTrailLayers id="guidance" route={route} paths={state.trace}/>
       {state.returnPath.length >= 2 && <GeoJSONSource id="guidance-return" data={line(state.returnPath)}><Layer id="guidance-return-line" beforeId="guidance-course-outline" type="line" paint={{ 'line-color': '#9C4308', 'line-width': 5, 'line-dasharray': [2, 1] }} /></GeoJSONSource>}
@@ -54,7 +61,7 @@ export default function GuidanceMap({ route, state, positionLabel = '가상 위�
     <Pressable testID="guidance-recenter" accessibilityLabel={positionLabel} accessibilityRole="button" style={[styles.recenter,recenterAtBottom&&{top:undefined,bottom:recenterBottom,left:32,right:undefined}]} onPress={() => {
       setFollow(true);
       const view={center:state.position,...(heading===undefined?{}:{bearing:heading}),zoom:16.5};
-      if(navigationMode)camera.current?.jumpTo(view);else camera.current?.easeTo({...view,duration:200});
+      camera.current?.easeTo({...view,duration:navigationMode?300:200});
       onRecenter?.();
     }}><AssetImage source={require('../../../assets/running/locate.svg')} style={{width:16,height:16}} /></Pressable>
     <View style={styles.credits}>

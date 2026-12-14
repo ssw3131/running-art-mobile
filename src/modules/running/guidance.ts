@@ -1,3 +1,4 @@
+import { trackingTolerance } from '../guidance/tracking-tolerance.ts';
 import type { VoiceGender } from '../guidance/recorded-cues.ts';
 import { courseId, courseName, decodeSnapshot, encodeSnapshot, type CourseSnapshot } from '../courses/model.ts';
 import { createGuidance, GUIDANCE_LIMITS, type GuidanceCheckpoint, type GuidanceState } from '../guidance/engine.ts';
@@ -49,6 +50,6 @@ export function startReadiness(course: RunCourse, fix: Fix | null, now: number) 
   }
   try { assertClosed(course.snapshot.route); } catch (error) { return { ready: false, distanceM: null, message: (error as Error).message }; }
   const distanceM = courseProjection(course.snapshot.route, [fix.longitude, fix.latitude]).separation;
-  if (distanceM <= GUIDANCE_LIMITS.returnMeters) return { ready: true, distanceM, message: '코스 위에 있어요. 원하는 방향으로 출발해 주세요.' };
+  if (distanceM <= trackingTolerance(fix.accuracy!).match) return { ready: true, distanceM, message: '코스 위에 있어요. 원하는 방향으로 출발해 주세요.' };
   return { ready: true, distanceM, message: '코스에 합류하면 안내를 시작해요.' };
 }

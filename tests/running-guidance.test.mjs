@@ -181,14 +181,14 @@ test('a GPS gap cannot satisfy off-route or stationary arrival dwell time', () =
   const origin = [127, 37], end = offset(origin, 100, 0);
   const off = createGuidance([origin, end]);
   for (let i = 0; i <= 4; i++) off.ingest({ position: offset(origin, 0, i * 10), timestamp: i * 1000, accuracy: 5 });
-  for (let i = 10; i < 15; i++) {
+  for (let i = 10; i < 18; i++) {
     off.ingest({ position: offset(origin, 0, 40), timestamp: i * 1000, accuracy: 5 });
     assert.equal(off.checkpoint().off, false);
   }
-  assert.equal(off.ingest({ position: offset(origin, 0, 40), timestamp: 15000, accuracy: 5 }).events.at(-1).kind, 'off-route');
+  assert.equal(off.ingest({ position: offset(origin, 0, 40), timestamp: 18000, accuracy: 5 }).events.at(-1).kind, 'off-route');
   assert.deepEqual(off.snapshot().returnPath, [], 'the gap does not fabricate a continuous return path');
   const arrival = createGuidance([origin, end]);
-  for (let i = 0; i <= 11; i++) arrival.ingest({ position: offset(origin, Math.min(100, i * 10), 0), timestamp: i * 1000, accuracy: 5 });
+  for (let i = 0; i <= 9; i++) arrival.ingest({ position: offset(origin, Math.min(100, i * 10), 0), timestamp: i * 1000, accuracy: 5 });
   for (let i = 20; i < 23; i++) assert.notEqual(arrival.ingest({ position: end, timestamp: i * 1000, accuracy: 5 }).status, 'arrived');
   assert.equal(arrival.ingest({ position: end, timestamp: 23000, accuracy: 5 }).status, 'arrived');
 });
