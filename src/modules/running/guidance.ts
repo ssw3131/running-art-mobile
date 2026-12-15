@@ -3,8 +3,24 @@ import type { VoiceGender } from '../guidance/recorded-cues.ts';
 import { courseId, courseName, decodeSnapshot, encodeSnapshot, type CourseSnapshot } from '../courses/model.ts';
 import { createGuidance, GUIDANCE_LIMITS, type GuidanceCheckpoint, type GuidanceState } from '../guidance/engine.ts';
 import { RunError, type Fix } from './model.ts';
-import { assertClosed, courseProjection, createLoopGuidance, type LoopCheckpoint } from '../guidance/loop-engine.ts';
+import { assertClosed, courseProjection, createLoopGuidance, loopAt, type LoopCheckpoint } from '../guidance/loop-engine.ts';
 
+import { artPath } from '../guidance/course-art.ts';
+import { positionAt, prepareRoute, type Coordinate } from '../guidance/geometry.ts';
+
+export type RunArtwork = { position: Coordinate | null; paths: Coordinate[][] };
+export function runArtwork(route: readonly Coordinate[], checkpoint: RunGuidanceCheckpoint): RunArtwork | undefined {
+  if (checkpoint.version !== 2) return undefined;
+  if (checkpoint.origin === null || checkpoint.direction === null) {
+    return { position: checkpoint.phase === 'direction' ? courseProjection(route, checkpoint.current).position : null, paths: [] };
+  }
+  const lap = loopAt(prepareRoute(route), checkpoint.origin, checkpoint.direction);
+  const spans = checkpoint.artSpans ?? (checkpoint.progress > 0 ? [[0, checkpoint.progress] as const] : []);
+  return {
+    position: positionAt(lap, checkpoint.cursor),
+    paths: spans.map(([start, end]) => artPath(lap, [start, end])),
+  };
+}
 export type CourseOutcome = 'active' | 'arrival-pending' | 'finished' | 'stopped';
 export type RunCourse = { id: string; name: string; snapshot: CourseSnapshot };
 export type RunPreparation = { courseId: string; read(): { fix: Fix | null; mode?:GuidanceOptions['mode'] } };

@@ -4,10 +4,10 @@ import { useAuth } from '@/features/auth/use-auth';
 import { getStorage } from '@/modules/storage/database';
 import { authentication } from '@/modules/auth/runtime';
 import { RunError, runErrorMessage, type Run, type RunPoint } from '@/modules/running/model';
-import type { RunCourse } from '@/modules/running/guidance';
+import { runArtwork, type RunArtwork, type RunCourse } from '@/modules/running/guidance';
 import type { Achievements } from '@/modules/achievements/model';
 
-export type RunResult = { run: Run; points: RunPoint[]; course: RunCourse | null; achievements: Achievements; shapeCompletion: number; weightKg?: number };
+export type RunResult = { run: Run; points: RunPoint[]; course: RunCourse | null; achievements: Achievements; shapeCompletion: number; weightKg?: number; artwork?: RunArtwork };
 type Store = Awaited<ReturnType<typeof getStorage>>;
 type Loader<T> = (store: Store, run: Run, check: () => void) => Promise<T>;
 
@@ -18,7 +18,8 @@ const loadDetails: Loader<RunResult> = async (store, run, check) => {
   const preferences = await store.account.preferences(); check();
   const shapeCompletion = gallery.records.filter(row => row.courseOutcome === 'finished' && row.shape === guide?.course.snapshot.shape &&
     (row.startedAt < run.startedAt || (row.startedAt === run.startedAt && row.id.localeCompare(run.id) <= 0))).length;
-  return { run, points, course: guide?.course ?? null, achievements: gallery.summary, shapeCompletion, weightKg: preferences.weightKg };
+  const artwork = guide?.checkpoint && runArtwork(guide.course.snapshot.route, guide.checkpoint);
+  return { run, points, artwork, course: guide?.course ?? null, achievements: gallery.summary, shapeCompletion, weightKg: preferences.weightKg };
 };
 const loadSummary: Loader<Run> = async (_store, run) => run;
 export function useRunResult(id: string) { return useCompletedRun(id, loadDetails); }

@@ -59,3 +59,43 @@ test('a brief sideways excursion followed by recovery never creates an off-route
  for(let d=35;d>=0;d-=5)s.fix(offset(positionAt(route,90),0,-d));
  assert.equal(s.get().snapshot().phase,'lap');assert.ok(!s.get().checkpoint().emitted.some(id=>id.startsWith('off-')));
 });
+
+test('a parallel sidewalk bias and a short GPS gap still produce a completed ordered lap',()=>{
+ const s=runner();
+ for(let i=0;i<5;i++)s.fix(origin);
+ for(let m=3;m<route.totalMeters;m+=3){
+   if(m>=600&&m<618)continue;
+   const shift=m>=480&&m<=720?Math.min(26,(m-480)*0.9,(720-m)*0.9):0;
+   s.fix(offset(positionAt(route,m),-shift,0),5,m===618?7000:1000);
+ }
+ for(let i=0;i<6;i++)s.fix(origin);
+ const checkpoint=s.get().checkpoint();
+ assert.equal(checkpoint.finished,true);
+ assert.ok(checkpoint.artSpans.length>1,'missing GPS interval stays separated in the artwork');
+ assert.equal(s.get().snapshot().remainingM,0);
+});
+
+test('return advances from a nearby forward occurrence rather than enforcing an exact retrace',()=>{
+ const s=runner();for(let i=0;i<5;i++)s.fix(origin);
+ for(let m=3;m<=90;m+=3)s.fix(positionAt(route,m));
+ const recorded=s.get().checkpoint().cursor;
+ s.fix(offset(positionAt(route,120),0,-8),5,9000);
+ assert.equal(s.get().checkpoint().phase,'return');
+ for(let m=123;m<=138;m+=3)s.fix(offset(positionAt(route,m),0,-8));
+ assert.equal(s.get().checkpoint().phase,'lap');
+ assert.ok(s.get().checkpoint().cursor>recorded+20);
+ assert.ok(s.get().checkpoint().artSpans[1][0]>recorded+20);
+ for(let m=141;m<route.totalMeters;m+=3)s.fix(positionAt(route,m));
+ for(let i=0;i<6;i++)s.fix(origin);
+ assert.equal(s.get().checkpoint().finished,true);
+});
+
+test('returning at the start after skipping a major stretch does not award a lap',()=>{
+ const s=runner();for(let i=0;i<5;i++)s.fix(origin);
+ for(let m=3;m<=240;m+=3)s.fix(positionAt(route,m));
+ s.fix(positionAt(route,615),5,80000);
+ for(let m=618;m<route.totalMeters;m+=3)s.fix(positionAt(route,m));
+ for(let i=0;i<6;i++)s.fix(origin);
+ assert.equal(s.get().checkpoint().finished,false);
+ assert.ok(s.get().snapshot().remainingM>500);
+});

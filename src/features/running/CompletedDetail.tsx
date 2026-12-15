@@ -70,7 +70,7 @@ export default function CompletedDetail({id}:{id:string}){
      </View>
      <View style={{flexDirection:'row',gap:10,paddingHorizontal:10,alignItems:'center'}}><View style={{flex:1}}><RegionText lat={data.course.snapshot.origin.lat} lng={data.course.snapshot.origin.lng} style={{fontSize:16,lineHeight:22}}/></View><AppText family="roboto" weight="medium" style={{fontSize:16,lineHeight:22}}>{recordDate(data.run.startedAt)}</AppText></View>
     </View>
-    <View style={{marginTop:41}}><RunPath points={data.points} course={data.course.snapshot} background/></View>
+    <View style={{marginTop:41}}><RunPath points={data.points} course={data.course.snapshot} artwork={data.artwork} background/></View>
     <View style={{paddingHorizontal:32,paddingTop:34,gap:17}}>
      <InformationRow icon="flag" label="코스명"><View style={{flexDirection:'row',gap:16,alignItems:'center'}}><AppText weight="bold" style={{fontSize:18,flexShrink:1}}>{data.course.name}</AppText><Pressable testID="completed-edit-name" accessibilityRole="button" accessibilityLabel="기록의 코스 이름 수정" hitSlop={16} onPress={()=>{setName(data.course!.name);setEditing(true);}}><DetailIcon name="edit"/></Pressable></View></InformationRow>
      <InformationRow icon="pin" label="출발지"><AppText weight="bold" style={{fontSize:16}}>{address.label}</AppText></InformationRow>
