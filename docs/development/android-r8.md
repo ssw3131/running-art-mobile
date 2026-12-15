@@ -5,7 +5,7 @@
 ## Windows 준비
 
 - PR 병합과 필수 검사 성공 후 Android SDK·JDK 17·Node 24.21·Python 3을 사용할 수 있는 깨끗한 PC 빌드 폴더에서 실행한다. 기존 작업 중인 폴더나 서명키를 삭제하지 않는다.
-- [내부 테스트 구매 절차](play-test-purchase.md)의 격리 서버 공개 설정과 테스트 계정을 준비한다. 운영용 play-bundle.sh는 실판매 빌드를 선택하므로 이 테스트에 사용하지 않는다.
+- [내부 테스트 구매 절차](play-test-purchase.md)의 격리 서버 공개 설정과 테스트 계정을 준비한다. 지도·코스 검증에 사용할 EXPO_PUBLIC_MAPTILER_API_KEY와 EXPO_PUBLIC_ROAD_BASE_URL도 설정한다. 별도 테스트 기기에서 같은 격리 환경의 기존 설치본을 사용한다. 운영용 play-bundle.sh는 실판매 빌드를 선택하므로 이 테스트에 사용하지 않는다.
 - 기존 Play 업로드 키의 절대 경로와 별칭, 비밀번호는 PC의 안전한 세션에만 설정한다. RUNPEN_VERSION_CODE는 Play 전체 트랙의 최대 코드보다 큰 미사용 정수로 정한다. 비밀값을 Git이나 채팅으로 전송하지 않는다.
 
 ```powershell
