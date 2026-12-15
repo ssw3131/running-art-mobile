@@ -100,21 +100,37 @@ function patchSource(source) {
   return source;
 }
 
-// SDK 57 reflects over inherited fields in LocationTaskOptions. R8 builds
-// failed converting the startLocationUpdatesAsync argument. Let Expo's Pika
-// plugin generate setters for all eight fields, including the four base fields.
-const argumentsRelative = 'android/src/main/java/expo/modules/location/records/LocationArguments.kt';
-const argumentsOriginal = '40000da851f346584f67e4bceaf02e18b25c4d801b5cd323dc4fe3507c3e4d1c';
-const argumentsPatched = 'aaa88cd8c9deeabb1b36cbccaf0e15b39f0c3cdd28e085ca24a0bd89bec193c2';
+// R8 builds crashed in Expo's reflective conversion of LocationTaskOptions.
+// Read the bridge map directly, then use the original typed options, permission
+// checks and task registration. JS numbers must match the consumer's JVM types.
+const argumentsRelative = 'android/src/main/java/expo/modules/location/LocationModule.kt';
+const argumentsOriginal = '74404105155747a6eeedee253f4f42d252d2160598870de84e8a259043737846';
+const argumentsPatched = 'b5e508de73bac4bf9ba6534d69463ab05dd47131bcfb86137b1bb142036b1b73';
+const taskOptions = `AsyncFunction("startLocationUpdatesAsync") { taskName: String, input: expo.modules.core.arguments.ReadableArguments ->
+      val options = LocationTaskOptions(
+        deferredUpdatesDistance = (input.get("deferredUpdatesDistance") as Number?)?.toFloat() ?: 0f,
+        deferredUpdatesInterval = (input.get("deferredUpdatesInterval") as Number?)?.toFloat() ?: 0f,
+        deferredUpdatesTimeout = (input.get("deferredUpdatesTimeout") as Number?)?.toFloat(),
+        foregroundService = input.getArguments("foregroundService")?.let { service ->
+          expo.modules.location.records.LocationTaskServiceOptions(
+            notificationTitle = service.getString("notificationTitle"),
+            notificationBody = service.getString("notificationBody"),
+            notificationColor = service.getString("notificationColor"),
+            killServiceOnDestroy = service.get("killServiceOnDestroy") as Boolean?
+          )
+        }
+      ).apply {
+        accuracy = input.getInt("accuracy", ACCURACY_BALANCED)
+        distanceInterval = (input.get("distanceInterval") as Number?)?.toInt()
+        mayShowUserSettingsDialog = input.getBoolean("mayShowUserSettingsDialog", true)
+        timeInterval = (input.get("timeInterval") as Number?)?.toLong()
+      }`;
 
 function patchArguments(source) {
   source = source.replace(/\r\n/g, '\n');
   if (hash(source) === argumentsPatched) return source;
   if (hash(source) !== argumentsOriginal) throw new Error('expo-location arguments source changed');
-  const base = source.split('internal open class LocationOptions(\n')[1].split('\n) : Record, Serializable')[0];
-  const result = source
-    .replace('internal class LocationTaskOptions(\n', '@OptimizedRecord\ninternal class LocationTaskOptions(\n' + base + ',\n')
-    .replace(') : LocationOptions() {', ') : Record, Serializable {');
+  const result = source.replace('AsyncFunction("startLocationUpdatesAsync") { taskName: String, options: LocationTaskOptions ->', taskOptions);
   if (hash(result) !== argumentsPatched) throw new Error('Unexpected location arguments patch output');
   return result;
 }

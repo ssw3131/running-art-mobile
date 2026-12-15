@@ -8,5 +8,5 @@
   "invariants": ["앱 ID, 서명 방식, 구매 환경 분리, 저장 자료와 디버그 동작을 보존한다."],
   "tests": [{"path":"tests/location-lifecycle-patch.test.mjs","reason":"GPS 옵션의 8개 필드, 서비스 설정, 재적용과 버전 불일치를 검사한다."}, {"path":"scripts/qa/test_r8.py","reason":"매핑 누락, 빈 파일, 클래스 이름 미변경 및 다른 빌드의 매핑 혼입을 구분한다."}],
   "visual": {"status":"unchanged","reason":"빌드 설정만 변경하고 기존 Android 화면 회귀 검사를 유지한다."},
-  "native": "Android 36 GPS 재개 중 LocationTaskOptions 변환 실패를 재현해 상속한 필드를 포함하는 Expo 최적화 레코드를 생성한다. Android 29·36 릴리스 앱 회귀와 PC 내부 테스트 트랙에서 실제 업데이트 및 테스트 구매 확인이 필요하다."
+  "native": "Android 36 GPS 재개 중 LocationTaskOptions 변환 실패를 재현해 Expo ReadableArguments에서 GPS 설정과 알림 필드를 직접 읽어 기존 옵션 객체를 구성한다. Android 29·36 릴리스 앱 회귀와 PC 내부 테스트 트랙에서 실제 업데이트 및 테스트 구매 확인이 필요하다."
 }
