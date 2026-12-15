@@ -27,3 +27,16 @@ test('prebuilt AAR configuration cannot silently omit the native fix', () => {
     rmdirSync(root);
   }
 });
+
+test('R8-safe task options expose all inherited and service fields to Expo code generation', () => {
+  const installed = readFileSync(new URL('../node_modules/expo-location/' + patch.argumentsRelative, import.meta.url), 'utf8');
+  const options = patch.patchArguments(installed.replace(/\n/g, '\r\n'));
+  assert.equal(options, installed);
+  assert.throws(() => patch.patchArguments(options + '// drift'), /source changed/);
+  const fields = options.split('@OptimizedRecord\ninternal class LocationTaskOptions(\n')[1].split('\n) : Record, Serializable {')[0];
+  assert.deepEqual([...fields.matchAll(/@Field var (\w+):/g)].map(match => match[1]), [
+    'accuracy', 'distanceInterval', 'mayShowUserSettingsDialog', 'timeInterval',
+    'deferredUpdatesDistance', 'deferredUpdatesInterval', 'deferredUpdatesTimeout', 'foregroundService',
+  ]);
+  assert.match(options, /this\["foregroundService"\] = it.toMutableMap\(\)/);
+});

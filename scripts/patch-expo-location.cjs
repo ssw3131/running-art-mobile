@@ -100,6 +100,25 @@ function patchSource(source) {
   return source;
 }
 
+// SDK 57 reflects over inherited fields in LocationTaskOptions. R8 builds
+// failed converting the startLocationUpdatesAsync argument. Let Expo's Pika
+// plugin generate setters for all eight fields, including the four base fields.
+const argumentsRelative = 'android/src/main/java/expo/modules/location/records/LocationArguments.kt';
+const argumentsOriginal = '40000da851f346584f67e4bceaf02e18b25c4d801b5cd323dc4fe3507c3e4d1c';
+const argumentsPatched = 'aaa88cd8c9deeabb1b36cbccaf0e15b39f0c3cdd28e085ca24a0bd89bec193c2';
+
+function patchArguments(source) {
+  source = source.replace(/\r\n/g, '\n');
+  if (hash(source) === argumentsPatched) return source;
+  if (hash(source) !== argumentsOriginal) throw new Error('expo-location arguments source changed');
+  const base = source.split('internal open class LocationOptions(\n')[1].split('\n) : Record, Serializable')[0];
+  const result = source
+    .replace('internal class LocationTaskOptions(\n', '@OptimizedRecord\ninternal class LocationTaskOptions(\n' + base + ',\n')
+    .replace(') : LocationOptions() {', ') : Record, Serializable {');
+  if (hash(result) !== argumentsPatched) throw new Error('Unexpected location arguments patch output');
+  return result;
+}
+
 function apply(root = path.resolve(__dirname, '..')) {
   const project = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   if (!project.expo?.autolinking?.android?.buildFromSource?.includes('expo-location')) {
@@ -111,9 +130,13 @@ function apply(root = path.resolve(__dirname, '..')) {
   const file = path.join(packageRoot, relative);
   const source = fs.readFileSync(file, 'utf8');
   const result = patchSource(source);
+  const optionsFile = path.join(packageRoot, argumentsRelative);
+  const options = fs.readFileSync(optionsFile, 'utf8');
+  const patchedOptions = patchArguments(options);
+  if (options !== patchedOptions) fs.writeFileSync(optionsFile, patchedOptions);
   if (source !== result) fs.writeFileSync(file, result);
   return hash(result);
 }
 
-module.exports = { patchSource, apply, relative, originalHash, patchedHash };
+module.exports = { patchArguments, argumentsRelative, patchSource, apply, relative, originalHash, patchedHash };
 if (require.main === module) console.log('expo-location lifecycle patch:', apply());
