@@ -71,7 +71,7 @@ def android_29_receiver(tree):
     """Ignore the changing suggestions above Android 10's alphabetical app list."""
     header_bottom = None
     for node in tree.iter('node'):
-        if node.get('package') != 'android' or node.get('enabled') != 'true':
+        if node.get('package') != 'android':
             continue
         bounds = re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.get('bounds', ''))
         if not bounds:
@@ -79,9 +79,10 @@ def android_29_receiver(tree):
         left, top, right, bottom = map(int, bounds.groups())
         if left >= right or top >= bottom:
             continue
+        # This section label can be disabled while the apps below it are active.
         if node.get('text') == 'Apps list':
             header_bottom = bottom
-        elif (header_bottom is not None and top >= header_bottom and
+        elif (header_bottom is not None and top >= header_bottom and node.get('enabled') == 'true' and
               node.get('resource-id') == 'android:id/text1' and node.get('text') == 'GPX QA Receiver'):
             return ((left + right) // 2, (top + bottom) // 2)
     return None

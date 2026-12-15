@@ -5,13 +5,13 @@ from xml.etree.ElementTree import fromstring
 from card_attachment import android_29_receiver, select_receiver
 
 
-def chooser(header='[0,0][0,0]', receiver=None, package='android'):
+def chooser(header='[0,0][0,0]', receiver=None, package='android', enabled='true', header_enabled='true'):
     tree = fromstring(f"""<hierarchy>
         <node package="android" resource-id="android:id/resolver_list" enabled="true">
           <node package="android" resource-id="android:id/text1" enabled="true"
                 text="GPX QA Receiver" bounds="[842,2088][1048,2139]"/>
-          <node package="android" enabled="true" text="Apps list" bounds="{header}"/>
-          <node package="{package}" resource-id="android:id/text1" enabled="true"
+          <node package="android" enabled="{header_enabled}" text="Apps list" bounds="{header}"/>
+          <node package="{package}" resource-id="android:id/text1" enabled="{enabled}"
                 text="GPX QA Receiver" bounds="{receiver}"/>
         </node>
     </hierarchy>""")
@@ -27,6 +27,11 @@ def harness(sdk=b'29\n'):
 
 
 class ShareChooserTest(unittest.TestCase):
+    def test_only_receiver_needs_to_be_enabled(self):
+        header, target = '[0,1325][1080,1418]', '[842,1609][1048,1660]'
+        self.assertEqual(android_29_receiver(chooser(header, target, header_enabled='false')), (945, 1634))
+        self.assertIsNone(android_29_receiver(chooser(header, target, enabled='false')))
+
     def test_ignore_suggestions_even_when_the_same_label_is_visible(self):
         self.assertIsNone(android_29_receiver(chooser()))
         header = '[0,1325][1080,1418]'
