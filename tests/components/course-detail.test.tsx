@@ -131,3 +131,8 @@ test('restart never replaces an active attempt and is absent for completed cours
  mockLast={id:'finished',status:'completed',courseOutcome:'finished'};mockActive=null;
  await render(<CourseDetailScreen/>);await waitFor(()=>screen.getByTestId('course-run'));expect(screen.queryByTestId('course-restart')).toBeNull();
 });
+
+test('an unsaved historical course copy cannot silently save through the restart action',async()=>{
+ mockParams={id:'a'.repeat(32),runId:'run'};mockSaved=null;mockLast={id:'ended',status:'completed',courseOutcome:'stopped'};mockGet.mockRejectedValue(new CourseError('missing','없음'));
+ await render(<CourseDetailScreen/>);await waitFor(()=>screen.getByTestId('course-run'));expect(screen.queryByTestId('course-restart')).toBeNull();expect(mockSave).not.toHaveBeenCalled();
+});
