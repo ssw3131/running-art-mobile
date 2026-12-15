@@ -14,4 +14,4 @@ for(let y=region.top;y<region.bottom;y++)for(let x=region.left;x<region.right;x+
 }
 writeFileSync(report,JSON.stringify({source:file,region,colors:{course:'#1F6BFF',recorded:'#FC5602'},counts},null,2)+'\n');
 assert.ok(counts.course>20,'Planned blue course is missing from native live map');
-assert.ok(counts.recorded>20,'Accepted real GPS trace is missing from native live map');
+assert.ok(counts.recorded>20,'Confirmed course trace is missing from native live map');

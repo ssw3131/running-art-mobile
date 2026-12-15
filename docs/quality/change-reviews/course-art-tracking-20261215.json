@@ -1,6 +1,9 @@
 {
   "schemaVersion": 1,
   "paths": [
+    "scripts/qa/free-loop-fixture.mjs",
+    "scripts/qa/service_s234.py",
+    "scripts/qa/live-route-colors.mjs",
     "src/features/achievements/use-run-result.ts",
     "src/features/achievements/use-share-map.ts",
     "src/features/running/CompletedDetail.tsx",
@@ -39,5 +42,5 @@
       "tests/components/live-running.test.tsx"
     ]
   },
-  "native": "휴대폰용 Preview 빌드와 데이터 보존 설치 확인 대상이다. 실외 러닝은 별도 검증이다."
+  "native": "Android 36의 합류 전 GPS 기록·진행 0과 코스 100m 입력 뒤 원본 증가·확인 구간·지도 파랑 및 주황 픽셀을 검사한다. 실외 러닝은 별도 검증이다."
 }

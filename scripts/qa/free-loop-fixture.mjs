@@ -13,6 +13,7 @@ if(!result.result.candidates.length)throw new Error('No public OSM fixture loop'
 const snapshot=courseFromCalculation({...result,origin:input.origin,options:input.options,liveRoads:true},0);
 const prepared=prepareRoute(snapshot.route);
 const fixture={id:'f'.repeat(32),name:'QA 자유 출발 순환 코스',...encodeSnapshot(snapshot),
+  mapFixes:Array.from({length:25},(_,i)=>positionAt(prepared,4*(i+1))),
   forward:loopAt(prepared,prepared.totalMeters*.27,1).points,reverse:loopAt(prepared,prepared.totalMeters*.61,-1).points,
   join:positionAt(prepared,prepared.totalMeters*.27),metrics:result.metrics};
 fs.writeFileSync(`${folder}/fixture.json`,JSON.stringify(fixture));
