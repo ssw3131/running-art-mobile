@@ -54,5 +54,5 @@
       "tests/components/course-detail.test.tsx"
     ]
   },
-  "native": "JS/기존JSON호환·DB/서버변경없음. 타입/린트·Node33/UI25 통과. 기존PR131후속."
+  "native": "타입/린트·Node33/UI26·최종PR빠른CI49425583362통과. Handset49425583707/f71f6d2/219456430 SM-A600N자료유지설치. 실제버튼/준비진입·기존3테이블전체해시/설치APK SHA보존·임시도구삭제/서비스없음. 실제새러닝/에뮬레이터미실행."
 }
