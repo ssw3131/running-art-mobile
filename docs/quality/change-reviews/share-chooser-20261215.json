@@ -1,12 +1,15 @@
 {
   "schemaVersion": 1,
-  "paths": ["scripts/qa/card_attachment.py", "scripts/qa/test_card_attachment.py"],
+  "paths": ["scripts/qa/card_attachment.py", "scripts/qa/test_card_attachment.py", "scripts/qa/signup_membership.py", "scripts/qa/test_signup_readiness.py"],
   "behavior": "preserved",
   "decision": "Android 29 공유 테스트는 펼친 앱 목록에서 전용 수신 앱을 확인하고 선택한다.",
   "before": "추천 행의 이름이 일치하면 앱 목록이 바뀌는 도중에도 탭할 수 있었다.",
-  "after": "전체 목록 제목 아래의 수신 앱 위치를 두 번 연속 확인한다. 확인할 수 없으면 탭하지 않고 실패한다.",
+  "after": "빈 추천 칸이 사라진 뒤 전체 목록 제목 아래의 수신 앱 위치를 두 번 연속 확인한다. 지도 동의 검사에서는 계정 스크롤 영역이 준비돼야 탐색한다.",
   "invariants": ["합성 이미지로만 검증한다.", "전용 앱이 받은 PNG의 MIME, 바이트, 해시 및 크기를 대조한다."],
-  "tests": [{"path":"scripts/qa/test_card_attachment.py","reason":"접힌 추천 행, 중복 이름, 이동하는 수신 앱, 확인 실패와 API 36 기존 선택을 검증한다."}],
+  "tests": [
+    {"path":"scripts/qa/test_card_attachment.py","reason":"접힌 추천 행, 빈 추천 칸, 중복 이름, 이동하는 수신 앱, 확인 실패와 API 36 기존 선택을 검증한다."},
+    {"path":"scripts/qa/test_signup_readiness.py","reason":"계정 재시작 직후 로그인 로딩이 끝나기 전까지 스크롤하지 않음을 확인한다."}
+  ],
   "visual": {"status":"unchanged","reason":"에뮬레이터 검사 도구만 수정했다. 제품 화면과 비교 기준은 유지한다."},
   "native": "Android 29와 36에서 정사각형·스토리 PNG를 수신하고 검증한다."
 }

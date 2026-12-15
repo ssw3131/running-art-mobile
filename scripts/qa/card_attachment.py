@@ -79,6 +79,10 @@ def android_29_receiver(tree):
         left, top, right, bottom = map(int, bounds.groups())
         if left >= right or top >= bottom:
             continue
+        # The same app bounds can appear twice while direct-share slots still
+        # show placeholders. A tap during that transition can be dropped.
+        if header_bottom is None and node.get('resource-id') == 'android:id/text1' and not node.get('text', '').strip():
+            return None
         # This section label can be disabled while the apps below it are active.
         if node.get('text') == 'Apps list':
             header_bottom = bottom

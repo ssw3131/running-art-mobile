@@ -27,6 +27,18 @@ def harness(sdk=b'29\n'):
 
 
 class ShareChooserTest(unittest.TestCase):
+    def test_same_app_bounds_do_not_mean_the_chooser_has_finished_loading(self):
+        q = harness()
+        ready = chooser('[0,1325][1080,1418]', '[842,1609][1048,1660]', header_enabled='false')
+        loading = chooser('[0,1325][1080,1418]', '[842,1609][1048,1660]')
+        loading[0].insert(0, fromstring('<node package="android" resource-id="android:id/text1" '
+                                       'text="" enabled="true" bounds="[40,882][229,976]"/>'))
+        q.capture.side_effect = [chooser(), loading, loading, ready, ready]
+        select_receiver(q, 's5-square')
+        self.assertEqual(q.capture.call_count, 5)
+        self.assertEqual(q.shell.call_args, call('input', 'tap', '945', '1634'))
+        self.assertEqual(sum(c.args[:2] == ('input', 'tap') for c in q.shell.call_args_list), 1)
+
     def test_only_receiver_needs_to_be_enabled(self):
         header, target = '[0,1325][1080,1418]', '[842,1609][1048,1660]'
         self.assertEqual(android_29_receiver(chooser(header, target, header_enabled='false')), (945, 1634))

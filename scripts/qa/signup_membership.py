@@ -111,7 +111,8 @@ def verify_map_location_consent(q, launch):
         return sorted(grants)
 
     initial_permissions = os_location_permissions()
-    launch('account'); q.seek('map-transfer-settings'); q.tap('map-transfer-settings')
+    launch('account'); wait_control('account-main-scroll')
+    q.seek('map-transfer-settings'); q.tap('map-transfer-settings')
     disclosure = q.capture('map-transfer-retention')
     assert any('최대 3개월' in n.get('text', '') for n in disclosure.iter('node'))
     q.tap('map-transfer-grant')
@@ -120,6 +121,7 @@ def verify_map_location_consent(q, launch):
     q.seek('map-transfer-access-state'); wait_control('map-transfer-access-state', '온라인 지도 요청 차단 중')
     q.capture('map-location-declined')
     q.shell('am', 'force-stop', q.APP); launch('account')
+    wait_control('account-main-scroll')
     q.seek('map-current-location-consent'); q.tap('map-current-location-consent')
     wait_control('location-use-accept'); q.tap('location-use-accept')
     q.seek('map-transfer-access-state'); wait_control('map-transfer-access-state', '온라인 지도 요청 허용')
