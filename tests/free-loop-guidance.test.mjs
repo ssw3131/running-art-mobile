@@ -64,7 +64,7 @@ test('continuing preserves completed status and does not emit another arrival',(
 test('crossing and repeated-edge courses keep occurrence order',()=>{
   for(const coords of [[[0,0],[180,180],[0,180],[180,0],[0,0]],[[0,0],[0,220],[180,220],[180,100],[180,220],[0,220],[0,0]]]){
     const route=coords.map(coord),s=stream(route,40,1);
-    for(let m=3;m<s.lap.totalMeters;m+=3){s.at(m);assert.ok(s.engine().snapshot().progressM<=m+2);}
+    for(let m=3;m<s.lap.totalMeters;m+=3){s.at(m);assert.ok(s.engine().snapshot().progressM<=m+2||(s.engine().snapshot().status==='arrived'&&s.lap.totalMeters-m<=20));}
     for(let i=0;i<6;i++)s.at(s.lap.totalMeters);
     assert.equal(s.engine().snapshot().status,'arrived');
   }
@@ -220,7 +220,7 @@ for(const direction of [1,-1])test(`manual approach joins a course interior and 
 test('manual joining needs three continuous seconds near the course; bad accuracy and gaps reset the dwell',()=>{
  const engine=createLoopGuidance(square),join=positionAt(prepareRoute(square),83);let time=0;
  const fix=(y,accuracy=5,dt=1000)=>engine.ingest({position:offset(join,0,y),accuracy,timestamp:time+=dt});
- fix(-20);fix(-11);fix(-11);fix(-20);assert.equal(engine.snapshot().phase,'approach');
+ fix(-30);fix(-11);fix(-11);fix(-30);assert.equal(engine.snapshot().phase,'approach');
  fix(-11);fix(-11);fix(-11,50);fix(-11);fix(-11);assert.equal(engine.snapshot().phase,'approach');
  fix(-11,5,6000);fix(-11);fix(-11);assert.equal(engine.snapshot().phase,'approach');
  fix(-11);assert.equal(engine.snapshot().phase,'direction');assert.equal(engine.snapshot().progressM,0);

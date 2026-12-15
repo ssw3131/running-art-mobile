@@ -141,7 +141,7 @@ export function createRunRepository(db: StorageDatabase, now = Date.now, scope: 
       if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100 || !Number.isSafeInteger(offset) || offset < 0) throw new RunError('목록 범위가 올바르지 않아요.');
       return db.getAllAsync<Run>(`SELECT ${columns} FROM running_sessions WHERE owner_id=? ORDER BY started_at DESC,id DESC LIMIT ? OFFSET ?`, scope(), limit, offset);
     }),
-    start: (courseId?: string, initialFix?: Fix) => transaction(async tx => {
+    start: (courseId?: string, initialFix?: Fix, restart = false) => transaction(async tx => {
       await saveExpiredRuns(tx, now());
       if (await tx.getFirstAsync("SELECT id FROM running_sessions WHERE status!='completed'")) throw new RunError('진행 중인 러닝을 먼저 재개하거나 종료해 주세요.');
       const at = now();
@@ -162,7 +162,7 @@ export function createRunRepository(db: StorageDatabase, now = Date.now, scope: 
           WHERE owner_id=? AND id!=? AND (course_id=? OR course_snapshot_hash=?)
           AND (reason IS NULL OR reason NOT LIKE '[시뮬레이션]%')
           ORDER BY coalesce(ended_at,started_at) DESC,started_at DESC,id DESC LIMIT 1`,owner,row.id,courseId,course.snapshot_hash);
-        const continuation=previous?.status==='completed'&&previous.reason!==AUTO_SAVED_RUN_REASON&&previous.courseOutcome==='stopped'&&previous.course_snapshot_hash===course.snapshot_hash?previous:null;
+        const continuation=!restart&&previous?.status==='completed'&&previous.reason!==AUTO_SAVED_RUN_REASON&&previous.courseOutcome==='stopped'&&previous.course_snapshot_hash===course.snapshot_hash?previous:null;
         const priorPoints=continuation?await tx.getAllAsync<RunPoint>(`SELECT ${pointColumns} FROM running_points WHERE run_id=? ORDER BY sequence`,continuation.id):[];
         const engine = createRunGuidance(snapshot.route, continuation ? restoreRunCheckpoint({id:courseId,name:course.name,snapshot},continuation,priorPoints,continuation.guidance_json) : undefined);
         if(continuation){

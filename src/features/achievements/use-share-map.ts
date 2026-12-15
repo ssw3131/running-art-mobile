@@ -5,6 +5,7 @@ import { StaticMapImageManager } from '@maplibre/maplibre-react-native';
 import type { RunResult } from './use-run-result';
 import { mapStyleUrl } from '@/modules/map/config';
 import { COURSE_GUIDE_COLOR, RECORDED_TRAIL_COLOR } from '@/modules/running/route-colors';
+import { recordedPaths } from '@/modules/running/recorded-paths';
 
 /** A static image of this record, never an interactive map inside the export canvas. */
 export function useShareMap(data:RunResult|null,owner:string,enabled:boolean,portrait:boolean){
@@ -19,9 +20,8 @@ export function useShareMap(data:RunResult|null,owner:string,enabled:boolean,por
   void mapTransfer.run(controller.signal,async signal=>{
    const response=await fetch(styleUrl,{signal});if(!response.ok)throw new Error('Map unavailable');
    const base=await response.json();
-   const segments:number[][][]=[];let previousSegment:number|undefined;
-   for(const point of data.points){if(previousSegment!==point.segment){segments.push([]);previousSegment=point.segment;}segments[segments.length-1].push([point.longitude,point.latitude]);}
-   const stride=Math.max(1,Math.ceil(data.points.length/2000));
+   const segments = data.artwork?.paths ?? recordedPaths(data.points);
+   const stride = data.artwork ? 1 : Math.max(1, Math.ceil(data.points.length / 2000));
    const features=[...(data.course?[{type:'Feature',properties:{color:COURSE_GUIDE_COLOR},geometry:{type:'LineString',coordinates:data.course.snapshot.route}}]:[]),...segments.filter(s=>s.length>1).map(coordinates=>({type:'Feature',properties:{color:RECORDED_TRAIL_COLOR},geometry:{type:'LineString',coordinates:coordinates.filter((_,i)=>i===0||i===coordinates.length-1||i%stride===0)}}))];
    const points=features.flatMap(f=>f.geometry.coordinates);if(!points.length)throw new Error('No route');
    let west=180,east=-180,south=90,north=-90;for(const [x,y]of points){west=Math.min(west,x);east=Math.max(east,x);south=Math.min(south,y);north=Math.max(north,y);}

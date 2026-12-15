@@ -1,8 +1,9 @@
+import { trackingTolerance } from './tracking-tolerance.ts';
 import { readAnnouncement, rememberAnnouncement } from './current-instruction.ts';
 import { straightAnnouncements } from './straight-announcements.ts';
 import { angle, bearing, distance, positionAt, prepareRoute, project, turnsFor, type Coordinate } from './geometry.ts';
 
-export const GUIDANCE_LIMITS = { offMeters: 25, offMs: 5000, returnMeters: 12, returnMs: 3000, accuracy: 30, gapMs: 5000, finishRemaining: 10, finishRadius: 15, finishMs: 3000 } as const;
+export const GUIDANCE_LIMITS = { offMeters: 35, offMs: 8000, returnMeters: 20, returnMs: 3000, accuracy: 30, gapMs: 5000, finishRemaining: 20, finishRadius: 25, finishMs: 3000 } as const;
 export type GuidanceFix = { position: Coordinate; timestamp: number; accuracy: number };
 export type GuidanceEvent = { id: string; kind: 'straight' | 'turn' | 'off-route' | 'returned' | 'arrival'; text: string; timestamp: number; vibrate: boolean };
 export type GuidanceState = {
@@ -98,6 +99,7 @@ export function createGuidance(coordinates: readonly Coordinate[], saved?: Guida
     if (!Array.isArray(fix.position) || fix.position.length !== 2 || !fix.position.every(Number.isFinite) || Math.abs(fix.position[0]) > 180 || Math.abs(fix.position[1]) > 85 || !Number.isFinite(fix.accuracy) || fix.accuracy < 0 || fix.accuracy > GUIDANCE_LIMITS.accuracy) {
       weak = true; last = null; offSince = null; returnSince = null; finishSince = null; if (off || breadcrumbs.length) continuous = false; return snapshot();
     }
+    const tolerance = trackingTolerance(fix.accuracy);
     const previous = last;
     const gap = !previous || now - previous.timestamp > GUIDANCE_LIMITS.gapMs;
     if (gap) { offSince = null; returnSince = null; finishSince = null; }
@@ -118,23 +120,23 @@ export function createGuidance(coordinates: readonly Coordinate[], saved?: Guida
     if (arrivalSuppressedAt && distance(arrivalSuppressedAt, current) >= 5) arrivalSuppressedAt = null;
     if (rejoin) {
       separation = distance(current, positionAt(route, anchor));
-      if (separation <= GUIDANCE_LIMITS.returnMeters) {
+      if (separation <= tolerance.match) {
         rejoin = false; off = false; continuous = true; breadcrumbs = [positionAt(route, anchor)];
       } else {
         off = true; continuous = false;
         return snapshot();
       }
     }
-    const maxAdvance = gap ? Math.min(200, Math.max(20, previousAccepted ? (now - previousAccepted.timestamp) / 1000 * 6 : 20)) : Math.max(15, step * 1.5 + 6);
+    const maxAdvance = gap ? Math.min(200, Math.max(20, previousAccepted ? (now - previousAccepted.timestamp) / 1000 * 6 : 20)) : Math.max(15, step * 1.5 + 6 + 2 * tolerance.match);
     const matched = project(route, current, Math.max(0, progress - 15), progress + maxAdvance, progress + (gap ? 0 : step));
     separation = matched.separation;
     if (!off) {
-      if (separation <= GUIDANCE_LIMITS.returnMeters) {
+      if (separation <= tolerance.match) {
         progress = Math.max(progress, matched.meters); anchor = progress;
         breadcrumbs = [positionAt(route, progress)]; continuous = true; offSince = null;
       } else {
         if (continuous && (!breadcrumbs.length || distance(breadcrumbs.at(-1)!, current) >= 1)) breadcrumbs.push(current);
-        if (separation > GUIDANCE_LIMITS.offMeters) {
+        if (separation > tolerance.exit) {
           offSince ??= now;
           if (now - offSince >= GUIDANCE_LIMITS.offMs) { off = true; episode++; emit('off-route', `off-${episode}`, '코스를 벗어났어요. 화면에서 돌아가는 경로를 확인해 주세요.'); }
         } else offSince = null;
@@ -146,7 +148,7 @@ export function createGuidance(coordinates: readonly Coordinate[], saved?: Guida
         if (!breadcrumbs.length || distance(breadcrumbs.at(-1)!, current) >= 2) breadcrumbs.push(current);
       }
       const toAnchor = distance(current, positionAt(route, anchor));
-      if (toAnchor <= GUIDANCE_LIMITS.returnMeters) {
+      if (toAnchor <= tolerance.match) {
         returnSince ??= now;
         if (now - returnSince >= GUIDANCE_LIMITS.returnMs) {
           off = false; continuous = true; offSince = null; returnSince = null;
@@ -164,7 +166,7 @@ export function createGuidance(coordinates: readonly Coordinate[], saved?: Guida
         emit('turn', `${next.id}-30`, `잠시 후 ${next.label}.`);
       }
       const lastSegment = route.cumulative.findLastIndex((v, i) => i < route.points.length - 1 && route.cumulative[i + 1] > v);
-      const eligible = !arrivalSuppressedAt && progress >= route.cumulative[Math.max(0, lastSegment)] && progress >= route.totalMeters - GUIDANCE_LIMITS.finishRemaining && distance(current, route.points.at(-1)!) <= GUIDANCE_LIMITS.finishRadius;
+      const eligible = !arrivalSuppressedAt && progress >= route.cumulative[Math.max(0, lastSegment)] && progress >= route.totalMeters - GUIDANCE_LIMITS.finishRemaining && distance(current, route.points.at(-1)!) <= tolerance.finish;
       if (eligible) {
         finishSince ??= now;
         if (now - finishSince >= GUIDANCE_LIMITS.finishMs) { arrived = true; progress = route.totalMeters; emit('arrival', 'arrival', '코스를 완주했어요. 축하합니다!'); }

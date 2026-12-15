@@ -17,3 +17,21 @@ test('the Figma notice dismisses once, no persistent card covers the preparation
  expect(mockSetParams).toHaveBeenCalledWith({courseId:undefined});
  expect(mockSetParams.mock.invocationCallOrder[0]).toBeLessThan(mockPush.mock.invocationCallOrder[0]);
 });
+
+test('fresh-start preparation carries restart intent into simulation and clears the tab intent',async()=>{
+ const start=jest.fn();await render(<CourseRunPreparation id="a" restart busy={false} onStart={start}/>);
+ await waitFor(()=>expect(screen.getByTestId('run-simulation-open')).toBeEnabled());await fireEvent.press(screen.getByTestId('run-simulation-open'));
+ expect(mockPush).toHaveBeenCalledWith({pathname:'/run-simulation',params:{courseId:'a',restart:'1'}});expect(mockSetParams).toHaveBeenCalledWith({courseId:undefined,restart:undefined});expect(start).not.toHaveBeenCalled();
+});
+
+test('release preparation keeps the GPS start control and hides the simulation entry', async () => {
+ const dev = jest.replaceProperty(globalThis, '__DEV__', false);
+ try {
+  await render(<CourseRunPreparation id="a" busy={false} onStart={jest.fn()} />);
+  await fireEvent.press(screen.getByTestId('run-preparation-confirm'));
+  expect(screen.getByTestId('run-course-start')).toBeEnabled();
+  expect(screen.queryByTestId('run-simulation-open')).toBeNull();
+ } finally {
+  dev.restore();
+ }
+});

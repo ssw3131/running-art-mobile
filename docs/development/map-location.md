@@ -13,6 +13,7 @@
 
 ## 현재 동작
 
+- 러닝 안내 지도 하단의 ⓘ 버튼을 누르면 출처 링크와 배경 지도 전환이 표시됩니다. 유료 플랜을 사용하는 빌드에서만 `EXPO_PUBLIC_MAPTILER_PLAN=paid`를 설정해 지도 위 로고를 숨깁니다. 휴대폰용 GitHub 빌드는 `handset-build` 환경 변수에서 같은 설정을 읽습니다.
 - MapLibre React Native 11.4.0에서 MapTiler Streets v2 지도를 표시합니다. 초기 화면은 한국의 개요이며 사용자의 현재 위치로 간주하지 않습니다.
 - 2026-10-05 건물 숨김: 모바일 일반/저장 코스/안내 지도는 스타일 로딩마다 `maptiler_planet`의 `building` source-layer를 숨깁니다. 현재 공급 스타일의 `Building`(면·윤곽)과 `Building 3D`(입체)만 해당하며 도로·상점명·지명·경로·확대율은 유지합니다. 배경 OFF→ON/재진입에도 다시 적용하며 공유 웹은 변경하지 않습니다. 공급자 스타일 변경 시 대상 레이어를 다시 확인합니다. 타일 다운로드 제거 또는 속도 개선을 보장하는 설정은 아닙니다. [검증/적용 상태](../quality/map-buildings-20261005.md).
 - Android 테스트 구성은 공식 Expo plugin의 Vulkan 렌더러를 사용합니다. Pixel 7 에뮬레이터의 OpenGL에서 지명 글자가 누락되어 선택했으며 실제 휴대폰 호환성은 후속 검증 대상입니다.

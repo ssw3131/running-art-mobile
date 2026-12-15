@@ -124,9 +124,16 @@ export default function CourseDetailScreen() {
     if(next.action==='other-active'){Alert.alert('진행 중인 러닝이 있어요','먼저 현재 러닝을 재개하거나 종료해 주세요.',[{text:'취소',style:'cancel'},{text:'현재 러닝 보기',onPress:()=>openServiceTab('/run')}]);return;}
     if(next.action==='resume'){openServiceTab('/run');return;}
     const savedId=await ensureSaved(check);check();
-    const prepare=()=>openServiceTab({pathname:'/run',params:{courseId:savedId}});
+    const prepare=()=>openServiceTab({pathname:'/run',params:{courseId:savedId,restart:''}});
     prepare();
   },true);
+  const restartRun=()=>void mutate(async check=>{
+    if(!current!.savedId)return;
+    const db=await getStorage();check();const active=await db.runs.active();check();
+    if(active){Alert.alert('진행 중인 러닝이 있어요','현재 러닝을 종료한 뒤 처음부터 다시 시작해 주세요.',[{text:'확인'}]);return;}
+    const savedId=current!.savedId;check();
+    openServiceTab({pathname:'/run',params:{courseId:savedId,restart:savedId}});
+  });
   const openMap=()=>{
     if(!current)return;
     const id=candidateDrafts.put(current.snapshot,draft?.rank??0,owner);
@@ -177,6 +184,7 @@ export default function CourseDetailScreen() {
               <Button testID="course-export-gpx" variant="outline" label="GPX파일 저장" disabled={busy||allowance.busy} onPress={()=>allowance.request('gpx')} style={{flex:1}} contentStyle={{borderWidth:1}} labelStyle={{fontSize:16,color:c.muted}}/>
             </View>
             <Button testID="course-reset" variant="secondary" label="재설정 및 재생성하기" disabled={busy} onPress={resetGeneration} labelStyle={{fontSize:16}}/>
+            {!!current.savedId&&continuation.unfinished&&<Button testID="course-restart" variant="secondary" label="다시 시작하기" disabled={busy||allowance.busy} onPress={restartRun} labelStyle={{fontSize:16}}/>}
             <Button testID="course-run" label={continuation.unfinished?continuation.label:'실시간 러닝 시작하기'} leading={<GenerationIcon name="run"/>} disabled={busy||allowance.busy} onPress={()=>allowance.request('run')}/>
             {!!current.savedId&&<Pressable testID="course-delete" accessibilityRole="button" disabled={busy} onPress={remove} style={{minHeight:48,justifyContent:'center',alignItems:'center'}}><AppText variant="caption" style={{color:c.muted}}>코스 삭제하기</AppText></Pressable>}
           </View>

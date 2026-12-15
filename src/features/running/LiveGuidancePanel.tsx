@@ -2,12 +2,12 @@ import { currentInstruction } from '@/modules/guidance/current-instruction';
 import { useMemo, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, Button } from '@/components/ui';
 import GuidanceMap from '@/features/guidance/GuidanceMap';
 import type { ReactNode } from 'react';
 import type { GuidanceState } from '@/modules/guidance/engine';
-import { createRunGuidance } from '@/modules/running/guidance';
+import { createRunGuidance, runArtwork } from '@/modules/running/guidance';
 import { running } from '@/modules/running/runtime';
 import { recordedPaths } from '@/modules/running/recorded-paths';
 import type { GuidanceOptions, RunGuidance } from '@/modules/running/guidance';
@@ -26,6 +26,7 @@ export default function LiveGuidancePanel({ run, guide, points, now, busy, onOpt
   headerAccessory?:ReactNode; onRetryNavigation?():void; simulationState?:GuidanceState; simulationPace?:string; onSettings?():void; onPauseResume():void; onFinish():void; error:string;
 }) {
   const c=useThemeColors();
+  const {bottom}=useSafeAreaInsets();
   const heading=useDeviceHeading(guide.options.mode==='map');
   const card={...cardBase,backgroundColor:c.surface};
   const {height}=useWindowDimensions();
@@ -48,6 +49,18 @@ export default function LiveGuidancePanel({ run, guide, points, now, busy, onOpt
     const trace=recordedPaths(points);
     return {...value,trace};
   },[guide,now,points,run.startedAt,run.status,simulationState]);
+  const artwork = useMemo(() => {
+    if (simulationState) return undefined;
+    const { checkpoint } = guide;
+    const art = runArtwork(guide.course.snapshot.route, checkpoint);
+    // Outside the lap the course cursor is stationary. Move only the live marker.
+    if (art && checkpoint.version === 2 && checkpoint.last &&
+        (checkpoint.phase === 'approach' || checkpoint.phase === 'return' || checkpoint.phase === 'continued')) {
+      return { ...art, position: checkpoint.current };
+    }
+    return art;
+  }, [guide, simulationState]);
+  const mapState = artwork ? { ...state, position: artwork.position ?? state.position, trace: artwork.paths } : state;
   const banner=currentInstruction(state);
   const focus=guide.options.mode==='focus', off=state.status==='off-route'||state.phase==='return';
   const weak=state.status==='weak', paused=run.status!=='running';
@@ -76,7 +89,7 @@ export default function LiveGuidancePanel({ run, guide, points, now, busy, onOpt
   </View>;
   // RootLayout already reserves the top safe area for live and simulated runs.
   return <SafeAreaView style={{flex:1,backgroundColor:focus?background:c.navigation}} edges={['bottom','left','right']}>
-    {!focus&&<View testID="run-map-background" onLayout={({nativeEvent:{layout}})=>setMapHeight(layout.height)} style={{position:'absolute',inset:0}}><GuidanceMap navigationMode gesturesEnabled={!locked} compassTop={mapContentTop+summaryBottom+12} heading={navigationBearing(guide.course.snapshot.route,state,guide.checkpoint)??heading} route={guide.course.snapshot.route} state={state} positionLabel={simulationState?"시뮬레이션 위치로 지도 이동":"현재 GPS 위치로 지도 이동"} recenterAtBottom recenterBottom={recenterBottom}/></View>}
+    {!focus&&<View testID="run-map-background" onLayout={({nativeEvent:{layout}})=>setMapHeight(layout.height)} style={{position:'absolute',inset:0}}><GuidanceMap navigationMode gesturesEnabled={!locked} compassTop={mapContentTop+summaryBottom+12} heading={state.status==='weak'?undefined:navigationBearing(guide.course.snapshot.route,state,guide.checkpoint)??heading} route={guide.course.snapshot.route} state={mapState} showPosition={!artwork || artwork.position !== null} positionLabel={simulationState?"시뮬레이션 위치로 지도 이동":"현재 GPS 위치로 지도 이동"} recenterAtBottom recenterBottom={recenterBottom} creditsBottom={bottom+2}/></View>}
     {headerAccessory}
     {focus?<ScrollView onLayout={({nativeEvent:{layout}})=>setFocusHeight(layout.height)} contentContainerStyle={{flexGrow:1,paddingHorizontal:32,paddingTop:dense?8:compact?16:30,gap:dense?6:compact?8:20,paddingBottom:dense?8:20,alignItems:'center'}}>
       <AppText testID="run-status" weight="bold" style={{color:'#FFFFFF',fontSize:compact?20:24,lineHeight:compact?26:32,textAlign:'center'}}>{title}</AppText>

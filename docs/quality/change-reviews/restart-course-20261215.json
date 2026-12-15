@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "src/app/run-simulation.tsx",
+    "src/features/courses/CourseDetailScreen.tsx",
+    "src/features/running/CourseRunPreparation.tsx",
+    "src/features/running/RunScreen.tsx",
+    "src/features/running/SavedCourseChooser.tsx",
+    "src/modules/running/controller.ts",
+    "src/modules/running/repository.ts",
+    "tests/components/course-detail.test.tsx",
+    "tests/components/running-chooser.test.tsx",
+    "tests/components/running-preparation.test.tsx",
+    "tests/components/running-simulation-screen.test.tsx",
+    "tests/running-guidance.test.mjs"
+  ],
+  "behavior": "changed",
+  "decision": "2026-12-15 사용자 미완주 코스 이어하기 외 다시 시작하기 추가 요청",
+  "before": "종료한 미완주 코스도 자동으로 이전 진행률을 상속",
+  "after": "미완주 상세에 기존 재설정과 같은 secondary/16px 다시 시작하기를 표시하고 명시 선택에서만 새 GPS/시뮬레이션 시도. 정상 이어하기는 유지",
+  "invariants": [
+    "이전 기록/좌표/경과시간을 삭제하지 않음",
+    "활성 러닝을 대체하지 않고 먼저 종료하도록 안내",
+    "새 생성/저장 횟수 차감 없음·기본 이어하기 유지·다른코스에재시작의도누출방지",
+    "main미병합·동의/음량/개인러닝기록생성 없음"
+  ],
+  "tests": [
+    {
+      "path": "tests/components/course-detail.test.tsx",
+      "reason": "미완주 버튼/새시작 진입·활성보호·완주에서숨김"
+    },
+    {
+      "path": "tests/running-guidance.test.mjs",
+      "reason": "SQLite 새시작은0진행/0거리/0시간이며이전행/좌표불변·기본상속회귀"
+    },
+    {
+      "path": "tests/components/running-preparation.test.tsx",
+      "reason": "준비→시뮬레이션 새시작 전달/탭의도정리"
+    },
+    {
+      "path": "tests/components/running-simulation-screen.test.tsx",
+      "reason": "실제시뮬레이션화면이저장된미완주를무시해0부터시작"
+    },
+    {
+      "path": "tests/components/running-chooser.test.tsx",
+      "reason": "일반선택은이전새시작의도를지우고기본이어하기"
+    }
+  ],
+  "visual": {
+    "status": "changed",
+    "reason": "기존 course-reset과 동일한 Button secondary/16px를 course-restart에 사용, 미완주에만 이어하기 바로 위 배치",
+    "evidence": [
+      "src/features/courses/CourseDetailScreen.tsx",
+      "tests/components/course-detail.test.tsx"
+    ]
+  },
+  "native": "타입/린트·Node33/UI26·최종PR빠른CI49425583362통과. Handset49425583707/f71f6d2/219456430 SM-A600N자료유지설치. 실제버튼/준비진입·기존3테이블전체해시/설치APK SHA보존·임시도구삭제/서비스없음. 실제새러닝/에뮬레이터미실행."
+}

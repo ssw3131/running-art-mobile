@@ -61,12 +61,18 @@ def service_s234(q, launch):
     # A simulator relocation is a GPS discontinuity; settle on-course before
     # continuing the existing accepted-sample, controls and recovery checks.
     fix(6);q.capture('s4-map')
-    # Real accepted GPS samples, not the simulation screen or checkpoint path.
-    # Move only the dedicated emulator; never any attached physical handset.
-    for i in range(1,7):
-        q.adb('emu','geo','fix',str(lng),str(lat+i*.00015),'0','10');time.sleep(2)
+    # The live trail now contains only confirmed course segments. Drive the
+    # emulator along the first 100 m, instead of heading due north off course.
+    before_points=q.query(f"SELECT count(*) n FROM running_points WHERE run_id='{run_id}'")[0]['n']
+    for position in entry['mapFixes']:
+        fix(1, position)
+    fix(2, entry['mapFixes'][-1])
     recorded=q.query(f"SELECT count(*) n FROM running_points WHERE run_id='{run_id}'")[0]['n']
-    assert recorded>=3, 'Accepted GPS samples did not reach storage'
+    assert recorded >= before_points + 3, 'On-course GPS samples did not reach storage'
+    live=json.loads(q.query(f"SELECT guidance_json FROM running_sessions WHERE id='{run_id}'")[0]['guidance_json'])
+    covered=sum(end-start for start,end in live.get('artSpans', []))
+    print(f"On-course GPS: {recorded-before_points} new points, phase={live['phase']}, confirmed={covered:.1f}m", flush=True)
+    assert live['phase']=='lap' and covered>=40, 'Expected a confirmed partial lap before checking native colors'
     q.capture('s4-real-gps-colors')
     subprocess.run(['node',str(q.ROOT/'scripts/qa/live-route-colors.mjs'),str(q.OUT/'s4-real-gps-colors.png'),str(q.OUT/'s4-real-gps-colors.json')],check=True)
 
@@ -78,8 +84,8 @@ def service_s234(q, launch):
             time.sleep(.5)
         raise AssertionError(f'Run status {state}, expected {expected}; see native control capture')
     q.tap('run-pause');wait_status('paused');q.capture('s4-map-paused')
-    q.tap('run-start');q.tap('계속');fix(4);wait_status('running')
-    q.tap('run-guidance-mode');fix();q.capture('s4-focus')
+    q.tap('run-start');q.tap('계속');fix(4,entry['mapFixes'][-1]);wait_status('running')
+    q.tap('run-guidance-mode');fix(position=entry['mapFixes'][-1]);q.capture('s4-focus')
     q.tap('run-guidance-settings');q.seek('run-voice');q.tap('run-voice')
     assert q.find(q.capture('s4-settings-without-background-toggle'),'run-background') is None
     options=json.loads(q.query(f"SELECT guidance_options_json FROM running_sessions WHERE id='{run_id}'")[0]['guidance_options_json'])
@@ -87,7 +93,7 @@ def service_s234(q, launch):
     q.seek('run-touch-lock-setting');q.tap('run-touch-lock-setting');q.tap('러닝으로 돌아가기')
     n=q.find(q.capture('s4-touch-locked'),'run-touch-unlock');assert n is not None
     x1,y1,x2,y2=map(int,re.findall(r'\d+',n.get('bounds')));x,y=str((x1+x2)//2),str((y1+y2)//2)
-    q.shell('input','swipe',x,y,x,y,'1200');fix();assert q.find(q.capture('s4-touch-unlocked'),'run-pause') is not None
+    q.shell('input','swipe',x,y,x,y,'1200');fix(position=entry['mapFixes'][-1]);assert q.find(q.capture('s4-touch-unlocked'),'run-pause') is not None
     unlocked=json.loads(q.query(f"SELECT guidance_options_json FROM running_sessions WHERE id='{run_id}'")[0]['guidance_options_json'])
     assert unlocked['touchLock'] is False, 'Unlocking must also clear the stored lock setting'
     q.tap('run-pause');wait_status('paused')

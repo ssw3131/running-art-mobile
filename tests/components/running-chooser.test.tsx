@@ -14,7 +14,7 @@ test('saved courses keep unfinished status, select without starting GPS, and cre
  expect(screen.getByTestId('run-selected-start')).toBeDisabled();
  await fireEvent.press(screen.getByTestId('run-saved-course-'+'a'.repeat(32)));expect(mockParams).not.toHaveBeenCalled();expect(screen.getByTestId('run-selected-start')).toBeEnabled();
  await fireEvent.press(screen.getByTestId('run-course-detail-'+'a'.repeat(32)));expect(mockPush).toHaveBeenCalledWith({pathname:'/courses/[id]',params:{id:'a'.repeat(32)}});expect(mockParams).not.toHaveBeenCalled();
- await fireEvent.press(screen.getByTestId('run-selected-start'));expect(mockParams).toHaveBeenCalledWith({courseId:'a'.repeat(32)});expect(screen.queryByText('자유 러닝 시작')).toBeNull();
+ await fireEvent.press(screen.getByTestId('run-selected-start'));expect(mockParams).toHaveBeenCalledWith({courseId:'a'.repeat(32),restart:''});expect(screen.queryByText('자유 러닝 시작')).toBeNull();
  await fireEvent.press(screen.getByText('새로운 코스 생성하기'));expect(mockNavigate).toHaveBeenCalledWith('/route-lab');
 });
 

@@ -181,14 +181,14 @@ test('a GPS gap cannot satisfy off-route or stationary arrival dwell time', () =
   const origin = [127, 37], end = offset(origin, 100, 0);
   const off = createGuidance([origin, end]);
   for (let i = 0; i <= 4; i++) off.ingest({ position: offset(origin, 0, i * 10), timestamp: i * 1000, accuracy: 5 });
-  for (let i = 10; i < 15; i++) {
+  for (let i = 10; i < 18; i++) {
     off.ingest({ position: offset(origin, 0, 40), timestamp: i * 1000, accuracy: 5 });
     assert.equal(off.checkpoint().off, false);
   }
-  assert.equal(off.ingest({ position: offset(origin, 0, 40), timestamp: 15000, accuracy: 5 }).events.at(-1).kind, 'off-route');
+  assert.equal(off.ingest({ position: offset(origin, 0, 40), timestamp: 18000, accuracy: 5 }).events.at(-1).kind, 'off-route');
   assert.deepEqual(off.snapshot().returnPath, [], 'the gap does not fabricate a continuous return path');
   const arrival = createGuidance([origin, end]);
-  for (let i = 0; i <= 11; i++) arrival.ingest({ position: offset(origin, Math.min(100, i * 10), 0), timestamp: i * 1000, accuracy: 5 });
+  for (let i = 0; i <= 9; i++) arrival.ingest({ position: offset(origin, Math.min(100, i * 10), 0), timestamp: i * 1000, accuracy: 5 });
   for (let i = 20; i < 23; i++) assert.notEqual(arrival.ingest({ position: end, timestamp: i * 1000, accuracy: 5 }).status, 'arrived');
   assert.equal(arrival.ingest({ position: end, timestamp: 23000, accuracy: 5 }).status, 'arrived');
 });
@@ -215,4 +215,14 @@ test('a completed course starts a fresh challenge rather than copying a finished
  const f=await fixture(t),{run}=await complete(f);await f.runs.transition(run.id,'completed');const before=await f.runs.get(run.id);
  const at=before.checkpointAt-BASE+10000;f.time(at);const next=await f.runs.start(f.course.id,gps(at));
  assert.equal(next.activeMs,0);assert.equal(next.distanceM,0);assert.equal(next.pointCount,0);assert.equal((await f.runs.guidance(next.id)).state.progressM,0);assert.equal((await f.runs.get(run.id)).courseOutcome,'finished');
+});
+
+test('explicit fresh start skips all committed continuation without altering the previous run',async t=>{
+ const f=await fixture(t),first=await f.runs.start(f.course.id,gps(0)),source=createSimulator(route,'normal');
+ for(let i=0;i<45;i++){const sample=source.step();f.time(sample.timestamp);await f.runs.append([gps(sample.timestamp,sample.position)]);}
+ await f.runs.transition(first.id,'completed');const before=await f.runs.get(first.id),points=await f.runs.points(first.id);
+ assert.ok(before.pointCount>10);f.time(60000);
+ const fresh=await f.runs.start(f.course.id,gps(60000),true),guide=await f.runs.guidance(fresh.id);
+ assert.equal(guide.state.progressM,0);assert.equal(fresh.distanceM,0);assert.equal(fresh.activeMs,0);assert.equal(fresh.pointCount,0);
+ assert.deepEqual(await f.runs.get(first.id),before);assert.deepEqual(await f.runs.points(first.id),points);
 });

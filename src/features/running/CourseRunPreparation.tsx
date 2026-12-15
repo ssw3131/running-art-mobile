@@ -17,7 +17,7 @@ import type { Fix } from '@/modules/running/model';
 import { AppText as Text, AppModal, Button } from '@/components/ui';
 import { ModeSwitch, RunningControls } from './RunningControls';
 
-export default function CourseRunPreparation({ id, busy, onStart }: { id: string; busy: boolean; onStart(prepared: RunPreparation): void }) {
+export default function CourseRunPreparation({ id, busy, onStart, restart = false }: { id: string; busy: boolean; restart?: boolean; onStart(prepared: RunPreparation): void }) {
   const insets=useSafeAreaInsets();
   const [focus,setFocus]=useState(false),chosenMode=useRef<'map'|'focus'|undefined>(undefined);
   const changeMode=()=>{const next=!focus;setFocus(next);chosenMode.current=next?'focus':'map';};
@@ -26,7 +26,7 @@ export default function CourseRunPreparation({ id, busy, onStart }: { id: string
   const allowed=useRef(false);
   const latestFix=useRef<Fix|null>(null);
   const generation=useRef(0),subscription=useRef<Location.LocationSubscription|null>(null),locating=useRef<number|null>(null);
-  const cancelPreparation=useCallback(()=>{if(!busy)router.setParams({courseId:undefined});},[busy]);
+  const cancelPreparation=useCallback(()=>{if(!busy)router.setParams({courseId:undefined,...(restart?{restart:undefined}:{})});},[busy,restart]);
   useFocusEffect(useCallback(()=>{
     const back=BackHandler.addEventListener('hardwareBackPress',()=>{cancelPreparation();return true;});
     return()=>back.remove();
@@ -69,9 +69,9 @@ export default function CourseRunPreparation({ id, busy, onStart }: { id: string
   if(preview){preview.phase='approach';preview.lapStart=null;
     if(fix)preview.position=[fix.longitude,fix.latitude];
   }
-  const finish=()=>Alert.alert('러닝 준비를 마칠까요?','코스 선택 화면으로 돌아갑니다.',[{text:'취소',style:'cancel'},{text:'확인',onPress:()=>router.setParams({courseId:undefined})}]);
+  const finish=()=>Alert.alert('러닝 준비를 마칠까요?','코스 선택 화면으로 돌아갑니다.',[{text:'취소',style:'cancel'},{text:'확인',onPress:()=>router.setParams({courseId:undefined,...(restart?{restart:undefined}:{})})}]);
   return <View style={{flex:1,backgroundColor:focus?'#059C54':undefined}}>
-    {!focus&&course&&preview&&<View style={{position:'absolute',inset:0}}><GuidanceMap route={course.snapshot.route} state={preview} positionLabel="현재 위치로 이동" showPosition={!!fix} recenterAtBottom onRecenter={()=>{if(!fix)void locate();}} recenterBottom={180+insets.bottom}/></View>}
+    {!focus&&course&&preview&&<View style={{position:'absolute',inset:0}}><GuidanceMap route={course.snapshot.route} state={preview} positionLabel="현재 위치로 이동" showPosition={!!fix} recenterAtBottom onRecenter={()=>{if(!fix)void locate();}} recenterBottom={180+insets.bottom} creditsBottom={insets.bottom+2}/></View>}
     {focus&&<ScrollView testID="run-preparation-focus" contentContainerStyle={{flexGrow:1,padding:32,gap:20,alignItems:'center',justifyContent:'center'}}>
       <Text weight="bold" style={{fontSize:24,color:'#FFFFFF',textAlign:'center'}}>러닝을 준비하고 있어요</Text>
       <Text style={{color:'#FFFFFF',textAlign:'center'}}>{course?.name}</Text>
@@ -84,8 +84,8 @@ export default function CourseRunPreparation({ id, busy, onStart }: { id: string
     <View pointerEvents="box-none" style={{...(focus?{}:{flex:1}),paddingTop:focus?0:insets.top+12,paddingHorizontal:26}}>
       {!!error&&<Button compact variant="outline" label={error} onPress={()=>void locate()}/>}
     </View>
-    <View style={{paddingHorizontal:26,paddingBottom:8}}><Button testID="run-simulation-open" compact variant="outline" label="러닝 시뮬레이션 · 30배속" disabled={busy||!course} onPress={()=>{router.setParams({courseId:undefined});router.push({pathname:'/run-simulation',params:{courseId:id,...(chosenMode.current?{mode:chosenMode.current}:{})}});}}/></View>
-    <View style={{paddingBottom:insets.bottom}}><RunningControls busy={busy} paused preparation canStart={!!course} onSettings={()=>router.push('/run-settings')} onStartPause={()=>onStart({courseId:id,read:()=>({fix:latestFix.current,...(chosenMode.current?{mode:chosenMode.current}:{})})})} onFinish={finish}/></View>
+    {__DEV__ && <View style={{paddingHorizontal:26,paddingBottom:8}}><Button testID="run-simulation-open" compact variant="outline" label="러닝 시뮬레이션 · 30배속" disabled={busy||!course} onPress={()=>{router.setParams({courseId:undefined,...(restart?{restart:undefined}:{})});router.push({pathname:'/run-simulation',params:{courseId:id,...(restart?{restart:'1'}:{}),...(chosenMode.current?{mode:chosenMode.current}:{})}});}}/></View>}
+    <View pointerEvents="box-none" style={{paddingBottom:insets.bottom}}><RunningControls busy={busy} paused preparation canStart={!!course} onSettings={()=>router.push('/run-settings')} onStartPause={()=>onStart({courseId:id,read:()=>({fix:latestFix.current,...(chosenMode.current?{mode:chosenMode.current}:{})})})} onFinish={finish}/></View>
     <ModeSwitch focus={focus} disabled={busy||!course} onChange={changeMode}/>
     <AppModal icon={<Image source={require('../../../assets/generation/run.svg')} tintColor="#FC5602" style={{width:34,height:34}}/>} visible={notice} title="원하는 곳에서 러닝을 시작해요." onClose={cancelPreparation} footer={<Button testID="run-preparation-confirm" compact variant="outline" label="확인" disabled={busy} style={{width:212,alignSelf:'center'}} onPress={()=>setNotice(false)}/>}><Text style={{textAlign:'center',fontSize:13,color:'#828387'}}>코스까지 자유롭게 이동하세요. 합류하면 자동으로 안내를 시작해요.</Text></AppModal>
   </View>;

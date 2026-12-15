@@ -10,7 +10,7 @@ jest.mock('../../src/features/guidance/GuidanceMap',()=>({__esModule:true,defaul
 jest.mock('../../src/modules/running/runtime',()=>({running:{retryNavigation:jest.fn()}}));
 jest.mock('../../src/modules/guidance/native',()=>({guidanceNative:null}));
 const mockState={direction:'left',instruction:'다음 교차로에서 좌회전',instructionM:250,status:'normal',phase:'lap',remainingM:1800,totalM:5000,progressM:3200,returnPath:[],trace:[]};
-jest.mock('../../src/modules/running/guidance',()=>({createRunGuidance:()=>({tick:()=>mockState,snapshot:()=>mockState})}));
+jest.mock('../../src/modules/running/guidance',()=>({...jest.requireActual('../../src/modules/running/guidance'),createRunGuidance:()=>({tick:()=>mockState,snapshot:()=>mockState})}));
 const run:any={id:'a',status:'running',startedAt:0,checkpointAt:1000,activeMs:10000,distanceM:3200};
 const guide:any={course:{name:'하트',snapshot:{route:[]}},checkpoint:{},options:{mode:'focus',voice:true,background:true}};
 function props(){return {run,guide,points:[],now:1000,busy:false,error:'',onOptions:jest.fn(),onPauseResume:jest.fn(),onFinish:jest.fn(),onPermission:jest.fn()};}
@@ -159,4 +159,36 @@ test('touch-lock overlay also shows the current straight cue rather than the fut
  const p=props();const state={...mockState,direction:'right',instruction:'우회전하세요',instructionId:'turn-2',elapsedMs:1000,announcement:{id:'turn-2-straight',kind:'straight',text:'200미터 직진하세요.',timestamp:1000,vibrate:false}} as any;
  await render(<LiveGuidancePanel {...p} guide={{...guide,options:{...guide.options,touchLock:true}}} simulationState={state}/>);
  expect(screen.getByTestId('run-locked-instruction')).toHaveTextContent('200미터 직진하세요.');
+});
+
+
+test('the live map shows the matched cursor and draws course vertices without exposing the raw GPS line',async()=>{
+ const start:[number,number]=[127,37], route=[[0,0],[80,0],[80,80],[0,80],[0,0]].map(([x,y])=>offset(start,x,y));
+ const prepared=props();
+ const points=[{sequence:1,segment:0,longitude:126.9,latitude:37.1,timestamp:500,accuracy:5}];
+ const checkpoint={version:2,origin:0,direction:1,phase:'lap',progress:110,cursor:110,artSpans:[[0,80],[100,110]]};
+ await render(<LiveGuidancePanel {...prepared} guide={{...prepared.guide,course:{...prepared.guide.course,snapshot:{route}},checkpoint,options:{...prepared.guide.options,mode:'map'}}} points={points}/>);
+ const map=screen.getByTestId('live-map');
+ expect(map.props.showPosition).toBe(true);
+ expect(map.props.state.trace).toHaveLength(2);
+ expect(map.props.state.trace[0][0]).toEqual(start);
+ expect(map.props.state.position[0]).toBeCloseTo(route[1][0],6);
+ expect(map.props.state.position).not.toEqual([points[0].longitude,points[0].latitude]);
+});
+
+test.each(['approach', 'return', 'continued'])('live %s follows the fix without adding it to the course artwork', async phase => {
+ const route = [[0,0],[80,0],[80,80],[0,80],[0,0]].map(([x,y])=>offset([127,37],x,y));
+ const current = offset(route[0], -60, -60);
+ const joined = phase !== 'approach';
+ const checkpoint = {
+   version: 2, phase, current, last: { position: current, timestamp: 500, accuracy: 5 },
+   origin: joined ? 0 : null, direction: joined ? 1 : null, cursor: joined ? 80 : 0,
+   progress: joined ? 80 : 0, artSpans: joined ? [[0,80]] : [],
+ };
+ await render(<LiveGuidancePanel {...props()} guide={{...guide, course:{...guide.course,snapshot:{route}}, checkpoint, options:{...guide.options,mode:'map'}}}/>);
+ const map = screen.getByTestId('live-map');
+ expect(map.props.showPosition).toBe(true);
+ expect(map.props.state.position).toEqual(current);
+ expect(map.props.state.trace).toHaveLength(joined ? 1 : 0);
+ expect(map.props.state.trace.flat()).not.toContainEqual(current);
 });
