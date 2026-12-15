@@ -100,6 +100,41 @@ function patchSource(source) {
   return source;
 }
 
+// R8 builds crashed in Expo's reflective conversion of LocationTaskOptions.
+// Read the bridge map directly, then use the original typed options, permission
+// checks and task registration. JS numbers must match the consumer's JVM types.
+const argumentsRelative = 'android/src/main/java/expo/modules/location/LocationModule.kt';
+const argumentsOriginal = '74404105155747a6eeedee253f4f42d252d2160598870de84e8a259043737846';
+const argumentsPatched = 'b5e508de73bac4bf9ba6534d69463ab05dd47131bcfb86137b1bb142036b1b73';
+const taskOptions = `AsyncFunction("startLocationUpdatesAsync") { taskName: String, input: expo.modules.core.arguments.ReadableArguments ->
+      val options = LocationTaskOptions(
+        deferredUpdatesDistance = (input.get("deferredUpdatesDistance") as Number?)?.toFloat() ?: 0f,
+        deferredUpdatesInterval = (input.get("deferredUpdatesInterval") as Number?)?.toFloat() ?: 0f,
+        deferredUpdatesTimeout = (input.get("deferredUpdatesTimeout") as Number?)?.toFloat(),
+        foregroundService = input.getArguments("foregroundService")?.let { service ->
+          expo.modules.location.records.LocationTaskServiceOptions(
+            notificationTitle = service.getString("notificationTitle"),
+            notificationBody = service.getString("notificationBody"),
+            notificationColor = service.getString("notificationColor"),
+            killServiceOnDestroy = service.get("killServiceOnDestroy") as Boolean?
+          )
+        }
+      ).apply {
+        accuracy = input.getInt("accuracy", ACCURACY_BALANCED)
+        distanceInterval = (input.get("distanceInterval") as Number?)?.toInt()
+        mayShowUserSettingsDialog = input.getBoolean("mayShowUserSettingsDialog", true)
+        timeInterval = (input.get("timeInterval") as Number?)?.toLong()
+      }`;
+
+function patchArguments(source) {
+  source = source.replace(/\r\n/g, '\n');
+  if (hash(source) === argumentsPatched) return source;
+  if (hash(source) !== argumentsOriginal) throw new Error('expo-location arguments source changed');
+  const result = source.replace('AsyncFunction("startLocationUpdatesAsync") { taskName: String, options: LocationTaskOptions ->', taskOptions);
+  if (hash(result) !== argumentsPatched) throw new Error('Unexpected location arguments patch output');
+  return result;
+}
+
 function apply(root = path.resolve(__dirname, '..')) {
   const project = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   if (!project.expo?.autolinking?.android?.buildFromSource?.includes('expo-location')) {
@@ -111,9 +146,13 @@ function apply(root = path.resolve(__dirname, '..')) {
   const file = path.join(packageRoot, relative);
   const source = fs.readFileSync(file, 'utf8');
   const result = patchSource(source);
+  const optionsFile = path.join(packageRoot, argumentsRelative);
+  const options = fs.readFileSync(optionsFile, 'utf8');
+  const patchedOptions = patchArguments(options);
+  if (options !== patchedOptions) fs.writeFileSync(optionsFile, patchedOptions);
   if (source !== result) fs.writeFileSync(file, result);
   return hash(result);
 }
 
-module.exports = { patchSource, apply, relative, originalHash, patchedHash };
+module.exports = { patchArguments, argumentsRelative, patchSource, apply, relative, originalHash, patchedHash };
 if (require.main === module) console.log('expo-location lifecycle patch:', apply());

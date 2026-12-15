@@ -22,6 +22,15 @@
     },
     "plugins": [
       "./scripts/with-build-inputs.cjs",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true
+          }
+        }
+      ],
       ["expo-router", { "sitemap": false }],
       [
         "expo-splash-screen",

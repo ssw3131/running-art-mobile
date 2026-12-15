@@ -27,3 +27,19 @@ test('prebuilt AAR configuration cannot silently omit the native fix', () => {
     rmdirSync(root);
   }
 });
+
+test('GPS task reads typed settings without reflective record conversion and retains permission checks', () => {
+  const installed = readFileSync(new URL('../node_modules/expo-location/' + patch.argumentsRelative, import.meta.url), 'utf8');
+  const options = patch.patchArguments(installed.replace(/\n/g, '\r\n'));
+  assert.equal(options, installed);
+  assert.throws(() => patch.patchArguments(options + '// drift'), /source changed/);
+  const start = options.split('AsyncFunction("startLocationUpdatesAsync")')[1].split('AsyncFunction("stopLocationUpdatesAsync")')[0];
+  assert.match(start, /input: expo.modules.core.arguments.ReadableArguments/);
+  for (const key of ['accuracy', 'distanceInterval', 'mayShowUserSettingsDialog', 'timeInterval',
+    'deferredUpdatesDistance', 'deferredUpdatesInterval', 'deferredUpdatesTimeout', 'foregroundService',
+    'notificationTitle', 'notificationBody', 'notificationColor', 'killServiceOnDestroy']) {
+    assert.ok(start.includes('"' + key + '"'), key);
+  }
+  assert.match(start, /timeInterval = .*toLong\(\)/);
+  assert.match(start, /isMissingForegroundPermissions.*isMissingBackgroundPermissions.*hasForegroundServicePermissions.*mTaskManager.registerTask.*options.toMutableMap/s);
+});
