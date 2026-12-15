@@ -175,3 +175,20 @@ test('the live map shows the matched cursor and draws course vertices without ex
  expect(map.props.state.position[0]).toBeCloseTo(route[1][0],6);
  expect(map.props.state.position).not.toEqual([points[0].longitude,points[0].latitude]);
 });
+
+test.each(['approach', 'return', 'continued'])('live %s follows the fix without adding it to the course artwork', async phase => {
+ const route = [[0,0],[80,0],[80,80],[0,80],[0,0]].map(([x,y])=>offset([127,37],x,y));
+ const current = offset(route[0], -60, -60);
+ const joined = phase !== 'approach';
+ const checkpoint = {
+   version: 2, phase, current, last: { position: current, timestamp: 500, accuracy: 5 },
+   origin: joined ? 0 : null, direction: joined ? 1 : null, cursor: joined ? 80 : 0,
+   progress: joined ? 80 : 0, artSpans: joined ? [[0,80]] : [],
+ };
+ await render(<LiveGuidancePanel {...props()} guide={{...guide, course:{...guide.course,snapshot:{route}}, checkpoint, options:{...guide.options,mode:'map'}}}/>);
+ const map = screen.getByTestId('live-map');
+ expect(map.props.showPosition).toBe(true);
+ expect(map.props.state.position).toEqual(current);
+ expect(map.props.state.trace).toHaveLength(joined ? 1 : 0);
+ expect(map.props.state.trace.flat()).not.toContainEqual(current);
+});

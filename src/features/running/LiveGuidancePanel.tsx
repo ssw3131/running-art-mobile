@@ -49,7 +49,17 @@ export default function LiveGuidancePanel({ run, guide, points, now, busy, onOpt
     const trace=recordedPaths(points);
     return {...value,trace};
   },[guide,now,points,run.startedAt,run.status,simulationState]);
-  const artwork = useMemo(() => simulationState ? undefined : runArtwork(guide.course.snapshot.route, guide.checkpoint), [guide, simulationState]);
+  const artwork = useMemo(() => {
+    if (simulationState) return undefined;
+    const { checkpoint } = guide;
+    const art = runArtwork(guide.course.snapshot.route, checkpoint);
+    // Outside the lap the course cursor is stationary. Move only the live marker.
+    if (art && checkpoint.version === 2 && checkpoint.last &&
+        (checkpoint.phase === 'approach' || checkpoint.phase === 'return' || checkpoint.phase === 'continued')) {
+      return { ...art, position: checkpoint.current };
+    }
+    return art;
+  }, [guide, simulationState]);
   const mapState = artwork ? { ...state, position: artwork.position ?? state.position, trace: artwork.paths } : state;
   const banner=currentInstruction(state);
   const focus=guide.options.mode==='focus', off=state.status==='off-route'||state.phase==='return';

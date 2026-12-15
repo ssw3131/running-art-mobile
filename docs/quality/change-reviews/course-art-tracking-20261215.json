@@ -28,7 +28,7 @@
     },
     {
       "path": "tests/components/live-running.test.tsx",
-      "reason": "화면에 코스 보정 위치와 구간별 선이 전달되는지 확인"
+      "reason": "코스 보정 위치와 구간별 선을 확인하고 합류 전·복귀 중·완주 후에는 현재 GPS 위치만 움직이는지 검사"
     }
   ],
   "visual": {
