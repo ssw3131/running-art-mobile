@@ -6,21 +6,23 @@
     "src/features/running/LiveGuidancePanel.tsx",
     "src/features/running/RunningControls.tsx",
     "tests/components/guidance-map-credits.test.tsx",
-    "tests/components/running-preparation.test.tsx"
+    "tests/components/running-preparation.test.tsx",
+    ".github/workflows/handset-apk.yml"
   ],
   "behavior": "changed",
   "decision": "비공개 테스트용 출시 빌드의 러닝 준비에서 개발용 모의주행 진입을 숨기고 지도 하단을 정리한다.",
   "before": "30배속 모의주행 버튼이 출시 빌드에도 보였으며 지도 하단 전체에 흰색 배경이 있었다.",
-  "after": "출시 빌드에는 실제 러닝 시작이 표시된다. 지도 하단의 출처와 배경 전환은 개별 요소로 표시된다.",
+  "after": "출시 빌드에 실제 러닝 시작을 표시한다. 지도 하단 ⓘ 버튼을 누르면 출처 링크와 배경 지도 전환이 표시된다. 유료 플랜이 명시된 빌드에서는 지도 위 로고를 숨긴다.",
   "invariants": [
     "실제 GPS 시작, 기존 모의주행 개발 경로와 지도·심플 모드 전환 유지",
     "지도 국외 제공 미동의 시 온라인 지도 요청 차단 및 설정 진입 유지",
-    "MapTiler·OpenStreetMap 출처 링크와 오프라인 경로 표시 유지"
+    "MapTiler·OpenStreetMap 출처 링크와 오프라인 경로 표시 유지",
+    "요금제가 확인되지 않은 빌드는 MapTiler 로고를 유지한다."
   ],
   "tests": [
     {
       "path": "tests/components/guidance-map-credits.test.tsx",
-      "reason": "작은 출처 요소의 링크 동작과 하단 전체 배경 제거, 지도 동의 확인 검증"
+      "reason": "기본·유료 플랜의 출처 아이콘, 두 링크, 지도 동의 및 배경 끄기·다시 켜기 검증"
     },
     {
       "path": "tests/components/running-preparation.test.tsx",
@@ -33,11 +35,12 @@
   ],
   "visual": {
     "status": "changed",
-    "reason": "지도 하단 전체의 흰 배경을 제거하고 출처 링크를 개별 표시한다. 조작 버튼 아래에 출처 표시 영역을 배치한다.",
+    "reason": "러닝 조작 영역 아래에 배치한 ⓘ 버튼으로 출처 링크를 접고, 필요 시 로고를 함께 표시한다.",
     "evidence": [
       "docs/history/executed-plans/2026-12-15-1407-closed-test-running-ui.md",
       "tests/components/guidance-map-credits.test.tsx",
-      "tests/components/running-preparation.test.tsx"
+      "tests/components/running-preparation.test.tsx",
+      "docs/history/executed-plans/2026-12-15-1512-running-map-info.md"
     ]
   },
   "native": "로컬에서 화면 로직을 검증했다. Android 29·36 필수 PR 검사와 실제 지도 배치 확인은 별도다."

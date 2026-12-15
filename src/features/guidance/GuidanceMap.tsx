@@ -10,6 +10,7 @@ import { hideMapBuildings } from '@/modules/map/buildings';
 import type { Coordinate } from '@/modules/guidance/geometry';
 import type { GuidanceState } from '@/modules/guidance/engine';
 import { RouteTrailLayers } from '@/modules/map/RouteTrailLayers';
+import { AppModal, AppText, Button } from '@/components/ui';
 
 const basicStyle = { version: 8 as const, sources: {}, layers: [{ id: 'background', type: 'background' as const, paint: { 'background-color': '#EDEFEA' } }] };
 const baseStyleUrl = mapStyleUrl(process.env.EXPO_PUBLIC_MAPTILER_API_KEY);
@@ -19,6 +20,9 @@ export default function GuidanceMap({ route, state, positionLabel = '가상 위�
   const c = useThemeColors(), styleUrl = allowed && baseStyleUrl ? themedMapStyle(baseStyleUrl, c.background === '#121212') : null;
   const camera = useRef<CameraRef>(null);
   const map = useRef<MapRef>(null);
+  const infoButton = useRef<View>(null);
+  const [infoOpen, setInfoOpen] = useState(false);
+  const showMapTilerLogo = process.env.EXPO_PUBLIC_MAPTILER_PLAN !== 'paid';
   const buildingUpdate = useRef<Promise<boolean>>(Promise.resolve(true));
   const [follow, setFollow] = useState(true), [background, setOnline] = useState(!!baseStyleUrl), [ready, setReady] = useState(false);
   const online = background && !!styleUrl;
@@ -58,31 +62,40 @@ export default function GuidanceMap({ route, state, positionLabel = '가상 위�
       onRecenter?.();
     }}><AssetImage source={require('../../../assets/running/locate.svg')} style={{width:16,height:16}} /></Pressable>
     <View pointerEvents="box-none" style={[styles.credits, { bottom: creditsBottom }]}>
-      {!allowed && baseStyleUrl ? <MapTransferControl /> : <Pressable testID="guidance-background" accessibilityRole="button" style={styles.creditBadge}
-        onPress={() => { setReady(false); setOnline(value => !value && !!styleUrl); }}>
-        <Text style={styles.credit} maxFontSizeMultiplier={1.3}>{online ? '배경 끄기' : '배경 켜기'}</Text>
-      </Pressable>}
-      {online ? <>
-        <Pressable accessibilityRole="link" accessibilityLabel="MapTiler 홈페이지" style={styles.creditBadge}
+      {allowed && baseStyleUrl && <>
+        {online && showMapTilerLogo && <Pressable accessibilityRole="link" accessibilityLabel="MapTiler 홈페이지" style={styles.creditBadge}
           onPress={() => void Linking.openURL('https://www.maptiler.com/').catch(() => {})}>
           <Image source={require('@/assets/images/maptiler-logo.png')} style={styles.creditLogo} resizeMode="contain" />
+        </Pressable>}
+        <Pressable ref={infoButton} testID="guidance-map-info" accessibilityRole="button" accessibilityLabel="지도 정보"
+          style={styles.infoButton} onPress={() => setInfoOpen(true)}>
+          <Text accessible={false} allowFontScaling={false} style={styles.infoText}>i</Text>
         </Pressable>
-        <Pressable accessibilityRole="link" style={styles.creditBadge}
-          onPress={() => void Linking.openURL('https://www.maptiler.com/copyright/').catch(() => {})}>
-          <Text style={styles.credit} maxFontSizeMultiplier={1.3}>© MapTiler</Text>
-        </Pressable>
-        <Pressable accessibilityRole="link" style={styles.creditBadge}
-          onPress={() => void Linking.openURL('https://www.openstreetmap.org/copyright').catch(() => {})}>
-          <Text style={styles.credit} maxFontSizeMultiplier={1.3}>© OpenStreetMap contributors</Text>
-        </Pressable>
-      </> : <Text style={[styles.creditBadge, styles.credit]}>배경 지도 없이 경로 표시</Text>}
+      </>}
+      {!allowed && baseStyleUrl && <MapTransferControl />}
+      {!baseStyleUrl && <Text style={[styles.creditBadge, styles.credit]}>배경 지도 없이 경로 표시</Text>}
     </View>
+    <AppModal visible={infoOpen && allowed} title="지도 정보" onClose={() => setInfoOpen(false)} returnFocusRef={infoButton}
+      footer={<Button compact variant="outline" label="닫기" onPress={() => setInfoOpen(false)} />}>
+      {online ? <>
+        <Pressable accessibilityRole="link" onPress={() => void Linking.openURL('https://www.maptiler.com/copyright/').catch(() => {})}>
+          <AppText style={{ color: c.selected, textDecorationLine: 'underline' }}>© MapTiler</AppText>
+        </Pressable>
+        <Pressable accessibilityRole="link" onPress={() => void Linking.openURL('https://www.openstreetmap.org/copyright').catch(() => {})}>
+          <AppText style={{ color: c.selected, textDecorationLine: 'underline' }}>© OpenStreetMap contributors</AppText>
+        </Pressable>
+      </> : <AppText>배경 지도 없이 경로 표시</AppText>}
+      <Button testID="guidance-background" compact variant="secondary" label={online ? '배경 끄기' : '배경 켜기'}
+        onPress={() => { setInfoOpen(false); setReady(false); setOnline(value => !value); }} />
+    </AppModal>
   </View>;
 }
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   recenter: { position: 'absolute', top: 190, right: 18, width: 46, height: 46, backgroundColor: '#FFF', borderRadius: 24, alignItems: 'center', justifyContent: 'center', elevation: 3 },
   credits: { position: 'absolute', left: 6, right: 6, flexDirection: 'row', gap: 4, alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap' },
+  infoButton: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFFEB' },
+  infoText: { color: '#334F55', fontSize: 14, fontWeight: '700', includeFontPadding: false },
   creditBadge: { backgroundColor: '#FFFFFFEB', borderRadius: 4, paddingHorizontal: 3, paddingVertical: 2 },
   credit: { fontSize: 10, color: '#334F55' },
   creditLogo: { width: 48, height: 13 },
