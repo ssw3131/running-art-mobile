@@ -1,5 +1,7 @@
 # Play 내부 테스트 구매
 
+[DEX 난독화 검증과 PC용 내부 테스트 AAB 빌드](android-r8.md)
+
 기존 앱 ID `com.runningart.mobile.dev`를 사용한다. 일반 preview와 일반 회원은 구매 준비 화면을 사용한다. 구매·사용량 DB 변경은 격리 프로젝트용이다. 운영 배포와 실판매, 공개 경로 링크 변경은 보류한다.
 
 ## 격리 환경 연결

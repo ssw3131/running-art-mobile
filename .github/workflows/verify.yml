@@ -230,6 +230,7 @@ jobs:
           ./gradlew assembleRelease :runpen-map-transport:testReleaseUnitTest -I ../scripts/ci/handset-signing.gradle -PreactNativeArchitectures=x86_64 --no-daemon --max-workers=2
           cd ..
           python scripts/qa/check-apk.py android/app/build/outputs/apk/release/app-release.apk
+          python scripts/qa/check_r8.py android/app/build/outputs/mapping/release/mapping.txt
           "$JAVA_HOME/bin/keytool" -exportcert -keystore "$RUNPEN_KEYSTORE" -storepass:env RUNPEN_STORE_PASSWORD -alias "$RUNPEN_KEY_ALIAS" -file "$RUNNER_TEMP/runpen-qa.der"
           expected="$(sha256sum "$RUNNER_TEMP/runpen-qa.der" | cut -d ' ' -f 1)"
           actual="$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs android/app/build/outputs/apk/release/app-release.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"

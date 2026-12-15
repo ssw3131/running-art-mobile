@@ -12,6 +12,7 @@ npm run prebuild:android
 cd android
 bash gradlew :app:bundleRelease -I ../scripts/ci/handset-signing.gradle -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --no-daemon --max-workers=2
 bundle=app/build/outputs/bundle/release/app-release.aab
+python3 ../scripts/qa/check_r8.py app/build/outputs/mapping/release/mapping.txt --bundle "$bundle"
 jarsigner -verify "$bundle"
 keytool -printcert -jarfile "$bundle"
 sha256sum "$bundle"
