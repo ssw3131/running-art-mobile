@@ -1,5 +1,11 @@
 # 현재 상태와 인수인계
 
+## 2026-12-16 러닝 PR 병합과 R8 Alpha 219506574
+
+GPS·다시 시작(#131), 비공개 테스트 UI·지도 출처(#133), 코스 보정·완주를 [#135](https://github.com/ssw3131/running-art-mobile/pull/135)에서 통합해 main 19e398c로 병합했다. Android 29·36과 [main 검사](https://github.com/ssw3131/running-art-mobile/actions/runs/49622599976)를 통과했다.
+
+기존 Alpha 인증서로 서명한 0.1.0(219506574) ARM AAB의 구조·서명·내장 매핑을 확인했다. R8 클래스 이름 변경은 10,744건이다. 결제 두 모드는 꺼져 있다. [빌드 및 검증 기록](../history/executed-plans/2026-12-15-1224-android-r8.md)에 해시와 재실행 근거가 있다. Play 업로드와 기기 설치는 하지 않았다. 25% 달성과 기존 1% 경고 해소 여부는 Play 분석 후 확인한다.
+
 ## 2026-12-15 러닝 PR과 R8 통합
 
 [PR #135](https://github.com/ssw3131/running-art-mobile/pull/135)에 #131과 #133을 통합했다. 합류 전·복귀 중·완주 후 계속 달릴 때는 현 위치를 표시하며 보정 선은 코스에서 확인된 구간만 유지한다. [R8 실행 기록](../history/executed-plans/2026-12-15-1224-android-r8.md)에 PC 통합 검사와 Alpha 번들 범위를 정리했다. Play 난독화율 및 실기기 검증은 별도다.
@@ -28,7 +34,7 @@ SM-A600N의 기존 설치 소스에 PR #133 화면 변경을 추가한 빌드 21
 
 [PR #132](https://github.com/ssw3131/running-art-mobile/pull/132)로 main 445d9c8에 반영했다. Android 29·36 필수 검사를 통과했고, 난독화 빌드에서 발생했던 GPS 재개 실패도 수정 후 검증했다. [실행 기록](../history/executed-plans/2026-12-15-1224-android-r8.md)에 진단 근거가 있다.
 
-다음 단계는 [PC에서 내부 테스트용 AAB 서명과 검증](../development/android-r8.md)이다. 아직 Play에 올리지 않았으며 219397589의 1% 경고 해소 여부는 새 번들에서 확인해야 한다.
+[격리 결제 검증용 내부 테스트 절차](../development/android-r8.md)는 별도 빌드에 적용한다.
 
 ## 2026-12-15 러닝 지도 출처 아이콘
 
