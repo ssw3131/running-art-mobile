@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { AUTH_PENDING_KEY, AUTH_REDIRECT_URL, authConfig, parseAuthCallback } from '../src/modules/auth/config.ts';
+import { createAndroidAuthBrowser } from '../src/modules/auth/browser-session.ts';
 import { createAuthController } from '../src/modules/auth/controller.ts';
 import { createSecureStorage } from '../src/modules/auth/secure-storage.ts';
 
@@ -38,7 +39,7 @@ function fixture(options = {}) {
     },
     startAutoRefresh: async () => { calls.active.push(true); }, stopAutoRefresh: async () => { calls.active.push(false); },
   };
-  const controller = createAuthController({ auth, storage, now: () => 1000000, openBrowser: () => browser.promise, canChangeAccount:options.canChangeAccount });
+  const controller = createAuthController({ auth, storage, now: () => 1000000, android: !!options.android, openBrowser: options.android ? createAndroidAuthBrowser(options.android) : () => browser.promise, canChangeAccount:options.canChangeAccount });
   return { controller, auth, storage, calls, browser };
 }
 const tick = () => new Promise(resolve => setImmediate(resolve));
@@ -172,4 +173,175 @@ test('verified logout emits one transient notice and leaves no persistent succes
  await f.controller.signOut();assert.equal(f.controller.getSnapshot().logoutNotice,1);
  const kept=fixture({session,logoutError:true,keepSession:true});await kept.controller.start();await kept.controller.signOut();assert.equal(kept.controller.getSnapshot().logoutNotice,0);assert.match(kept.controller.getSnapshot().message,/완료하지 못/);
  const blocked=fixture({session,canChangeAccount:async()=>false});await blocked.controller.signOut();assert.equal(blocked.controller.getSnapshot().logoutNotice,0);
+});
+
+function androidFixture(t, overrides = {}, options = {}) {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const browserCalls = [];
+  const android = {
+    isolatedBrowserPackage: async () => 'test.browser',
+    browsers: async () => ({ browserPackages: [], servicePackages: [] }),
+    openTab: async () => { browserCalls.push('tab'); return { type: 'opened' }; },
+    openExternal: async () => browserCalls.push('external'),
+    openChooser: async () => browserCalls.push('chooser'),
+    ...overrides,
+  };
+  return { ...fixture({ ...options, android }), browserCalls };
+}
+
+test('foreground timeout releases a frozen browser, ignores old errors and permits a fresh chooser login', async t => {
+  let reject;
+  const f = androidFixture(t, { openTab: () => new Promise((_, r) => { reject = r; }) });
+  const login = f.controller.signIn('google', 'signup');
+  await tick();
+  t.mock.timers.tick(9999);
+  assert.equal(f.controller.getSnapshot().busy, true);
+  t.mock.timers.tick(1);
+  await login;
+  assert.match(f.controller.getSnapshot().message, /AUTH-02/);
+  assert.deepEqual(f.controller.getSnapshot().browserRetry, { provider: 'google', mode: 'signup' });
+  assert.equal(f.controller.getSnapshot().busy, false);
+  assert.equal(await f.storage.getItem(AUTH_PENDING_KEY), null);
+  const retry = f.controller.signIn('google', 'signup', true);
+  await tick();
+  reject(Error('late'));
+  await tick();
+  assert.deepEqual(f.browserCalls, ['chooser']);
+  assert.equal(f.controller.getSnapshot().busy, true);
+  assert.equal(f.controller.getSnapshot().browserRetry, undefined);
+  await f.controller.handleUrl(callback);
+  await retry;
+  assert.equal(f.calls.oauth, 2);
+  assert.equal(f.calls.exchange, 1);
+  assert.equal(f.controller.getSnapshot().account.id, 'test-user');
+});
+
+test('slow discovery cannot open a browser after timeout', async t => {
+  const probe = deferred();
+  const f = androidFixture(t, { isolatedBrowserPackage: () => probe.promise });
+  const login = f.controller.signIn();
+  await tick();
+  t.mock.timers.tick(10_000);
+  await login;
+  probe.resolve('late');
+  await tick();
+  assert.deepEqual(f.browserCalls, []);
+  assert.equal(f.controller.getSnapshot().busy, false);
+});
+
+test('a slow external sign-in and a callback arriving just after resume get one exchange without a deadline', async t => {
+  const exchangeGate = deferred();
+  const f = androidFixture(t, { isolatedBrowserPackage: async () => null }, { exchangeGate });
+  const login = f.controller.signIn();
+  await tick();
+  f.controller.setActive(false);
+  t.mock.timers.tick(60_000);
+  assert.equal(f.controller.getSnapshot().busy, true);
+  f.controller.setActive(true);
+  t.mock.timers.tick(1999);
+  const a = f.controller.handleUrl(callback);
+  const b = f.controller.handleUrl(callback);
+  await tick();
+  t.mock.timers.tick(30_000);
+  assert.equal(f.controller.getSnapshot().busy, true);
+  assert.equal(f.calls.exchange, 1);
+  exchangeGate.resolve();
+  await Promise.all([a, b, login]);
+  assert.deepEqual(f.browserCalls, ['external']);
+  assert.equal(f.controller.getSnapshot().account.id, 'test-user');
+  assert.equal(f.controller.getSnapshot().busy, false);
+});
+
+test('back without a callback waits two foreground seconds and never starts another browser', async t => {
+  const f = androidFixture(t);
+  const login = f.controller.signIn();
+  await tick();
+  f.controller.setActive(false);
+  f.controller.setActive(true);
+  t.mock.timers.tick(1000);
+  f.controller.setActive(false);
+  t.mock.timers.tick(5000);
+  assert.equal(f.controller.getSnapshot().busy, true);
+  f.controller.setActive(true);
+  t.mock.timers.tick(2000);
+  await login;
+  assert.match(f.controller.getSnapshot().message, /AUTH-03/);
+  assert.equal(f.controller.getSnapshot().busy, false);
+  await f.controller.handleUrl(callback);
+  assert.equal(f.calls.exchange, 0);
+  assert.deepEqual(f.browserCalls, ['tab']);
+});
+
+test('both launches failing unlocks signup, preserves no URL, and offers manual browser choice', async t => {
+  const f = androidFixture(t, { openTab: async () => { throw Error('no activity'); },
+    openExternal: async url => { throw Error(url); } });
+  await f.controller.signIn();
+  assert.equal(f.controller.getSnapshot().busy, false);
+  assert.equal(f.controller.getSnapshot().browserRetry.provider, 'google');
+  assert.match(f.controller.getSnapshot().message, /AUTH-01/);
+  assert.doesNotMatch(f.controller.getSnapshot().message, /https|s256/);
+  assert.equal(await f.storage.getItem(AUTH_PENDING_KEY), null);
+});
+
+test('callback before foreground wins over a delayed native launch result and network errors stay distinct', async t => {
+  const f = androidFixture(t, { openTab: () => new Promise(() => {}) }, { exchangeError: true });
+  const login = f.controller.signIn();
+  await tick();
+  f.controller.setActive(false);
+  await f.controller.handleUrl(callback);
+  f.controller.setActive(true);
+  t.mock.timers.tick(10000);
+  await login;
+  assert.equal(f.controller.getSnapshot().busy, false);
+  assert.match(f.controller.getSnapshot().message, /AUTH-04/);
+  assert.equal(f.controller.getSnapshot().browserRetry, undefined);
+  assert.equal(f.calls.exchange, 1);
+});
+
+test('late rejection after switching apps cannot open a second browser', async t => {
+  let reject;
+  const f = androidFixture(t, { openTab: () => new Promise((_, r) => { reject = r; }) });
+  const login = f.controller.signIn();
+  await tick();
+  f.controller.setActive(false);
+  reject(Error('late rejection'));
+  await tick();
+  f.controller.setActive(true);
+  await f.controller.handleUrl(AUTH_REDIRECT_URL + '?error=access_denied');
+  await login;
+  assert.deepEqual(f.browserCalls, []);
+  assert.match(f.controller.getSnapshot().message, /취소/);
+  assert.equal(f.controller.getSnapshot().browserRetry, undefined);
+});
+
+test('a duplicate of an exchanged code does not consume the next pending request', async t => {
+  const f = androidFixture(t);
+  const first = f.controller.signIn();
+  await tick();
+  await f.controller.handleUrl(callback);
+  await first;
+  await f.controller.signOut();
+  const retry = f.controller.signIn();
+  await tick();
+  await f.controller.handleUrl(callback + '&extra=1');
+  assert.equal(f.calls.exchange, 1);
+  assert.equal(f.controller.getSnapshot().busy, true);
+  assert.ok(await f.storage.getItem(AUTH_PENDING_KEY));
+  await f.controller.handleUrl(AUTH_REDIRECT_URL + '?error=access_denied');
+  await retry;
+  assert.equal(f.controller.getSnapshot().account, null);
+});
+
+test('duplicate cancellation from the router stays a cancellation, including after retry', async t => {
+  const f = androidFixture(t);
+  const denied = AUTH_REDIRECT_URL + '?error=access_denied';
+  for (let i = 0; i < 2; i++) {
+    const login = f.controller.signIn();
+    await tick();
+    await f.controller.handleUrl(denied);
+    await login;
+    await f.controller.handleUrl(denied);
+    assert.match(f.controller.getSnapshot().message, /취소/);
+    assert.equal(f.controller.getSnapshot().busy, false);
+  }
 });

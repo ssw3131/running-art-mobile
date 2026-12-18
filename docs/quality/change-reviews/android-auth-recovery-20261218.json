@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "scripts/patch-expo-web-browser.cjs",
+    "scripts/qa/android.py",
+    "src/features/account/AccountScreen.tsx",
+    "src/features/auth/BrowserRetryActions.tsx",
+    "src/features/membership/EntryLayout.tsx",
+    "src/features/membership/EntryScreen.tsx",
+    "src/modules/auth/browser-session.ts",
+    "src/modules/auth/controller.ts",
+    "src/modules/auth/runtime.ts",
+    "tests/auth-browser.test.mjs",
+    "tests/auth-providers.test.mjs",
+    "tests/auth.test.mjs",
+    "tests/components/guest-entry.test.tsx"
+  ],
+  "behavior": "changed",
+  "decision": "2026-12-18 사용자 승인. 테스터 가입 중단을 줄이기 위해 12월 10일 기록의 임시 세션 미지원 차단을 브라우저 자동 선택과 한 번의 외부 전환으로 변경한다.",
+  "before": "격리 탭 기능 미지원 또는 조회 실패 시 Chrome 업데이트 안내로 종료했다. Android 브라우저 호출이 복귀하지 않으면 다른 가입 방법도 선택할 수 없었다.",
+  "after": "격리 탭 우선, 일반 탭 지원 조회, 외부 HTTPS 실행과 선택창 재시도를 지원한다. 전면 10초 또는 복귀 후 2초가 지나면 앱이 다시 입력을 받는다.",
+  "invariants": [
+    "Google 계정 선택·카카오 login·네이버 reauthenticate와 S256 PKCE, 15분 만료, 기존 계정·약관·기록 보존",
+    "인증 중과 사용자 취소 후에 자동으로 두 번째 창을 열지 않는다. 인증 URL이나 사용자 정보가 진단 문구에 노출되지 않는다."
+  ],
+  "tests": [
+    {
+      "path": "tests/auth-browser.test.mjs",
+      "reason": "임시 탭·일반 탭·기본 브라우저·선택창, 설치 패치 재현성"
+    },
+    {
+      "path": "tests/auth.test.mjs",
+      "reason": "전면·복귀 타이머, 늦은 결과와 중복 콜백, 재시도"
+    },
+    {
+      "path": "tests/auth-providers.test.mjs",
+      "reason": "계정 교체 시 새 코드 사용과 브라우저 오류 문구"
+    },
+    {
+      "path": "tests/components/guest-entry.test.tsx",
+      "reason": "회원가입과 로그인에서 중복 입력 차단, 재시도와 브라우저 선택 버튼 확인"
+    }
+  ],
+  "visual": {
+    "status": "changed",
+    "reason": "평소에는 기존 화면을 유지하고 브라우저 오류 시에만 안내와 복구 버튼을 추가한다.",
+    "evidence": [
+      "tests/components/guest-entry.test.tsx 에서 오류 전·후·재시도 중 안내와 버튼 표시 전환 대조",
+      "scripts/qa/android.py 의 signup-benefits 및 signup-browser-return 캡처에서 기존 가입 혜택과 오류 시 두 버튼을 확인한다. 정적 홈 기준 변경 없음."
+    ]
+  },
+  "native": "Expo WebBrowser 57.0.3 고정 패치의 Android 선택창과 API 29·36 격리 빌드에서 가입 진입 후 인증 결과 없이 앱 복귀를 확인한다. 실제 제공자 계정 선택은 실기기 후속이다."
+}
