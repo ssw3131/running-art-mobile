@@ -1,5 +1,5 @@
 # 실제 실행한 계획 모음
-- [2026-12-18 Android 회원가입·로그인 안정화](2026-12-18-1844-android-auth-recovery.md) · 앱 및 로컬 검증 완료, Android·병합 결과는 연결 PR 참조
+- [2026-12-18 Android 회원가입·로그인 안정화](2026-12-18-1844-android-auth-recovery.md) · 부분 완료 · 로컬 검사 및 Android 번들 통과, PR·에뮬레이터 후속
 - [2026-12-15 미완주 코스 다시 시작하기](2026-12-15-restart-course.md) · 완료
 - [2026-12-15 실외 러닝 GPS 허용·완주·지도 추적](2026-12-15-gps-running-tolerance.md) · 완료
 
