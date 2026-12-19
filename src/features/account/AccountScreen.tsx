@@ -7,6 +7,7 @@ import { Image } from 'expo-image';
 import { router,useFocusEffect } from 'expo-router';
 import * as Location from 'expo-location';
 import { AppModal,AppText,Button,Icon } from '@/components/ui';
+import { BrowserRetryActions } from '@/features/auth/BrowserRetryActions';
 import { useAuth } from '@/features/auth/use-auth';
 import { authentication } from '@/modules/auth/runtime';
 import { personalSync } from '@/modules/sync/runtime';
@@ -44,6 +45,7 @@ function AccountToggleRow({id,title,description,icon,value,ready,onPress,colors:
 }
 export default function AccountScreen(){
  const auth=useAuth(),data=useAccountData(),registration=useMembership(),achievements=useAchievements(),usage=useUsage();
+ const retry = auth.browserRetry;
  const withdrawal=useSyncExternalStore(accountWithdrawal.subscribe,accountWithdrawal.getSnapshot,accountWithdrawal.getSnapshot);
  const sync=useSyncExternalStore(personalSync.subscribe,personalSync.getSnapshot,personalSync.getSnapshot);
  const c=useAccountColors(data.preferences.theme),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[permission,setPermission]=useState<boolean|null>(null);
@@ -103,6 +105,8 @@ export default function AccountScreen(){
    {!!auth.account&&registration.owner===owner&&registration.status!=='complete'&&<Button testID="account-consent" compact variant="outline" label="가입 정보 · 약관 확인" onPress={()=>router.push('/account-signup')}/>}
    {(auth.busy||!auth.ready)&&<ActivityIndicator accessibilityLabel="계정 처리 중"/>}
    {!!auth.message&&<AppText testID="auth-message" accessibilityRole="alert">{auth.message}</AppText>}
+   {!auth.account && !auth.busy && retry &&
+     <BrowserRetryActions provider={retry.provider} retry={choose => { void authentication.signIn(retry.provider, retry.mode, choose); }} />}
    {withdrawal.complete&&!auth.account&&<AppText accessibilityRole="alert">{withdrawal.message}</AppText>}
   </View>
   <View testID="account-statistics" style={{flexDirection:'row',gap:8}}>

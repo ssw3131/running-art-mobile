@@ -1,17 +1,19 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, Button } from '@/components/ui';
 import type { SignInProvider } from '@/modules/auth/providers';
 import { freeAllowanceNotice } from '@/modules/usage/model';
+import { BrowserRetryActions } from '@/features/auth/BrowserRetryActions';
 import { SignupBrand } from './SignupBrand';
 import { SocialButton } from './SocialButton';
 import { useThemeColors } from '@/theme/ThemeProvider';
 
-export function EntryLayout({signup,ready,configured,busy,providers,provider,message,hasAccount,onSignIn,onMode,onGuest,onMembership,onSwitchAccount}:{
+export function EntryLayout({signup,ready,configured,busy,providers,provider,retryProvider,message,hasAccount,onSignIn,onMode,onGuest,onMembership,onSwitchAccount}:{
  signup:boolean;ready:boolean;configured:boolean;busy:boolean;providers:readonly SignInProvider[];provider:SignInProvider|null;message:string;hasAccount:boolean;
- onSignIn(provider:SignInProvider):void;onMode():void;onGuest():void;onMembership():void;onSwitchAccount():void;
+ retryProvider?:SignInProvider;onSignIn(provider:SignInProvider, choose?:boolean):void;onMode():void;onGuest():void;onMembership():void;onSwitchAccount():void;
 }) {
+ const scroll = useRef<ScrollView>(null);
  const c=useThemeColors(),window=useWindowDimensions(),insets=useSafeAreaInsets();
  const [viewport,setViewport]=useState(window.height-insets.top-insets.bottom),[content,setContent]=useState(0);
  const horizontal=window.width>=600&&window.width>window.height;
@@ -19,7 +21,7 @@ export function EntryLayout({signup,ready,configured,busy,providers,provider,mes
  const between=(normal:number,small:number)=>normal+(small-normal)*compact;
  const brandHeight=between(106,76),actionGap=between(signup?13:15,6);
  return <SafeAreaView edges={['top','bottom']} style={{flex:1,backgroundColor:c.background}}>
-  <ScrollView testID="signup-entry" onLayout={e=>setViewport(e.nativeEvent.layout.height)} onContentSizeChange={(_w,h)=>setContent(h)}
+  <ScrollView ref={scroll} testID="signup-entry" onLayout={e=>setViewport(e.nativeEvent.layout.height)} onContentSizeChange={(_w,h)=>setContent(h)}
    scrollEnabled={content>viewport+1} showsVerticalScrollIndicator={false}
    contentContainerStyle={{flexGrow:1,paddingHorizontal:26,paddingTop:between(50,8),paddingBottom:between(24,8),width:'100%',maxWidth:horizontal?860:412,alignSelf:'center',flexDirection:horizontal?'row':'column',gap:horizontal?24:between(27,12)}}>
    <View style={{gap:between(28,12),alignItems:'center',...(horizontal?{flex:1}:{})}}>
@@ -34,6 +36,10 @@ export function EntryLayout({signup,ready,configured,busy,providers,provider,mes
     <View style={{gap:actionGap}}>{hasAccount?<Button label="가입 상태 확인하기" onPress={onMembership}/>:providers.map(p=><SocialButton key={p} provider={p} signup={signup} height={between(60,48)} fontSize={window.width<360?18:20} disabled={!ready||!configured||busy} busy={busy&&provider===p} onPress={()=>onSignIn(p)}/>)}</View>
     {hasAccount&&<Button testID="entry-switch-account" label="다른 계정으로 로그인" variant="outline" disabled={!ready||busy} onPress={onSwitchAccount}/>}
     {!!message&&<AppText testID="signup-auth-message" accessibilityRole="alert">{message}</AppText>}
+    {retryProvider && !hasAccount && !busy && ready && configured &&
+      <View onLayout={() => scroll.current?.scrollToEnd({ animated: true })}>
+        <BrowserRetryActions provider={retryProvider} retry={choose => onSignIn(retryProvider, choose)} />
+      </View>}
     {!configured&&<AppText accessibilityRole="alert">로그인 연결을 사용할 수 없어요. 앱 설정 또는 업데이트를 확인해 주세요.</AppText>}
     <View style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'center',minHeight:between(60,44)}}>
      <AppText style={{fontSize:14,lineHeight:20}}>{signup?'이미 계정이 있으신가요? ':'계정이 없으신가요? '}</AppText>

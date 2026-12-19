@@ -4,9 +4,9 @@ import { createClient } from '@supabase/supabase-js';
 import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
 import * as WebBrowser from 'expo-web-browser';
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import { requireOptionalNativeModule } from 'expo';
-import { createIsolatedAuthBrowser } from './browser-session';
+import { createAndroidAuthBrowser } from './browser-session';
 import { authConfig, AUTH_STORAGE_KEY } from './config';
 import { createAuthController } from './controller';
 import { createSecureStorage } from './secure-storage';
@@ -25,13 +25,19 @@ export const authClient = config && Platform.OS !== 'web' ? createClient(config.
 }) : null;
 
 const authBrowser = Platform.OS === 'android' ? requireOptionalNativeModule<{
- getEphemeralBrowserPackageAsync?: () => Promise<string | null>;
+  getEphemeralBrowserPackageAsync?: () => Promise<string | null>;
+  openBrowserChooserAsync?: (url: string) => Promise<void>;
 }>('ExpoWebBrowser') : null;
-const openAuthBrowser = createIsolatedAuthBrowser({
- platform: Platform.OS,
- isolatedBrowserPackage: async () => authBrowser?.getEphemeralBrowserPackageAsync?.() ?? null,
- open: (url, redirect, options) => WebBrowser.openAuthSessionAsync(url, redirect, options),
-});
+const openAuthBrowser = Platform.OS === 'android' ? createAndroidAuthBrowser({
+  isolatedBrowserPackage: async () => authBrowser?.getEphemeralBrowserPackageAsync?.() ?? null,
+  browsers: () => WebBrowser.getCustomTabsSupportingBrowsersAsync(),
+  openTab: (url, options) => WebBrowser.openBrowserAsync(url, options),
+  openExternal: url => Linking.openURL(url),
+  openChooser: async url => {
+    if (!authBrowser?.openBrowserChooserAsync) throw new Error('Browser chooser unavailable');
+    await authBrowser.openBrowserChooserAsync(url);
+  },
+}) : (url: string, redirect: string) => WebBrowser.openAuthSessionAsync(url, redirect, { preferEphemeralSession: true });
 
 export const profilePhotosEnabled = process.env.EXPO_PUBLIC_PROFILE_PHOTOS_ENABLED === 'true';
 export const authentication = createAuthController({
@@ -39,6 +45,7 @@ export const authentication = createAuthController({
   providers: configuredSignInProviders(process.env.EXPO_PUBLIC_AUTH_KAKAO_ENABLED, process.env.EXPO_PUBLIC_AUTH_NAVER_ENABLED),
   storage,
   profilePhotos: authClient && profilePhotosEnabled ? createProfilePhotoStore(authClient, Crypto.randomUUID) : undefined,
+  android: Platform.OS === 'android',
   openBrowser: openAuthBrowser,
   canChangeAccount: async () => {
     // Guest pages are inaccessible. Preserved legacy guest runs must never trap

@@ -6,14 +6,21 @@ import { StorageError } from '../storage/types.ts';
 import { isSignInProvider, oauthRequest, signInProviderLabels, type SignInMode, type SignInProvider } from './providers.ts';
 import { profilePhotoPath, type PreparedProfilePhoto } from '../account/photo.ts';
 import type { ProfilePhotoStore } from '../account/photo-remote.ts';
+import { createSignInAttempt, type BrowserRequest, type BrowserResult } from './browser-session.ts';
 import { syncNaverProfile } from './naver-profile.ts';
 
 type AuthApi = Pick<SupabaseClient['auth'], 'getSession' | 'onAuthStateChange' | 'signInWithOAuth' | 'exchangeCodeForSession' | 'signOut' | 'startAutoRefresh' | 'stopAutoRefresh' | 'updateUser' | 'refreshSession'>;
-type BrowserResult = { type: string; url?: string };
+
 export type Account = { id: string; email: string; name: string; picture: ProfileInput['picture']; avatarUrl: string | null; photoPath: string | null; profileRevision: string | null; providers: string[] };
-export type AuthState = { ready: boolean; configured: boolean; busy: boolean; account: Account | null; message: string; logoutNotice?: number; providers: readonly SignInProvider[] };
+export type AuthState = { ready: boolean; configured: boolean; busy: boolean; account: Account | null; message: string; logoutNotice?: number; providers: readonly SignInProvider[]; browserRetry?: { provider: SignInProvider; mode: SignInMode } };
 type Pending = { createdAt: number; flowId?: string; provider?: SignInProvider };
-const SIGN_IN_ERROR = '로그인을 완료하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.';
+const SIGN_IN_ERROR = '로그인을 완료하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요. (AUTH-04)';
+const PREPARATION_ERROR = '로그인 준비를 완료하지 못했어요. 앱을 다시 열고 시도해 주세요. (AUTH-05)';
+const BROWSER_ERRORS = {
+  failed: '로그인 화면을 열지 못했어요. 인터넷 브라우저를 업데이트하거나 다른 브라우저로 시도해 주세요. (AUTH-01)',
+  timeout: '로그인 화면이 열리지 않았어요. 다시 시도해 주세요. (AUTH-02)',
+  'no-return': '로그인 결과를 받지 못했어요. 창을 닫으셨다면 다시 시도해 주세요. (AUTH-03)',
+};
 
 function accountFrom(session: Session | null): Account | null {
   if (!session) return null;
@@ -30,7 +37,8 @@ function accountFrom(session: Session | null): Account | null {
 export function createAuthController(deps: {
   auth: AuthApi | null;
   storage: StringStorage;
-  openBrowser: (url: string, redirect: string) => Promise<BrowserResult>;
+  android?: boolean;
+  openBrowser: (url: string, redirect: string, request: BrowserRequest) => Promise<BrowserResult>;
   now?: () => number;
   canChangeAccount?: () => Promise<boolean>;
   providers?: readonly SignInProvider[];
@@ -44,13 +52,21 @@ export function createAuthController(deps: {
   let initialize: Promise<void> | undefined;
   let observing = false;
   let revision = 0;
+  let login: ReturnType<typeof createSignInAttempt> | undefined;
   let callback: Promise<void> | null = null;
   let accountOperation = false;
-  let lastCallback = '';
+  let lastCode: string | undefined;
+  let lastError: string | undefined;
   const now = deps.now ?? Date.now;
   const update = (patch: Partial<AuthState>) => { state = { ...state, ...patch }; listeners.forEach(listener => listener()); };
   const acceptSession = (session: Session | null) => { revision++; update({ account: accountFrom(session) }); };
   const clearPending = () => storage.removeItem(AUTH_PENDING_KEY);
+  const releaseLogin = async () => {
+    try { await clearPending(); } catch { update({ message: '로그인 저장소를 정리하지 못했습니다. 앱을 다시 열어 주세요.' }); }
+    login = undefined;
+    callback = null;
+    update({ busy: false });
+  };
   const pending = async (): Promise<Pending | null> => {
     const raw = await storage.getItem(AUTH_PENDING_KEY);
     if (!raw) return null;
@@ -94,18 +110,24 @@ export function createAuthController(deps: {
     const parsed = parseAuthCallback(url);
     if (!parsed || !auth) return Promise.resolve();
     if (callback) return callback;
-    if (lastCallback === url) return Promise.resolve();
+    if (login && !login.waiting) return Promise.resolve();
+    // Both the root listener and the callback route can deliver the same result.
+    if ('code' in parsed ? lastCode === parsed.code : lastError === parsed.error) return Promise.resolve();
+    // The callback now owns the lock, even if the Android launch promise never
+    // completes. Stop the foreground timer before any asynchronous work.
+    login?.finish({ type: 'callback' });
+    update({ busy: true, message: '', browserRetry: undefined });
     callback = (async () => {
       await start();
       const attempt = await pending();
       // A late callback after cancellation/logout cannot sign the user back in.
       if (!attempt) { update({ message: state.account ? '' : '로그인 요청이 만료되었습니다. 로그인을 다시 시작해 주세요.' }); return; }
-      lastCallback = url;
-      update({ busy: true, message: '' });
       if ('error' in parsed) {
+        lastError = parsed.error;
         update({ message: parsed.error === 'cancelled' ? '로그인을 취소했습니다.' : SIGN_IN_ERROR });
         return;
       }
+      lastCode = parsed.code;
       const { data, error } = await auth.exchangeCodeForSession(parsed.code, attempt.flowId ? { flowId: attempt.flowId } : undefined);
       if (error || !data.session) throw error ?? new Error('Missing session');
       acceptSession(data.session);
@@ -117,11 +139,7 @@ export function createAuthController(deps: {
         }
       }
       update({ message: `${signInProviderLabels[attempt.provider ?? 'google']} 로그인되었습니다.` });
-    })().catch(() => { update({ message: SIGN_IN_ERROR }); }).finally(async () => {
-      try { await clearPending(); } catch { update({ message: '로그인 저장소를 정리하지 못했습니다. 앱을 다시 열어 주세요.' }); }
-      update({ busy: false });
-      callback = null;
-    });
+    })().catch(() => { update({ message: SIGN_IN_ERROR }); }).finally(releaseLogin);
     return callback;
   };
 
@@ -150,6 +168,7 @@ export function createAuthController(deps: {
       update({ message: '탈퇴가 완료되었어요. 이 기기에서 해당 계정의 기록을 삭제했습니다.' });
     },
     setActive: (active: boolean) => {
+      login?.setActive(active);
       const operation = active ? auth?.startAutoRefresh() : auth?.stopAutoRefresh();
       void operation?.catch(() => { update({ message: '로그인 갱신을 확인하지 못했습니다. 인터넷 연결을 확인해 주세요.' }); });
     },
@@ -185,34 +204,56 @@ export function createAuthController(deps: {
         return false;
       } finally { accountOperation = false; update({ busy: false }); }
     },
-    signIn: async (provider: SignInProvider = 'google', mode: SignInMode = 'login') => {
+    signIn: async (provider: SignInProvider = 'google', mode: SignInMode = 'login', choose = false) => {
       if (!auth || state.busy || state.account) return;
       if (!isSignInProvider(provider) || !providers.includes(provider)) { update({ message: '아직 사용할 수 없는 로그인 방식입니다.' }); return; }
-      update({ busy: true, message: '' });
-      try {
+      const current = createSignInAttempt(!!deps.android, choose);
+      login = current;
+      lastError = undefined;
+      update({ busy: true, message: '', browserRetry: undefined });
+
+      const launch = async () => {
         await start();
-        if (state.account) return;
-        if (deps.canChangeAccount && !await deps.canChangeAccount()) { update({ message:'진행 중인 러닝을 종료한 뒤 계정을 변경해 주세요.' }); return; }
-        lastCallback = '';
-        const attempt: Pending = { createdAt: now(), provider };
-        await storage.setItem(AUTH_PENDING_KEY, JSON.stringify(attempt));
+        if (current.done || state.account) return current.finish({ type: 'restored' });
+        if (deps.canChangeAccount && !await deps.canChangeAccount()) return current.finish({ type: 'running' });
+        if (current.done) return;
         const { data, error } = await auth.signInWithOAuth(oauthRequest(provider, mode));
+        if (current.done) return;
         if (error || !data.url) throw error ?? new Error('Missing OAuth URL');
-        if (new URL(data.url).searchParams.get('code_challenge_method') !== 's256') throw new Error('S256 PKCE required');
-        if (data.flowId) attempt.flowId = data.flowId;
+        const target = new URL(data.url);
+        if (target.protocol !== 'https:' || target.username || target.password ||
+            target.searchParams.get('code_challenge_method') !== 's256') throw new Error('HTTPS and S256 PKCE required');
+        const attempt: Pending = { createdAt: now(), provider, flowId: data.flowId ?? undefined };
         await storage.setItem(AUTH_PENDING_KEY, JSON.stringify(attempt));
-        const result = await deps.openBrowser(data.url, AUTH_REDIRECT_URL);
-        if (result.type === 'success' && result.url) await handleUrl(result.url);
-        else {
-          if (callback) await callback;
-          if (!state.account) update({ message: '로그인을 취소했습니다.' });
+        if (current.done) return;
+        if (!deps.android) current.request.launching();
+        const result = await deps.openBrowser(data.url, AUTH_REDIRECT_URL, current.request);
+        if (current.done) return;
+        if (result.type === 'success' && result.url) {
+          await handleUrl(result.url);
+          if (!current.done) current.finish({ type: 'invalid' });
+        } else if (result.type !== 'opened' && result.type !== 'interrupted') {
+          current.finish(result);
         }
-      } catch (error) { update({ message: error instanceof StorageError ? error.message : SIGN_IN_ERROR }); }
-      finally {
-        if (callback) await callback;
-        try { await clearPending(); } catch { update({ message: '로그인 저장소를 정리하지 못했습니다. 앱을 다시 열어 주세요.' }); }
-        update({ busy: false });
+      };
+      void launch().catch(() => current.finish({ type: current.waiting ? 'failed' : 'preparation' }));
+      const { type } = await current.result;
+      if (type === 'callback') {
+        await callback;
+        return;
       }
+      if (type === 'failed' || type === 'timeout' || type === 'no-return') {
+        update({ message: BROWSER_ERRORS[type], browserRetry: deps.android ? { provider, mode } : undefined });
+      } else if (type === 'running') {
+        update({ message: '진행 중인 러닝을 종료한 뒤 계정을 변경해 주세요.' });
+      } else if (type === 'cancel' || type === 'dismiss') {
+        update({ message: '로그인을 취소했습니다.' });
+      } else if (type === 'preparation') {
+        update({ message: PREPARATION_ERROR });
+      } else if (type !== 'restored') {
+        update({ message: SIGN_IN_ERROR });
+      }
+      await releaseLogin();
     },
     signOut: async () => {
       if (!auth || state.busy) return;

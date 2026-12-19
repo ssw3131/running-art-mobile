@@ -6,6 +6,7 @@
 
 | 분야 | 현재 확인한 기대 동작·보존 조건 | 관련 회귀와 진단 |
 | --- | --- | --- |
+| Android 소셜 가입·로그인 (2026-12-18) | 임시 세션 지원 시 우선 사용한다. 미지원 시 일반 인증 탭, 탭 부재·실행 오류 시 외부 브라우저를 한 번 열 수 있다. 브라우저에 로그인된 계정이 보일 수 있어 제공자별 재인증 요청을 유지한다. 전면 10초, 복귀 후 2초 안에 응답이 없으면 재시도·직접 선택을 제공한다. | `auth-browser`, `auth-providers`, `auth.test.mjs`, `guest-entry`, Android CI `signup-browser-return` |
 | 공개 러닝 경로 링크 종료 (2026-11-29) | 이미지 공유 화면의 선택은 인스타그램·스토리·이미지 저장이다. 구형 기록 상세에는 개인 지도와 이미지 결과 진입이 남는다. 발급·복사·재공유·링크 조회가 종료되며 기존 링크는 토큰·경로를 읽지 않는 안내로 열린다. 이전 11월 링크 결정에 우선한다. | `run-sharing`, `run-share-card`, `run-card-export`, 격리 Android S0·S56; [검증](../history/executed-plans/2026-11-29-2047-retire-public-run-links.md) |
 | 팩 구매 검증 기반 (2026-11-22) | 테스트 구매 검증은 횟수 지급과 별개다. 기본 비활성, 타 계정/중복/취소 후 재활성 차단, 기존 usage·팩 준비 화면 유지. | `billing-foundation`, `billing-db`, `DB-BILLING-01`, `packs`; [계약](billing-foundation-20261122.md) |
 | 최종 정책 회신 (2026-11-22) | 런칭/예정가 구분·무료 우선/구매순·정확한 잔여권 환불 계산. 만19세 자기확인은 약관 전체 동의와 별도이며 기본 미선택. 고도 UI/자동 조회 제거. 공개 정책·지급/차감/환급의 운영 통합과 구분. | `pack-policy`, `signup`, `packs`, `signup_membership.py`; [항목별 반영](../product/policy-implementation-20261122.md), [데이터 흐름](../product/policy-dataflows-20261122.md) |

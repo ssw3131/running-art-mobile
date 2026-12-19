@@ -3,12 +3,14 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import EntryScreen from '../../src/features/membership/EntryScreen';
 import { guestAccess } from '../../src/modules/auth/guest-access';
 import { GuestMemberNotice } from '../../src/features/auth/GuestMemberNotice';
+const mockSignIn = jest.fn();
+let mockBrowserState: { busy?: boolean; message?: string; browserRetry?: { provider: string; mode: string } };
 let mockAccount:any=null;const mockSignOut=jest.fn();
 let mockMode:string|undefined='login';let mockLogoutNotice=0;const mockReplace=jest.fn();
 jest.mock('expo-router',()=>({router:{replace:(...args:any[])=>mockReplace(...args)},useLocalSearchParams:()=>({mode:mockMode})}));
-jest.mock('../../src/features/auth/use-auth',()=>({useAuth:()=>({ready:true,account:mockAccount,logoutNotice:mockLogoutNotice,configured:true,busy:false,providers:['kakao','custom:naver','google']})}));
-jest.mock('../../src/modules/auth/runtime',()=>({authentication:{signIn:jest.fn(),signOut:()=>mockSignOut()}}));
-beforeEach(()=>{mockAccount=null;mockSignOut.mockReset();guestAccess.leave();mockLogoutNotice=0;mockReplace.mockReset();});
+jest.mock('../../src/features/auth/use-auth',()=>({useAuth:()=>({ready:true,account:mockAccount,logoutNotice:mockLogoutNotice,configured:true,busy:false,providers:['kakao','custom:naver','google'], ...mockBrowserState})}));
+jest.mock('../../src/modules/auth/runtime',()=>({authentication:{signIn:(...args: unknown[])=>mockSignIn(...args),signOut:()=>mockSignOut()}}));
+beforeEach(()=>{mockBrowserState={};mockSignIn.mockReset();mockAccount=null;mockSignOut.mockReset();guestAccess.leave();mockLogoutNotice=0;mockReplace.mockReset();});
 test.each(['login','signup'])('%s guest entry opens browsing without authenticating',async mode=>{
  mockMode=mode;await render(<EntryScreen/>);await fireEvent.press(screen.getByTestId('signup-guest'));
  expect(guestAccess.getSnapshot()).toBe(true);expect(mockReplace).toHaveBeenCalledWith('/');
@@ -31,4 +33,29 @@ test('a verified logout switches an already mounted signup screen to login witho
  expect(screen.getByTestId('entry-switch-account')).toBeVisible();
  mockAccount=null;mockLogoutNotice=1;await view.rerender(<EntryScreen/>);
  expect(screen.queryByTestId('entry-switch-account')).toBeNull();expect(screen.getByTestId('signup-guest')).toBeVisible();
+});
+
+test.each(['login', 'signup'])('%s browser recovery keeps the provider and mode, then clears while busy', async mode => {
+  mockMode = mode;
+  const view = await render(<EntryScreen />);
+  expect(screen.queryByTestId('auth-retry')).toBeNull();
+  await fireEvent.press(screen.getByTestId('signup-kakao'));
+  expect(mockSignIn).toHaveBeenCalledWith('kakao', mode, false);
+  mockBrowserState = { busy: true };
+  await view.rerender(<EntryScreen />);
+  expect(screen.getByTestId('signup-kakao').props.accessibilityState.busy).toBe(true);
+  expect(screen.getByTestId('signup-guest')).toBeDisabled();
+  expect(screen.getByTestId('signup-google')).toBeDisabled();
+  mockBrowserState = { message: '로그인 화면을 열지 못했어요. (AUTH-01)', browserRetry: { provider: 'kakao', mode } };
+  await view.rerender(<EntryScreen />);
+  expect(screen.getByTestId('signup-auth-message')).toHaveTextContent('로그인 화면을 열지 못했어요. (AUTH-01)');
+  expect(screen.getByTestId('signup-guest')).toBeEnabled();
+  await fireEvent.press(screen.getByTestId('auth-retry'));
+  expect(mockSignIn).toHaveBeenLastCalledWith('kakao', mode, false);
+  await fireEvent.press(screen.getByTestId('auth-choose-browser'));
+  expect(mockSignIn).toHaveBeenLastCalledWith('kakao', mode, true);
+  mockBrowserState = { busy: true };
+  await view.rerender(<EntryScreen />);
+  expect(screen.queryByTestId('auth-choose-browser')).toBeNull();
+  expect(screen.queryByTestId('signup-auth-message')).toBeNull();
 });

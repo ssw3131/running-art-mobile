@@ -415,6 +415,29 @@ def saved_restart():
     q.tap('service-back'); q.tap('tab-home')
 
 
+def signup_browser_recovery():
+    """Leave the loopback sign-in without a code. Never capture a browser page."""
+    assert q.SERIAL.startswith('emulator-') and os.environ.get('QA_SUPABASE_STATUS')
+    q.tap('signup-google')
+    # Return to the existing task, without a simulated successful login. The
+    # isolated CI transport never forwards /authorize to a live provider.
+    time.sleep(2)
+    launch('account-entry')
+    deadline = time.monotonic() + 12
+    while True:
+        tree = q.capture('signup-browser-return')
+        retry = q.find(tree, 'auth-retry')
+        choose = q.find(tree, 'auth-choose-browser')
+        if retry is not None and choose is not None:
+            assert retry.get('enabled') == choose.get('enabled') == 'true'
+            assert q.find(tree, 'tab-home') is None
+            assert any(re.search(r'AUTH-0[123]', n.get('text', '')) for n in tree.iter('node'))
+            return
+        if time.monotonic() >= deadline:
+            raise AssertionError('Sign-in did not offer browser recovery after returning without a code')
+        time.sleep(.3)
+
+
 def signup_entry():
     launch()
     tree = q.capture('signup-entry')
@@ -451,6 +474,8 @@ def signup_entry():
     assert q.find(offer, 'guest-signup') is not None and q.find(offer, 'generation-confirm') is None
     q.tap('guest-signup')
     assert q.find(q.capture('guest-to-signup'), 'signup-mode').get('content-desc') == '로그인'
+    if os.environ.get('GITHUB_ACTIONS') == 'true' and os.environ.get('QA_SUPABASE_STATUS'):
+        signup_browser_recovery()
     q.shell('am', 'force-stop', q.APP)
     try:
         q.shell('wm', 'density', '480'); q.shell('settings', 'put', 'system', 'font_scale', '1.6')

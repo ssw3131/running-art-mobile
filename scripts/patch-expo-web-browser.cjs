@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
 // expo-web-browser 57.0.3 exposes private auth only on iOS. Keep Android
-// opt-in, capability-checked and reproducible; never fall back to shared cookies.
+// opt-in and capability-checked. The app owns fallback and explicit retries.
 const specs = [
   {
     "path": "android/build.gradle",
@@ -29,7 +29,7 @@ const specs = [
   {
     "path": "android/src/main/java/expo/modules/webbrowser/WebBrowserModule.kt",
     "before": "1be093f6ae87d8fa90b817e99a76f6b7f5348ce6ad007abcdca088cd82e6ae3f",
-    "after": "ca97ffb73ba7e91c3cac6b4705decf952ef388de3bd1beb451695cc02c8d4d8c",
+    "after": "34a65256b6293999412e62944930c7a22a54022832f1fc37b68044bfe88ee8a2",
     "replacements": [
       [
         "import androidx.browser.customtabs.CustomTabsIntent",
@@ -37,7 +37,7 @@ const specs = [
       ],
       [
         "    AsyncFunction(\"openBrowserAsync\")",
-        "    // RunPen: use a browser that actually advertises isolated sessions.\n    AsyncFunction(\"getEphemeralBrowserPackageAsync\") {\n      val activities = customTabsResolver.customTabsResolvingActivities\n      val preferred = customTabsResolver.getPreferredCustomTabsResolvingActivity(activities)\n      (listOfNotNull(preferred) + activities).distinct().firstOrNull { pkg ->\n        try { CustomTabsClient.isEphemeralBrowsingSupported(context, pkg) } catch (_: Exception) { false }\n      }\n    }\n\n    AsyncFunction(\"openBrowserAsync\")"
+        "    // RunPen: use a browser that actually advertises isolated sessions.\n    AsyncFunction(\"getEphemeralBrowserPackageAsync\") {\n      val activities = customTabsResolver.customTabsResolvingActivities\n      val preferred = customTabsResolver.getPreferredCustomTabsResolvingActivity(activities)\n      (listOfNotNull(preferred) + activities).distinct().firstOrNull { pkg ->\n        try { CustomTabsClient.isEphemeralBrowsingSupported(context, pkg) } catch (_: Exception) { false }\n      }\n    }\n\n    AsyncFunction(\"openBrowserChooserAsync\") { url: String ->\n      val uri = url.toUri()\n      require(uri.scheme == \"https\" && !uri.host.isNullOrEmpty() && uri.userInfo == null)\n      val target = android.content.Intent(android.content.Intent.ACTION_VIEW, uri)\n        .addCategory(android.content.Intent.CATEGORY_BROWSABLE)\n      val activity = appContext.throwingActivity\n      activity.startActivity(android.content.Intent.createChooser(target, null))\n    }\n\n    AsyncFunction(\"openBrowserAsync\")"
       ],
       [
         "    val builder = CustomTabsIntent.Builder()",

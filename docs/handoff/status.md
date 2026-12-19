@@ -1,5 +1,9 @@
 # 현재 상태와 인수인계
 
+## 2026-12-18 Android 가입·로그인 복구
+
+[실행 및 검증](../history/executed-plans/2026-12-18-1844-android-auth-recovery.md). #126의 임시 세션 필수 조건을 완화했다. 지원 시 우선 사용하고, 이외에는 일반 인증 탭 또는 외부 브라우저로 연결한다. 일반 브라우저의 기존 계정이 보일 수 있다. 제공자별 재인증 요청은 유지한다. 브라우저 선택창은 네이티브 변경을 포함하므로 새 Android 빌드가 필요하다. 테스터 기기·실제 SNS 인증과 스토어 배포는 별도다. 로컬 검사·Android 번들은 통과했고 PR·네이티브 검사는 후속이다.
+
 ## 2026-12-16 러닝 PR 병합과 R8 Alpha 219506574
 
 GPS·다시 시작(#131), 비공개 테스트 UI·지도 출처(#133), 코스 보정·완주를 [#135](https://github.com/ssw3131/running-art-mobile/pull/135)에서 통합해 main 19e398c로 병합했다. Android 29·36과 [main 검사](https://github.com/ssw3131/running-art-mobile/actions/runs/49622599976)를 통과했다.

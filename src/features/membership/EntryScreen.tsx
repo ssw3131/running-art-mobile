@@ -14,7 +14,7 @@ export default function EntryScreen() {
  if(seenLogout!==logoutNotice){setSeenLogout(logoutNotice);setSeenMode(params.mode);setSignup(false);}
  else if(seenMode!==params.mode){setSeenMode(params.mode);setSignup(params.mode?params.mode!=='login':!logoutNotice);}
  const [provider,setProvider]=useState<SignInProvider|null>(null);
- return <EntryLayout signup={signup} ready={auth.ready} configured={auth.configured} busy={auth.busy} providers={auth.providers} provider={provider} message={auth.message} hasAccount={!!auth.account}
-  onSignIn={p=>{setProvider(p);void authentication.signIn(p,signup?'signup':'login');}} onMode={()=>setSignup(!signup)} onMembership={()=>router.replace('/account-signup')} onSwitchAccount={()=>{void authentication.signOut();}}
+ return <EntryLayout signup={signup} ready={auth.ready} configured={auth.configured} busy={auth.busy} providers={auth.providers} provider={provider} retryProvider={auth.browserRetry?.provider} message={auth.message} hasAccount={!!auth.account}
+  onSignIn={(p,choose=false)=>{setProvider(p);void authentication.signIn(p,signup?'signup':'login',choose);}} onMode={()=>setSignup(!signup)} onMembership={()=>router.replace('/account-signup')} onSwitchAccount={()=>{void authentication.signOut();}}
   onGuest={()=>{guestAccess.enter();router.replace('/');}}/>;
 }
