@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>RunPen · 비공개 테스트 관리자</title>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<header><div class="brand"><span class="mark">R</span><strong>RunPen <span>Admin</span></strong><small>비공개 테스트</small></div><button id="logout" hidden class="quiet">로그아웃</button></header>
+<main>
+<section id="login" class="login-card">
+  <h1>관리자 로그인</h1>
+  <form id="login-form"><label>이메일<input name="email" type="email" autocomplete="username" required></label><label>비밀번호<input name="password" type="password" autocomplete="current-password" required></label><button class="primary">로그인</button></form>
+  <form id="mfa-form" hidden><p id="enroll-help" hidden>인증 앱에서 설정 키를 등록한 뒤 6자리 코드를 입력하세요.</p><output id="secret" hidden></output><label>인증 코드<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label><button class="primary">인증하기</button><button type="button" id="cancel-login" class="quiet">로그인 취소</button></form>
+  <p id="login-error" class="error" role="alert"></p>
+</section>
+<section id="admin" hidden>
+  <nav aria-label="관리 메뉴"><button data-tab="users" aria-selected="true">사용자 관리</button><button data-tab="inquiries" aria-selected="false">문의 관리</button></nav>
+  <div id="users" class="panel">
+    <h1>사용자 관리</h1>
+    <div class="summary">
+      <article><span>가입자</span><strong id="total-users">–</strong><small>명</small></article>
+      <article><span>누적 생성</span><strong id="total-generation">–</strong><small>회</small></article>
+      <article><span>누적 저장</span><strong id="total-saves">–</strong><small>회</small></article>
+      <article><span>접수 문의</span><strong id="total-inquiries">–</strong><small>건</small></article>
+    </div>
+    <div class="card"><div class="toolbar"><h2>사용자 목록</h2><label class="inline">정렬 <select id="sort"><option value="joined_at">가입일 최신순</option><option value="last_login_at">최근 로그인순</option><option value="generation_used">생성 횟수 많은 순</option><option value="save_used">저장 횟수 많은 순</option></select></label><button id="refresh-users" class="quiet">새로고침</button></div>
+    <div class="table-scroll"><table><thead><tr><th>사용자 ID</th><th>이메일</th><th>가입일</th><th>최근 로그인</th><th class="number">누적 생성</th><th class="number">누적 저장</th><th class="number">잔여 생성권</th><th class="number">잔여 저장권</th><th>추가 지급</th></tr></thead><tbody id="user-rows"></tbody></table></div>
+    <p id="user-state" class="state" role="status"></p></div>
+  </div>
+  <div id="inquiries" class="panel" hidden>
+    <div class="heading-row"><h1>문의 관리</h1><button id="refresh-inquiries" class="quiet">새로고침</button></div>
+    <div class="card"><div class="table-scroll"><table><thead><tr><th>문의 번호</th><th>사용자</th><th>문의 유형</th><th>제목</th><th>접수 일시</th><th>상세</th></tr></thead><tbody id="inquiry-rows"></tbody></table></div><p id="inquiry-state" class="state" role="status"></p></div>
+  </div>
+</section>
+</main>
+<dialog id="grant-dialog"><h2>테스트 사용권 추가 지급</h2><p id="grant-target" class="id"></p><div class="balance"><span>현재 생성권 <strong id="grant-current-g">–</strong>회</span><span>현재 저장권 <strong id="grant-current-s">–</strong>회</span></div>
+<form id="grant-form"><div class="two"><label>추가 생성권<input name="generation" type="number" min="0" max="1000000" step="1" value="0" required></label><label>추가 저장권<input name="saves" type="number" min="0" max="1000000" step="1" value="0" required></label></div>
+<label>지급 사유<textarea name="reason" maxlength="200" placeholder="예: 비공개 테스트 지원" required></textarea></label><p class="muted">무료 테스트 지원용으로 지급되며 유료 구매·환불 대상에 포함되지 않습니다.</p><p id="grant-error" role="alert" class="error"></p><div class="actions"><button type="button" class="quiet" id="cancel-grant">취소</button><button class="primary" id="grant-submit">지급하기</button></div></form></dialog>
+<dialog id="inquiry-dialog"><div class="heading-row"><h2>문의 상세</h2><button id="close-inquiry" class="quiet">닫기</button></div><p id="inquiry-meta" class="muted id"></p><h3 id="inquiry-title"></h3><p id="inquiry-body" class="inquiry-body"></p></dialog>
+<div id="notice" role="status" hidden></div>
+</body></html>

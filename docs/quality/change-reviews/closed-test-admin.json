@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "paths": [
+    "supabase/migrations/20261219140000_closed_test_admin.sql",
+    "web/test-admin/server.mjs",
+    "web/test-admin/index.html",
+    "web/test-admin/style.css",
+    "web/test-admin/app.js",
+    "tests/closed-test-admin.test.mjs"
+  ],
+  "behavior": "changed",
+  "decision": "2026-12-19 사용자 승인: 비공개 테스트 기간의 운영자 1인용 사용자 조회, 생성·저장권 추가 지급, 문의 조회만 구현. 기존 관리자 전용 UI 제외 결정을 테스트 기간에 한해 제한적으로 대체한다.",
+  "before": "운영자가 Supabase 원본 행으로 직접 이용량과 문의를 확인하고 별도로 지급해야 한다.",
+  "after": "서버에서 마스킹된 목록과 실제 가입/로그인·이용량을 읽고 무료 지원용 권한을 중복 없이 더하며 두 메뉴에서 문의 본문을 읽는다. 루프백 웹만 실행하며 권한 등록과 MFA가 없으면 조회를 거절한다.",
+  "invariants": [
+    "일반 회원 앱·개인 기록·GPS·기존 이용량 차감 및 구매/환불 원장은 그대로 유지한다.",
+    "원본 이메일, 위치정보, 실결제 원장, 운영자 키를 웹으로 전달하지 않는다.",
+    "비공개 문의는 기존 본인 조회 및 Supabase 운영팀 답변 계약을 유지한다.",
+    "테스트 권한은 명시된 관리자 Auth 계정·현재 세션·AAL2·만료 조건 아래에서만 사용할 수 있고 탈퇴 진행 중 회원은 제외한다.",
+    "지급 원장은 요청 UUID로 중복을 차단하고 기존 잔량에 더한다. 탈퇴 시 대상 계정 관련 지급 이력은 함께 삭제한다."
+  ],
+  "tests": [
+    {
+      "path": "tests/closed-test-admin.test.mjs",
+      "reason": "실제 격리 PGlite에 기존 사용권·결제 마이그레이션을 적용하고 관리자 ACL·마스킹·중복 지급·잔여량·문의·탈퇴·만료를 검증한다. 서버의 MFA 및 출처 차단도 합성 인증 클라이언트로 검증한다."
+    },
+    {
+      "path": "tests/play-production.test.mjs",
+      "reason": "기존 유료 원장과 이용권 합산 코드 수정이 없으므로 기존 상용화 회귀를 유지한다."
+    }
+  ],
+  "visual": {
+    "status": "changed",
+    "reason": "신규 로컬 관리자 웹만 추가했고 모바일 화면은 변경하지 않았다. 1440×900 Chromium에서 합성 데이터 UI의 정렬·가독성·모달 경계를 직접 확인했다.",
+    "evidence": [
+      "docs/quality/evidence/closed-test-admin-20261219/users.png: 사용자 요약·마스킹 목록 원본 (합성 QA).",
+      "docs/quality/evidence/closed-test-admin-20261219/grant.png: 지급 전 잔여량·지급 사유·확인 모달 (합성 QA).",
+      "docs/quality/evidence/closed-test-admin-20261219/inquiry.png: 문의 본문을 HTML이 아닌 일반 텍스트로 표시 (합성 QA)."
+    ]
+  },
+  "native": "신규 로컬 웹과 제한적 DB RPC만 추가하며 모바일 소스·네이티브·기존 함수는 수정하지 않는다. 프로젝트 정책에 따라 ready PR 전체 필수 검사 및 main 확인은 후속으로 유지한다."
+}
